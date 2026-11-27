@@ -4,10 +4,11 @@ This branch contains the MineCyber website source package. The project name and 
 
 ## Download the website source
 
-Download **[MineCyber-source.tar.gz](./MineCyber-source.tar.gz)** from this branch, then extract it:
+Download **[MineCyber-source.tar.gz](./MineCyber-source.tar.gz)** from this branch, then extract it into a folder:
 
 ```bash
-tar -xzf MineCyber-source.tar.gz
+mkdir minecyber
+tar -xzf MineCyber-source.tar.gz -C minecyber
 cd minecyber
 npm install
 cp .env.example .env.local
