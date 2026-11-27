@@ -1,2 +1,0 @@
--r requirements.txt
-evdev>=1.7,<2
