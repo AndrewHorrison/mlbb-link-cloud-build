@@ -1,0 +1,18 @@
+MINECYBER — PLAIN HTML WEBSITE PREVIEW
+
+HOW TO RUN
+1. Keep index.html, styles.css, and app.js in the same folder.
+2. Double-click index.html to open it in Firefox.
+3. No Node.js, npm, build step, or development server is required for this preview.
+
+WHAT WORKS IN THIS PREVIEW
+- Responsive MineCyber landing page and addon library.
+- Search, category filters, and sorting.
+- Addon detail modal.
+- Role preview switcher (Guest / Free / Premium / Admin / Owner).
+- Admin/Owner upload form for local preview entries.
+- Owner-only edit and delete controls.
+- Browser-local saving of preview addon entries.
+
+WHAT IS NOT CONNECTED YET
+This is a front-end HTML/CSS/JavaScript preview. Google OAuth, real user accounts, private Google Drive storage, real addon uploads/downloads, secure five-download daily limits, and payment checkout need a backend and credentials. Do not treat the demo role switcher or browser storage as security or real account data.

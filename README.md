@@ -1,46 +1,32 @@
-# MineCyber — Minecraft Addon Sharing Website
+# MineCyber — plain HTML edition
 
-This branch contains the MineCyber website source package. The project name and visible website branding are **MineCyber**.
+The easy-to-run website is now in the **root of this branch** as normal files. You do not need Node.js, npm, Next.js, or a build step for the preview.
 
-## Download the website source
+## Run it
 
-Download **[MineCyber-source.tar.gz](./MineCyber-source.tar.gz)** from this branch, then extract it into a folder:
+1. Download this branch as a ZIP using GitHub's green **Code** button → **Download ZIP**, or download the three website files individually.
+2. Keep `index.html`, `styles.css`, and `app.js` in the same folder.
+3. Double-click `index.html` to open MineCyber in Firefox.
 
-```bash
-mkdir minecyber
-tar -xzf MineCyber-source.tar.gz -C minecyber
-cd minecyber
-npm install
-cp .env.example .env.local
-```
+## Files
 
-Fill in the Supabase and Google Drive environment variables in `.env.local`, then run:
+- `index.html` — website structure and screens
+- `styles.css` — layout, colors, responsive design
+- `app.js` — search, categories, addon details, role preview, and local upload/edit/delete demo
+- `RUN-MINECYBER.txt` — quick start instructions
 
-```bash
-npm run dev
-```
+## Preview features
 
-Open http://localhost:3000.
+- Minecraft Bedrock addon discovery page
+- Search, categories, and sorting
+- Addon details preview
+- Role preview switcher: Guest, Free, Premium, Admin, Owner
+- Admin and Owner upload interface
+- Owner-only edit and delete controls
+- Browser-local saving for preview posts
 
-## Included
+## Important: backend still required
 
-- Next.js, React, TypeScript and Tailwind CSS app
-- Minecraft Bedrock addon discovery, previews and details
-- Google OAuth through Supabase
-- Private Google Drive file storage integration
-- Free users: five successful downloads per UTC day
-- Premium users: unlimited downloads
-- Admins: upload addons only
-- Owner: upload, edit/delete any addon, manage users and Premium access
-- Top navigation **+** button for Admin/Owner upload
-- Supabase schema and setup instructions
+This is a runnable **front-end HTML preview**, not a production online service. Google OAuth, real accounts, private Google Drive storage, actual file uploads/downloads, secure five-per-day download enforcement, and payments must be connected to a backend before publishing it publicly. The role switcher and browser storage are for visual testing only and are not security controls.
 
-## Important setup notes
-
-This source is an application starter and needs external credentials before its integrations work. Configure Supabase, Google OAuth, Google Drive service account credentials, and the private Drive folder. Live payment checkout is not configured; the owner can grant/revoke Premium manually.
-
-Never commit `.env.local`, Google service-account private keys, or Supabase service-role keys.
-
-## Branch safety
-
-The website is on `blockhub-website`. The repository's `main` branch was not changed.
+The older Next.js starter archive is also retained in this branch, but you do not need it to open the HTML preview.

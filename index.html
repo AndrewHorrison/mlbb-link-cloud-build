@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101611">
+  <meta name="description" content="Discover Minecraft Bedrock addons, maps, texture packs and more on MineCyber.">
+  <title>MineCyber — Minecraft Addons</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="demo-strip"><span class="demo-dot"></span> INTERACTIVE HTML PREVIEW <span class="demo-strip-note">Changes are saved in this browser only. Online accounts and downloads need backend setup.</span></div>
+  <header class="topbar">
+    <a class="brand" href="#home" aria-label="MineCyber home">
+      <span class="brand-mark"><span></span><span></span><span></span><span></span></span>
+      <span>Mine<span>Cyber</span></span>
+    </a>
+    <nav class="main-nav" aria-label="Main navigation">
+      <a class="nav-link active" href="#home">Home</a>
+      <a class="nav-link" href="#explore">Explore</a>
+      <a class="nav-link" href="#categories">Categories</a>
+      <a class="nav-link" href="#premium">Premium</a>
+    </nav>
+    <div class="top-actions">
+      <button class="icon-button mobile-search" id="mobileSearch" aria-label="Show search">⌕</button>
+      <div class="search-wrap"><span>⌕</span><input id="searchInput" type="search" placeholder="Search addons..." aria-label="Search addons"><kbd>/</kbd></div>
+      <button class="icon-button add-button hidden" id="addButton" title="Upload an addon" aria-label="Upload an addon">＋</button>
+      <button class="profile-button" id="profileButton"><span class="avatar" id="avatarLetter">G</span><span id="profileLabel">Guest</span><span class="chevron">⌄</span></button>
+      <div class="profile-menu hidden" id="profileMenu">
+        <div class="menu-heading">Preview role <span>DEMO</span></div>
+        <label for="roleSelect">View the site as</label>
+        <select id="roleSelect">
+          <option value="guest">Guest</option>
+          <option value="free">Free user</option>
+          <option value="premium">Premium user</option>
+          <option value="admin">Admin</option>
+          <option value="owner">Owner</option>
+        </select>
+        <p class="menu-help">This switch previews permissions only. It does not sign in or create a real account.</p>
+        <button class="menu-login" id="loginInfoButton">Google login setup</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="home">
+    <section class="hero shell">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="eyebrow-line"></span> THE BEDROCK ADDON COMMUNITY</div>
+        <h1>Make your next<br>world <span>legendary.</span></h1>
+        <p class="hero-text">Discover new adventures, smarter tools, stunning textures and creative worlds made by the Minecraft community.</p>
+        <div class="hero-actions">
+          <a class="primary-button" href="#explore">Explore addons <span>↗</span></a>
+          <a class="secondary-button" href="#categories">Browse categories</a>
+        </div>
+        <div class="hero-proof"><div class="proof-avatars"><i>⛏</i><i>◈</i><i>✦</i></div><span>Built for the builders, explorers and creators.</span></div>
+      </div>
+      <div class="hero-art" aria-label="Pixel art landscape illustration">
+        <div class="sun"></div><div class="hero-cloud cloud-one"></div><div class="hero-cloud cloud-two"></div>
+        <div class="mountain mountain-back"></div><div class="mountain mountain-front"></div>
+        <div class="pixel-tree tree-one"><i></i></div><div class="pixel-tree tree-two"><i></i></div>
+        <div class="hero-ground"></div><div class="hero-floating-tag"><span class="tag-icon">✦</span><span><b>Explore the unknown</b><small>Your next favorite addon is here</small></span></div>
+        <div class="hero-coordinate">MC / 01.20+</div>
+      </div>
+      <div class="hero-bottom-line"><span>CREATE</span><span>DISCOVER</span><span>SHARE</span><span class="line-fill"></span><span>01 — 04</span></div>
+    </section>
+
+    <section class="stats shell" aria-label="Community highlights">
+      <div><b>Fresh</b><span>community uploads</span></div><div><b>Bedrock</b><span>made for your world</span></div><div><b>One hub</b><span>mods, maps & textures</span></div><div class="stats-note">A better place to<br>find your next add-on.</div>
+    </section>
+
+    <section class="content-section shell" id="explore">
+      <div class="section-heading">
+        <div><div class="eyebrow"><span class="eyebrow-line"></span> THE LIBRARY</div><h2>Explore <span>addons.</span></h2><p class="section-subtitle">Hand-picked creations to upgrade your Minecraft experience.</p></div>
+        <div class="sort-wrap"><label for="sortSelect">Sort by</label><select id="sortSelect"><option value="featured">Featured</option><option value="newest">Recently added</option><option value="popular">Most downloaded</option></select></div>
+      </div>
+      <div class="filter-row" id="categories">
+        <div class="category-filters" id="categoryFilters">
+          <button class="filter-chip active" data-category="All">All addons <span>06</span></button>
+          <button class="filter-chip" data-category="Mods">Mods</button>
+          <button class="filter-chip" data-category="Texture Packs">Texture packs</button>
+          <button class="filter-chip" data-category="Maps">Maps</button>
+          <button class="filter-chip" data-category="Shaders">Shaders</button>
+          <button class="filter-chip" data-category="Skins">Skins</button>
+        </div>
+        <span class="result-count" id="resultCount">06 ADDONS</span>
+      </div>
+      <div class="addon-grid" id="addonGrid"></div>
+      <div class="empty-state hidden" id="emptyState"><div>⌕</div><h3>No addons found</h3><p>Try another search or category.</p><button class="secondary-button" id="clearFilters">Clear filters</button></div>
+    </section>
+
+    <section class="creator-banner shell">
+      <div class="creator-pattern"></div>
+      <div class="creator-icon">✧</div>
+      <div class="creator-copy"><div class="eyebrow">MADE BY THE COMMUNITY</div><h2>Have something <span>awesome?</span></h2><p>Share your creation with players around the world. Upload your addon and let the community explore it.</p></div>
+      <button class="creator-button" id="creatorButton">Become a creator <span>↗</span></button>
+    </section>
+
+    <section class="premium-section shell" id="premium">
+      <div class="premium-mark">✦</div>
+      <div><div class="eyebrow">LEVEL UP YOUR EXPERIENCE</div><h2>Go <span>Premium.</span></h2><p>Unlimited addon downloads and a little extra love for the creators.</p></div>
+      <div class="premium-benefits"><span>✓ Unlimited downloads</span><span>✓ Premium member badge</span><span>✓ Access to premium addons</span></div>
+      <button class="primary-button" id="premiumButton">Explore Premium <span>↗</span></button>
+    </section>
+  </main>
+
+  <footer class="footer shell"><a class="brand footer-brand" href="#home"><span class="brand-mark"><span></span><span></span><span></span><span></span></span><span>Mine<span>Cyber</span></span></a><span>Made for the Minecraft community.</span><div><a href="#explore">Explore</a><a href="#premium">Premium</a><a href="#home">Back to top ↑</a></div><small>© <span id="year"></span> MineCyber. Not affiliated with Mojang or Microsoft.</small></footer>
+
+  <div class="modal-backdrop hidden" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailTitle"><div class="modal modal-detail"><button class="modal-close" data-close="detailModal" aria-label="Close">×</button><div class="detail-cover" id="detailCover"><span class="cover-label">MINECYBER PICK</span></div><div class="detail-body"><div class="detail-meta" id="detailMeta"></div><h2 id="detailTitle"></h2><p id="detailDescription"></p><div class="detail-info" id="detailInfo"></div><div class="detail-actions"><button class="primary-button" id="downloadButton">Download addon <span>↓</span></button><button class="secondary-button" data-close="detailModal">Close</button></div><div class="backend-note">Preview mode: connect the secure storage backend to enable real addon downloads.</div></div></div></div>
+
+  <div class="modal-backdrop hidden" id="uploadModal" role="dialog" aria-modal="true" aria-labelledby="uploadTitle"><div class="modal modal-form"><button class="modal-close" data-close="uploadModal" aria-label="Close">×</button><div class="eyebrow"><span class="eyebrow-line"></span> CREATOR STUDIO</div><h2 id="uploadTitle">Upload an <span>addon.</span></h2><p class="form-intro">Add a new creation to the MineCyber community.</p><form id="uploadForm"><label>Addon name<input name="name" required maxlength="60" placeholder="e.g. Better Survival Tools"></label><div class="form-two"><label>Category<select name="category"><option>Mods</option><option>Texture Packs</option><option>Maps</option><option>Shaders</option><option>Skins</option></select></label><label>Minecraft version<input name="version" placeholder="e.g. 1.21+"></label></div><label>Short description<textarea name="description" required maxlength="240" rows="3" placeholder="What makes your addon special?"></textarea></label><label>Cover image URL <span class="optional">(optional preview)</span><input name="image" type="url" placeholder="https://..."></label><label>Addon file <span class="optional">(demo only — file is not uploaded)</span><input name="file" type="file" accept=".mcaddon,.mcpack,.mcworld,.zip"></label><div class="form-warning">This HTML preview saves addon details in this browser only. Real file upload requires the private Google Drive backend.</div><button class="primary-button form-submit" type="submit">Publish preview addon <span>↗</span></button></form></div></div>
+
+  <div class="modal-backdrop hidden" id="messageModal" role="dialog" aria-modal="true" aria-labelledby="messageTitle"><div class="modal message-modal"><button class="modal-close" data-close="messageModal" aria-label="Close">×</button><div class="message-symbol" id="messageSymbol">✦</div><h2 id="messageTitle">Coming soon</h2><p id="messageText"></p><button class="primary-button" data-close="messageModal">Got it</button></div></div>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>
