@@ -1,0 +1,405 @@
+'use strict';
+
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  const slugify = (value = '') => String(value).toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 70);
+  const formatDate = (value) => value ? new Date(value).toLocaleDateString('en-GB', {day:'numeric',month:'short',year:'numeric'}) : '—';
+  const formatBytes = (bytes) => { if (!bytes) return '—'; const units=['B','KB','MB','GB']; let size=bytes, index=0; while(size>=1024 && index<units.length-1){size/=1024;index++;} return `${size.toFixed(index ? 1 : 0)} ${units[index]}`; };
+
+  const demoAddons = [
+    {id:'demo-better-survival',slug:'better-survival',title:'Better Survival',short_description:'Small survival improvements for your next world.',description:'Make your survival world feel fresh with useful quality-of-life changes, new crafting options and little details that make exploring more fun.\n\nDesigned to keep the familiar Minecraft feeling while adding a few useful extras.',category:'Mods',minecraft_versions:['1.21.x'],latest_version:'1.4.0',creator_name:'MineCyber Team',download_count:1842,is_premium:false,created_at:'2026-11-20T00:00:00Z',updated_at:'2026-11-23T00:00:00Z',cover_style:'cover-moss',icon:'🌿',file_size:0,instructions:'Download the .mcaddon file and open it with Minecraft. Activate the behavior pack and resource pack in your world settings.'},
+    {id:'demo-soft-textures',slug:'soft-textures',title:'Soft Textures',short_description:'A calm, softer look for blocks and items.',description:'A gentle texture refresh with a clean palette and softer visual details. A good fit for builders who want a quieter look without changing the feeling of the game.',category:'Texture Packs',minecraft_versions:['1.20.x','1.21.x'],latest_version:'2.0.1',creator_name:'GreenPixel',download_count:1210,is_premium:false,created_at:'2026-11-18T00:00:00Z',updated_at:'2026-11-22T00:00:00Z',cover_style:'cover-sky',icon:'🌱',file_size:0,instructions:'Open the .mcpack file with Minecraft, then enable it under Global Resources or your world resource packs.'},
+    {id:'demo-mountain-home',slug:'mountain-home',title:'Mountain Home',short_description:'A quiet mountain starter world.',description:'A small starter base tucked into a mountain valley. Explore the surrounding hills, build your own village and make the landscape your home.',category:'Maps',minecraft_versions:['1.21.x'],latest_version:'1.0.0',creator_name:'CloudBuilds',download_count:936,is_premium:false,created_at:'2026-11-15T00:00:00Z',updated_at:'2026-11-15T00:00:00Z',cover_style:'cover-gold',icon:'🏡',file_size:0,instructions:'Open the .mcworld file with Minecraft. The world will appear in your world list.'},
+    {id:'demo-ember-tools',slug:'ember-tools',title:'Ember Tools',short_description:'A warm-toned set of tools and equipment.',description:'A compact equipment pack with a warm, copper-inspired style. Made for players who like a little extra character in their survival gear.',category:'Mods',minecraft_versions:['1.21.x'],latest_version:'1.2.2',creator_name:'BlockForge',download_count:802,is_premium:true,created_at:'2026-11-12T00:00:00Z',updated_at:'2026-11-21T00:00:00Z',cover_style:'cover-ember',icon:'⚒️',file_size:0,instructions:'Open the addon file with Minecraft and activate both packs in your world settings.'},
+    {id:'demo-night-sky',slug:'night-sky',title:'Night Sky',short_description:'A darker sky and a calmer night atmosphere.',description:'An atmospheric visual pack for players who enjoy a darker sky and a more peaceful nighttime look.',category:'Shaders',minecraft_versions:['1.20.x','1.21.x'],latest_version:'1.1.0',creator_name:'LumaCraft',download_count:671,is_premium:false,created_at:'2026-11-10T00:00:00Z',updated_at:'2026-11-19T00:00:00Z',cover_style:'cover-violet',icon:'🌙',file_size:0,instructions:'Open the .mcpack file with Minecraft and enable the resource pack.'},
+    {id:'demo-frozen-peaks',slug:'frozen-peaks',title:'Frozen Peaks',short_description:'A small icy exploration map.',description:'Explore a quiet frozen landscape with icy ridges, hidden paths and a small cabin to get you started.',category:'Maps',minecraft_versions:['1.21.x'],latest_version:'1.0.2',creator_name:'NorthCraft',download_count:529,is_premium:false,created_at:'2026-11-08T00:00:00Z',updated_at:'2026-11-18T00:00:00Z',cover_style:'cover-ice',icon:'❄️',file_size:0,instructions:'Open the .mcworld file with Minecraft to import the map.'},
+    {id:'demo-golden-hour',slug:'golden-hour',title:'Golden Hour',short_description:'Warm colours for cozy building sessions.',description:'A warm, golden visual refresh that gives your builds a cozy atmosphere. Designed for everyday play and creative worlds.',category:'Texture Packs',minecraft_versions:['1.21.x'],latest_version:'1.0.0',creator_name:'SoftBlocks',download_count:412,is_premium:false,created_at:'2026-11-05T00:00:00Z',updated_at:'2026-11-05T00:00:00Z',cover_style:'cover-gold',icon:'☀️',file_size:0,instructions:'Open the .mcpack file and activate it in your resource pack settings.'}
+  ];
+
+  let supabase = null;
+  let isConnected = false;
+  let currentUser = null;
+  let profile = null;
+  let currentRole = 'guest';
+  let currentCategory = 'All';
+  let addonList = [...demoAddons];
+  let selectedAddon = null;
+  let currentEditAddon = null;
+  let currentUpdateAddon = null;
+  let authMode = 'signin';
+  let dailyUsage = 0;
+  let toastTimer = null;
+
+  const isOwner = () => currentRole === 'owner' && !profile?.is_suspended;
+  const isAdmin = () => !profile?.is_suspended && (currentRole === 'admin' || currentRole === 'owner');
+  const isPremium = () => isOwner() || (!!profile && profile.plan === 'premium' && profile.premium_until && new Date(profile.premium_until).getTime() > Date.now());
+  const isDemoAddon = (addon) => String(addon?.id || '').startsWith('demo-');
+
+  function showToast(message, kind = 'normal') {
+    const toast = $('toast');
+    toast.textContent = message;
+    toast.style.borderColor = kind === 'error' ? 'rgba(233,154,154,.35)' : '';
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 3200);
+  }
+  function openModal(id) { $(id).hidden = false; document.body.style.overflow = 'hidden'; }
+  function closeModal(id) { $(id).hidden = true; if (!document.querySelector('.modal-backdrop:not([hidden])')) document.body.style.overflow = ''; }
+  function setMessage(id, message, error = false) { const node=$(id); node.textContent=message||''; node.classList.toggle('error', !!error); }
+
+  function getCoverUrl(addon) {
+    if (addon.cover_url) return addon.cover_url;
+    if (addon.cover_path && isConnected) return supabase.storage.from('addon-covers').getPublicUrl(addon.cover_path).data.publicUrl;
+    return '';
+  }
+  function cardMarkup(addon) {
+    const cover = getCoverUrl(addon);
+    const style = addon.cover_style || 'cover-moss';
+    const image = cover ? `<img loading="lazy" decoding="async" src="${escapeHtml(cover)}" alt="${escapeHtml(addon.title)} cover">` : `<div class="cover-art ${escapeHtml(style)}"><span class="cover-icon">${escapeHtml(addon.icon || '🧱')}</span></div>`;
+    return `<article class="addon-card" data-addon="${escapeHtml(addon.id)}" tabindex="0" role="button" aria-label="View ${escapeHtml(addon.title)}"><div class="addon-cover">${image}${addon.is_premium ? '<span class="premium-corner">PREMIUM</span>' : ''}</div><span class="addon-name">${escapeHtml(addon.title)}</span></article>`;
+  }
+  function renderAddons() {
+    const term = $('searchInput').value.trim().toLowerCase();
+    let items = addonList.filter((addon) => (currentCategory === 'All' || addon.category === currentCategory) && `${addon.title} ${addon.short_description || ''} ${addon.category || ''}`.toLowerCase().includes(term));
+    const sort = $('sortSelect').value;
+    if (sort === 'popular') items.sort((a,b) => (b.download_count||0)-(a.download_count||0));
+    else if (sort === 'name') items.sort((a,b) => a.title.localeCompare(b.title));
+    else items.sort((a,b) => new Date(b.created_at||0)-new Date(a.created_at||0));
+    $('addonGrid').innerHTML = items.map(cardMarkup).join('');
+    $('emptyState').hidden = items.length > 0;
+    $('resultsLabel').textContent = term || currentCategory !== 'All' ? `${items.length} addon${items.length===1?'':'s'} found` : 'Browse the community library';
+  }
+
+  function renderAccount() {
+    const guest = !currentUser;
+    const username = profile?.username || currentUser?.user_metadata?.username || currentUser?.email?.split('@')[0] || 'Guest';
+    const initial = (username.trim()[0] || 'G').toUpperCase();
+    $('navAvatar').textContent = initial;
+    $('menuAvatar').textContent = initial;
+    $('navAvatar').classList.toggle('premium', isPremium());
+    $('menuAvatar').classList.toggle('premium', isPremium());
+    $('navAccountLabel').textContent = guest ? 'Sign in' : username;
+    $('menuName').textContent = guest ? 'Guest' : username;
+    $('menuEmail').textContent = guest ? 'Browsing as guest' : currentUser.email;
+    $('profileStatus').textContent = guest ? 'Guest · Browse only' : profile?.is_suspended ? 'Account suspended' : isOwner() ? 'Owner · Full access' : isAdmin() ? 'Admin · Addon creator' : isPremium() ? 'Premium member' : 'Free account';
+    $('signInMenuButton').hidden = !guest;
+    $('downloadHistoryButton').hidden = guest;
+    $('signOutButton').hidden = guest;
+    $('ownerPanelButton').hidden = !isOwner();
+    $('uploadButton').hidden = !isAdmin();
+    $('downloadMeter').hidden = guest;
+    if (!guest) {
+      $('downloadCount').textContent = isPremium() ? 'Unlimited' : `${dailyUsage} / 5`;
+      $('downloadBar').style.width = isPremium() ? '100%' : `${Math.min(100,dailyUsage/5*100)}%`;
+    }
+  }
+
+  async function loadProfile() {
+    profile = null; dailyUsage = 0;
+    if (!isConnected || !currentUser) { currentRole='guest'; renderAccount(); return; }
+    const {data, error} = await supabase.from('profiles').select('id,username,email,role,plan,premium_until,avatar_url,is_suspended').eq('id',currentUser.id).maybeSingle();
+    if (error) { console.error(error); showToast('Could not load your profile.', 'error'); currentRole='user'; }
+    else { profile = data; currentRole = data?.role || 'user'; }
+    if (currentUser) {
+      const {data: usage, error: usageError} = await supabase.rpc('get_daily_download_usage');
+      if (!usageError && usage) dailyUsage = Number(usage.used || 0);
+    }
+    renderAccount();
+  }
+
+  async function loadAddons() {
+    if (!isConnected) { addonList=[...demoAddons]; renderAddons(); return; }
+    const {data,error} = await supabase.from('addons').select('id,slug,title,short_description,description,category,cover_path,creator_name,minecraft_versions,latest_version,file_path,file_name,file_size,instructions,is_premium,download_count,created_at,updated_at,creator_id,status').eq('status','published').order('created_at',{ascending:false});
+    if (error) { console.error(error); addonList=[...demoAddons]; showToast('Could not load the online addon list. Showing preview content.', 'error'); }
+    else addonList = data || [];
+    renderAddons();
+  }
+
+  async function openAddon(id) {
+    selectedAddon = addonList.find((addon) => String(addon.id) === String(id));
+    if (!selectedAddon) return;
+    $('homePage').hidden = true; $('detailPage').hidden = false;
+    window.location.hash = `addon/${encodeURIComponent(selectedAddon.slug || selectedAddon.id)}`;
+    await renderDetail();
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+  async function renderDetail() {
+    const addon=selectedAddon;
+    const cover=getCoverUrl(addon);
+    const art=cover ? `<img src="${escapeHtml(cover)}" alt="${escapeHtml(addon.title)} cover">` : `<div class="detail-art ${escapeHtml(addon.cover_style||'cover-moss')}">${escapeHtml(addon.icon||'🧱')}</div>`;
+    const canManage = !!currentUser && (isOwner() || (isAdmin() && currentRole==='admin' && addon.creator_id===currentUser.id));
+    let history = []; let screenshots = [];
+    if (isConnected && !isDemoAddon(addon)) {
+      const [versionsResult, screenshotsResult] = await Promise.all([
+        supabase.from('addon_versions').select('id,version,changelog,file_size,created_at').eq('addon_id',addon.id).order('created_at',{ascending:false}).limit(8),
+        supabase.from('addon_screenshots').select('image_path').eq('addon_id',addon.id).order('created_at',{ascending:true})
+      ]);
+      history = versionsResult.data || []; screenshots = screenshotsResult.data || [];
+    }
+    const versions = history.length ? history : [{version:addon.latest_version || '1.0.0',changelog:'Current version',created_at:addon.updated_at}];
+    $('detailContent').innerHTML = `
+      <div class="detail-layout">
+        <article class="detail-copy">
+          <div class="detail-cover-large">${art}</div>
+          <h1>${escapeHtml(addon.title)}</h1>
+          <p class="detail-sub">${escapeHtml(addon.category||'Addon')} · by ${escapeHtml(addon.creator_name||'Community')} · ${Number(addon.download_count||0).toLocaleString()} downloads</p>
+          <p class="detail-description">${escapeHtml(addon.description||addon.short_description||'No description has been added yet.')}</p>
+          ${screenshots.length?`<section class="detail-block"><h3>Screenshots</h3><div class="screenshot-grid">${screenshots.map(item=>{const url=supabase.storage.from('addon-covers').getPublicUrl(item.image_path).data.publicUrl;return `<img loading="lazy" src="${escapeHtml(url)}" alt="${escapeHtml(addon.title)} screenshot">`;}).join('')}</div></section>`:''}
+          <section class="detail-block"><h3>Installation</h3><p>${escapeHtml(addon.instructions||'Download the addon file and open it with Minecraft. Then enable the pack in your world settings.')}</p></section>
+          <section class="detail-block"><h3>Version history</h3>${versions.map(v=>`<div class="version-item"><strong>Version ${escapeHtml(v.version||'1.0.0')} <span class="muted-inline">· ${formatDate(v.created_at)}</span></strong><p>${escapeHtml(v.changelog||'Version update')}</p></div>`).join('')}</section>
+        </article>
+        <aside class="detail-side"><h2>Addon details</h2>
+          <div class="spec-row"><span>Minecraft</span><strong>${escapeHtml((addon.minecraft_versions||[]).join(', ')||'Not specified')}</strong></div>
+          <div class="spec-row"><span>Latest version</span><strong>${escapeHtml(addon.latest_version||'1.0.0')}</strong></div>
+          <div class="spec-row"><span>File size</span><strong>${formatBytes(addon.file_size)}</strong></div>
+          <div class="spec-row"><span>Updated</span><strong>${formatDate(addon.updated_at||addon.created_at)}</strong></div>
+          <div class="spec-row"><span>Access</span><strong>${addon.is_premium?'Premium':'Free'}</strong></div>
+          <button class="primary-button detail-download" id="downloadAddonButton">Download addon ↓</button>
+          ${canManage?`<div class="detail-actions"><button class="secondary-button" id="editAddonButton">Edit details</button><button class="secondary-button" id="updateAddonButton">Update version</button><button class="secondary-button danger-text" id="deleteAddonButton">Delete</button></div>`:''}
+          ${!isConnected?'<p class="modal-footnote">Preview content · connect Supabase for real files</p>':''}
+        </aside>
+      </div>`;
+    $('downloadAddonButton').addEventListener('click',downloadSelectedAddon);
+    $('editAddonButton')?.addEventListener('click',()=>openUploadModal(addon));
+    $('updateAddonButton')?.addEventListener('click',()=>{currentUpdateAddon=addon;$('updateTitle').textContent=`Update ${addon.title}`;$('updateForm').reset();setMessage('updateMessage','');openModal('updateModal');});
+    $('deleteAddonButton')?.addEventListener('click',deleteSelectedAddon);
+  }
+
+  function backToLibrary() {
+    selectedAddon=null;$('detailPage').hidden=true;$('homePage').hidden=false;
+    if (location.hash.startsWith('#addon/')) history.replaceState(null,'',location.pathname+location.search);
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  function setAuthMode(mode) {
+    authMode=mode;
+    document.querySelectorAll('[data-auth-mode]').forEach(button=>button.classList.toggle('active',button.dataset.authMode===mode));
+    $('authTitle').textContent=mode==='signup'?'Create your MineCyber account.':'Your next world starts here.';
+    $('authSubmit').textContent=mode==='signup'?'Create account':'Sign in';
+    $('usernameField').hidden=mode!=='signup';$('confirmPasswordField').hidden=mode!=='signup';
+    $('authPassword').autocomplete=mode==='signup'?'new-password':'current-password';
+    setMessage('authMessage','');
+  }
+  async function handleAuth(event) {
+    event.preventDefault();
+    if (!isConnected) { setMessage('authMessage','Connect Supabase in config.js before using real accounts.',true); return; }
+    const email=$('authEmail').value.trim().toLowerCase(); const password=$('authPassword').value;
+    if (!email.endsWith('@gmail.com')) { setMessage('authMessage','Please use a Gmail address (@gmail.com).',true); return; }
+    if (authMode==='signup') {
+      const username=$('authUsername').value.trim();
+      if ($('authConfirmPassword').value!==password) { setMessage('authMessage','Passwords do not match.',true); return; }
+      if (password.length<8) { setMessage('authMessage','Use at least 8 characters for your password.',true); return; }
+      if (!username) { setMessage('authMessage','Please choose a username.',true); return; }
+      $('authSubmit').disabled=true;
+      const {data,error}=await supabase.auth.signUp({email,password,options:{data:{username}}});
+      $('authSubmit').disabled=false;
+      if (error) { setMessage('authMessage',error.message,true); return; }
+      if (!data.session) setMessage('authMessage','Check your Gmail inbox to verify your account, then sign in.');
+      else { closeModal('authModal'); showToast('Welcome to MineCyber.'); await loadProfile(); }
+    } else {
+      $('authSubmit').disabled=true;
+      const {error}=await supabase.auth.signInWithPassword({email,password});
+      $('authSubmit').disabled=false;
+      if (error) { setMessage('authMessage',error.message,true); return; }
+      closeModal('authModal'); showToast('Signed in successfully.');
+    }
+  }
+  async function googleSignIn() {
+    if (!isConnected) { setMessage('authMessage','Google login is not configured yet. Add your Supabase URL and anon key, then enable Google OAuth in Supabase.',true); return; }
+    const {error}=await supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo:window.location.href.split('#')[0]}});
+    if (error) setMessage('authMessage',error.message,true);
+  }
+  async function passwordReset() {
+    if (!isConnected) { setMessage('authMessage','Connect Supabase before using password reset.',true); return; }
+    const email=$('authEmail').value.trim().toLowerCase();
+    if (!email.endsWith('@gmail.com')) { setMessage('authMessage','Enter your Gmail address first.',true); return; }
+    const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:window.location.href.split('#')[0]});
+    setMessage('authMessage',error?error.message:'Password reset email sent. Check your inbox.',!!error);
+  }
+
+  function openUploadModal(addon=null) {
+    if (!isAdmin()) return;
+    currentEditAddon=addon;
+    $('uploadForm').reset();$('coverPreviewWrap').hidden=true;$('coverPreviewImage').removeAttribute('src');
+    $('uploadTitle').textContent=addon?'Edit addon details':'Upload an addon';
+    $('publishAddonButton').textContent=addon?'Save changes':'Publish addon';
+    $('addonTitle').value=addon?.title||'';$('addonCategory').value=addon?.category||'Mods';$('addonVersion').value=(addon?.minecraft_versions||[]).join(', ')||'1.21.x';$('addonReleaseVersion').value=addon?.latest_version||'1.0.0';$('addonShort').value=addon?.short_description||'';$('addonDescription').value=addon?.description||'';$('addonInstructions').value=addon?.instructions||'';$('addonPremiumOnly').checked=!!addon?.is_premium;
+    $('addonCover').required=!addon;$('addonFile').required=!addon;$('addonFile').disabled=!!addon;$('addonReleaseVersion').readOnly=!!addon;
+    if(addon?.cover_path&&isConnected){const existingCover=supabase.storage.from('addon-covers').getPublicUrl(addon.cover_path).data.publicUrl;$('coverPreviewImage').src=existingCover;$('coverPreviewWrap').hidden=false;}
+    setMessage('uploadMessage',addon?'Choose new cover/file only if you want to replace them.':'');
+    openModal('uploadModal');
+  }
+
+  async function uploadFile(bucket,path,file) {
+    const {error}=await supabase.storage.from(bucket).upload(path,file,{upsert:false,contentType:file.type||undefined,cacheControl:'3600'});
+    if (error) throw error;
+    return path;
+  }
+  async function saveAddon(event) {
+    event.preventDefault();
+    if (!isConnected || !isAdmin() || !currentUser) { setMessage('uploadMessage','Sign in with an Admin or Owner account after connecting Supabase.',true); return; }
+    const button=$('publishAddonButton');button.disabled=true;setMessage('uploadMessage','Uploading…');
+    try {
+      const title=$('addonTitle').value.trim(); const coverFile=$('addonCover').files[0]; const addonFile=$('addonFile').files[0]; const screenshotFiles=Array.from($('addonScreenshots').files||[]);
+      const versionList=$('addonVersion').value.split(',').map(x=>x.trim()).filter(Boolean);
+      const releaseVersion=$('addonReleaseVersion').value.trim()||'1.0.0';
+      if (coverFile && coverFile.size>5*1024*1024) throw new Error('Cover image must be 5 MB or smaller.');
+      if (addonFile && addonFile.size>100*1024*1024) throw new Error('Addon file must be 100 MB or smaller.');
+      if (screenshotFiles.length>6) throw new Error('Choose up to 6 screenshots.');
+      if (screenshotFiles.some(file=>file.size>5*1024*1024)) throw new Error('Each screenshot must be 5 MB or smaller.');
+      let cover_path=currentEditAddon?.cover_path||null;let file_path=currentEditAddon?.file_path||null;let file_name=currentEditAddon?.file_name||null;let file_size=currentEditAddon?.file_size||0;
+      const stamp=`${Date.now()}-${Math.random().toString(36).slice(2,8)}`;
+      if (coverFile) cover_path=await uploadFile('addon-covers',`${currentUser.id}/${stamp}-${coverFile.name.replace(/[^a-zA-Z0-9._-]/g,'-')}`,coverFile);
+      if (addonFile) {const ext=addonFile.name.split('.').pop().toLowerCase();if(!['mcaddon','mcpack','mcworld','zip'].includes(ext))throw new Error('Unsupported addon file. Use .mcaddon, .mcpack, .mcworld or .zip.');file_path=await uploadFile('addon-files',`${currentUser.id}/${stamp}-${addonFile.name.replace(/[^a-zA-Z0-9._-]/g,'-')}`,addonFile);file_name=addonFile.name;file_size=addonFile.size;}
+      const record={title,slug:currentEditAddon?.slug||`${slugify(title)}-${stamp.slice(-4)}`,short_description:$('addonShort').value.trim(),description:$('addonDescription').value.trim(),category:$('addonCategory').value,minecraft_versions:versionList,cover_path,file_path,file_name,file_size,instructions:$('addonInstructions').value.trim(),is_premium:$('addonPremiumOnly').checked,latest_version:currentEditAddon?.latest_version||releaseVersion,creator_id:currentEditAddon?.creator_id||currentUser.id,creator_name:profile?.username||currentUser.email.split('@')[0],status:'published',updated_at:new Date().toISOString()};
+      let savedAddonId=currentEditAddon?.id;
+      if (currentEditAddon) {
+        const {error}=await supabase.from('addons').update(record).eq('id',currentEditAddon.id);if(error)throw error;
+      } else {
+        const {data,error}=await supabase.from('addons').insert(record).select('id').single();if(error)throw error;savedAddonId=data.id;
+        const {error:versionError}=await supabase.from('addon_versions').insert({addon_id:savedAddonId,version:releaseVersion,changelog:'Initial release',file_path,file_name,file_size,created_by:currentUser.id});if(versionError)throw versionError;
+      }
+      if (screenshotFiles.length) {
+        const screenshotRows=[];
+        for (const image of screenshotFiles) { const path=await uploadFile('addon-covers',`${currentUser.id}/${Date.now()}-${Math.random().toString(36).slice(2,7)}-${image.name.replace(/[^a-zA-Z0-9._-]/g,'-')}`,image); screenshotRows.push({addon_id:savedAddonId,image_path:path}); }
+        const {error:screenshotError}=await supabase.from('addon_screenshots').insert(screenshotRows);if(screenshotError)throw screenshotError;
+      }
+      closeModal('uploadModal');showToast(currentEditAddon?'Addon updated.':'Addon published.');currentEditAddon=null;await loadAddons();if(selectedAddon){const refreshed=addonList.find(x=>x.id===selectedAddon.id);if(refreshed){selectedAddon=refreshed;await renderDetail();}}
+    } catch(error) { console.error(error);setMessage('uploadMessage',error.message||'Upload failed.',true); }
+    finally {button.disabled=false;}
+  }
+
+  async function publishVersion(event) {
+    event.preventDefault();
+    if (!isConnected||!currentUpdateAddon||!currentUser) return;
+    const file=$('newAddonFile').files[0];if(!file)return;
+    const button=$('updateForm').querySelector('button[type="submit"]');button.disabled=true;setMessage('updateMessage','Uploading new version…');
+    try {
+      const ext=file.name.split('.').pop().toLowerCase();if(!['mcaddon','mcpack','mcworld','zip'].includes(ext))throw new Error('Unsupported addon format.');if(file.size>100*1024*1024)throw new Error('Addon file must be 100 MB or smaller.');
+      const path=await uploadFile('addon-files',`${currentUser.id}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,'-')}`,file);
+      const version=$('newVersion').value.trim();const changelog=$('versionChange').value.trim();
+      const {error}=await supabase.from('addon_versions').insert({addon_id:currentUpdateAddon.id,version,changelog,file_path:path,file_name:file.name,file_size:file.size,created_by:currentUser.id});if(error)throw error;
+      const {error:updateError}=await supabase.from('addons').update({latest_version:version,file_path:path,file_name:file.name,file_size:file.size,updated_at:new Date().toISOString()}).eq('id',currentUpdateAddon.id);if(updateError)throw updateError;
+      closeModal('updateModal');showToast('New version published.');await loadAddons();selectedAddon=addonList.find(x=>x.id===currentUpdateAddon.id)||selectedAddon;currentUpdateAddon=null;await renderDetail();
+    } catch(error) {console.error(error);setMessage('updateMessage',error.message||'Could not publish version.',true);}
+    finally {button.disabled=false;}
+  }
+
+  async function deleteSelectedAddon() {
+    if (!isConnected||!selectedAddon||!isOwner())return;
+    if (!window.confirm(`Delete “${selectedAddon.title}”? This removes the addon post from the library.`))return;
+    const {error}=await supabase.from('addons').delete().eq('id',selectedAddon.id);
+    if(error){showToast(error.message,'error');return;}
+    showToast('Addon deleted.');backToLibrary();await loadAddons();
+  }
+
+  async function downloadSelectedAddon() {
+    if (!currentUser) {openModal('authModal');setAuthMode('signin');setMessage('authMessage','Sign in or create an account to download addons.');return;}
+    if (!isConnected||isDemoAddon(selectedAddon)) {showToast('Connect Supabase and upload the real addon file to enable downloads.');return;}
+    if (selectedAddon.is_premium&&!isPremium()&&!isOwner()) {openModal('premiumModal');showToast('This addon requires Premium.');return;}
+    const button=$('downloadAddonButton');button.disabled=true;button.textContent='Preparing download…';
+    try {
+      const {data,error}=await supabase.functions.invoke('download-addon',{body:{addonId:selectedAddon.id}});
+      if(error)throw error;
+      if(!data?.url)throw new Error(data?.error||'Download could not be prepared.');
+      dailyUsage=data.dailyUsed??dailyUsage;renderAccount();
+      const link=document.createElement('a');link.href=data.url;link.download=data.fileName||'';document.body.appendChild(link);link.click();link.remove();
+      showToast('Your download is starting.');
+    } catch(error) {
+      const message=error.message||'Download failed.';
+      if(message.includes('DAILY_LIMIT_REACHED')||message.includes('5 downloads')){showToast('You have used all 5 downloads today. Premium gives unlimited downloads.');openModal('premiumModal');}
+      else if(message.includes('PREMIUM_REQUIRED')){showToast('This addon is for Premium members.');openModal('premiumModal');}
+      else {console.error(error);showToast(message,'error');}
+    } finally {button.disabled=false;button.textContent='Download addon ↓';}
+  }
+
+  async function openDownloadHistory() {
+    if (!currentUser || !isConnected) return;
+    $('profileMenu').hidden = true;
+    $('historyList').innerHTML = '<p class="modal-copy">Loading downloads…</p>';
+    openModal('historyModal');
+    const {data,error}=await supabase.from('downloads').select('id,downloaded_at,addons(title,slug)').eq('user_id',currentUser.id).order('downloaded_at',{ascending:false}).limit(40);
+    if(error){$('historyList').textContent=error.message;return;}
+    if(!data?.length){$('historyList').innerHTML='<div class="empty-state"><strong>No downloads yet</strong><p>Your downloaded addons will appear here.</p></div>';return;}
+    $('historyList').innerHTML=data.map(item=>`<div class="version-item"><strong>${escapeHtml(item.addons?.title||'Addon')}</strong><p>Downloaded ${formatDate(item.downloaded_at)}</p></div>`).join('');
+  }
+
+  async function sendPaymentRequest() {
+    if (!currentUser) {openModal('authModal');return;}
+    if (!isConnected) {setMessage('paymentMessage','Connect Supabase before sending a payment request.',true);return;}
+    const proof=$('paymentProof').files[0];if(!proof){setMessage('paymentMessage','Please choose your payment screenshot.',true);return;}
+    const button=$('sendPaymentRequest');button.disabled=true;setMessage('paymentMessage','Sending proof…');
+    try {
+      const path=await uploadFile('payment-proofs',`${currentUser.id}/${Date.now()}-${proof.name.replace(/[^a-zA-Z0-9._-]/g,'-')}`,proof);
+      const {error}=await supabase.from('premium_payment_requests').insert({user_id:currentUser.id,proof_path:path,reference:$('paymentReference').value.trim(),amount_mmk:5000,status:'pending'});if(error)throw error;
+      setMessage('paymentMessage','Payment proof sent. Premium will activate after owner review.');
+    } catch(error) {console.error(error);setMessage('paymentMessage',error.message||'Could not send payment proof.',true);}
+    finally {button.disabled=false;}
+  }
+
+  async function openOwnerPanel(tab='users') {
+    if (!isOwner()||!isConnected)return;
+    openModal('ownerModal');document.querySelectorAll('[data-owner-tab]').forEach(b=>b.classList.toggle('active',b.dataset.ownerTab===tab));await renderOwnerTab(tab);
+  }
+  async function renderOwnerTab(tab) {
+    if(tab==='users') {
+      const {data,error}=await supabase.from('profiles').select('id,username,email,role,plan,premium_until,is_suspended').order('created_at',{ascending:false}).limit(100);
+      if(error){$('ownerPanelContent').textContent=error.message;return;}
+      $('ownerPanelContent').innerHTML=`<div class="table-scroll"><table class="owner-table"><thead><tr><th>User</th><th>Plan</th><th>Role</th><th>Access</th></tr></thead><tbody>${(data||[]).map(user=>`<tr><td><strong>${escapeHtml(user.username||user.email||'User')}</strong><br><span class="muted-inline">${escapeHtml(user.email||'')}</span></td><td>${user.plan==='premium'&&user.premium_until&&new Date(user.premium_until)>new Date()?'Premium':'Free'}<br><button class="owner-action" data-premium-user="${escapeHtml(user.id)}" data-premium-active="${user.plan==='premium'&&user.premium_until&&new Date(user.premium_until)>new Date()?'true':'false'}">${user.plan==='premium'&&user.premium_until&&new Date(user.premium_until)>new Date()?'Remove':'Add 1 month'}</button></td><td><select data-role-user="${escapeHtml(user.id)}" ${user.role==='owner'?'disabled':''}><option value="user" ${user.role==='user'?'selected':''}>User</option><option value="admin" ${user.role==='admin'?'selected':''}>Admin</option></select></td><td>${user.role==='owner'?'Protected':`<button class="owner-action" data-suspend-user="${escapeHtml(user.id)}" data-suspended="${user.is_suspended?'true':'false'}">${user.is_suspended?'Restore':'Suspend'}</button>`}</td></tr>`).join('')}</tbody></table></div><p class="modal-footnote">Owners cannot be changed from this screen. Use the Supabase dashboard to appoint the first owner.</p>`;
+      $('ownerPanelContent').querySelectorAll('[data-role-user]').forEach(select=>select.addEventListener('change',async()=>{const {error}=await supabase.rpc('set_user_role',{p_user_id:select.dataset.roleUser,p_role:select.value});if(error){showToast(error.message,'error');return;}showToast('User role updated.');}));
+      $('ownerPanelContent').querySelectorAll('[data-suspend-user]').forEach(button=>button.addEventListener('click',async()=>{const suspend=button.dataset.suspended!=='true';if(!window.confirm(`${suspend?'Suspend':'Restore'} this account?`))return;const {error}=await supabase.rpc('set_user_suspension',{p_user_id:button.dataset.suspendUser,p_suspended:suspend});if(error){showToast(error.message,'error');return;}showToast(suspend?'Account suspended.':'Account restored.');await renderOwnerTab('users');}));
+      $('ownerPanelContent').querySelectorAll('[data-premium-user]').forEach(button=>button.addEventListener('click',async()=>{const active=button.dataset.premiumActive!=='true';if(!window.confirm(`${active?'Grant one month of Premium':'Remove Premium from'} this account?`))return;const {error}=await supabase.rpc('set_user_premium',{p_user_id:button.dataset.premiumUser,p_active:active});if(error){showToast(error.message,'error');return;}showToast(active?'One month of Premium added.':'Premium removed.');await renderOwnerTab('users');}));
+    } else {
+      const {data,error}=await supabase.from('premium_payment_requests').select('id,user_id,proof_path,reference,amount_mmk,status,created_at,profiles(username,email)').eq('status','pending').order('created_at',{ascending:true});
+      if(error){$('ownerPanelContent').textContent=error.message;return;}
+      if(!data?.length){$('ownerPanelContent').innerHTML='<div class="empty-state"><strong>No pending payments</strong><p>New payment proofs will appear here.</p></div>';return;}
+      $('ownerPanelContent').innerHTML=data.map(req=>`<div class="request-card"><strong>${escapeHtml(req.profiles?.username||req.profiles?.email||'User')} · ${(req.amount_mmk||5000).toLocaleString()} MMK</strong><p>${escapeHtml(req.reference||'No transaction reference')} · ${formatDate(req.created_at)}</p><button class="owner-action" data-proof="${escapeHtml(req.proof_path)}">View proof</button><div class="request-actions"><button class="primary-button" data-review="approve" data-request="${escapeHtml(req.id)}">Approve · 1 month</button><button class="owner-action" data-review="reject" data-request="${escapeHtml(req.id)}">Reject</button></div></div>`).join('');
+      $('ownerPanelContent').querySelectorAll('[data-proof]').forEach(btn=>btn.addEventListener('click',async()=>{const {data,error}=await supabase.storage.from('payment-proofs').createSignedUrl(btn.dataset.proof,60);if(error){showToast(error.message,'error');return;}window.open(data.signedUrl,'_blank','noopener');}));
+      $('ownerPanelContent').querySelectorAll('[data-review]').forEach(btn=>btn.addEventListener('click',async()=>{const {error}=await supabase.rpc('review_premium_request',{p_request_id:btn.dataset.request,p_approve:btn.dataset.review==='approve'});if(error){showToast(error.message,'error');return;}showToast(btn.dataset.review==='approve'?'Premium activated.':'Payment request rejected.');await renderOwnerTab('payments');}));
+    }
+  }
+
+  function setConnectedClient() {
+    const config=window.MINECYBER_CONFIG||{};
+    if(window.supabase?.createClient&&config.supabaseUrl&&config.supabaseAnonKey) {
+      supabase=window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey);isConnected=true;
+      supabase.auth.getSession().then(async({data})=>{currentUser=data.session?.user||null;await loadProfile();await loadAddons();});
+      supabase.auth.onAuthStateChange(async(_event,session)=>{currentUser=session?.user||null;await loadProfile();if(_event==='SIGNED_IN'||_event==='SIGNED_OUT')await loadAddons();});
+    } else {
+      isConnected=false;currentUser=null;profile=null;currentRole='guest';renderAccount();
+      $('libraryFootnote').textContent='Preview mode · Add Supabase settings to enable real accounts and shared uploads.';
+      loadAddons();
+    }
+  }
+
+  $('searchInput').addEventListener('input',renderAddons);
+  $('sortSelect').addEventListener('change',renderAddons);
+  $('categoryRow').addEventListener('click',(event)=>{const button=event.target.closest('[data-category]');if(!button)return;currentCategory=button.dataset.category;document.querySelectorAll('.category-chip').forEach(b=>b.classList.toggle('active',b===button));renderAddons();});
+  $('addonGrid').addEventListener('click',(event)=>{const card=event.target.closest('[data-addon]');if(card)openAddon(card.dataset.addon);});
+  $('addonGrid').addEventListener('keydown',(event)=>{if((event.key==='Enter'||event.key===' ')&&event.target.matches('[data-addon]')){event.preventDefault();openAddon(event.target.dataset.addon);}});
+  $('backToLibrary').addEventListener('click',backToLibrary);
+  $('accountButton').addEventListener('click',()=>{$('profileMenu').hidden=!$('profileMenu').hidden;});
+  document.addEventListener('click',(event)=>{if(!$('profileMenu').contains(event.target)&&!$('accountButton').contains(event.target))$('profileMenu').hidden=true;});
+  $('signInMenuButton').addEventListener('click',()=>{ $('profileMenu').hidden=true;setAuthMode('signin');openModal('authModal');});
+  $('signOutButton').addEventListener('click',async()=>{if(isConnected)await supabase.auth.signOut();$('profileMenu').hidden=true;showToast('Signed out.');});
+  $('uploadButton').addEventListener('click',()=>openUploadModal());
+  $('premiumButton').addEventListener('click',()=>{ $('premiumPaymentArea').hidden=isPremium(); if(isPremium()) setMessage('paymentMessage',`Your Premium membership is active until ${formatDate(profile.premium_until)}.`); openModal('premiumModal'); });
+  $('downloadHistoryButton').addEventListener('click',openDownloadHistory);
+  $('menuPremium').addEventListener('click',()=>{$('profileMenu').hidden=true;$('premiumPaymentArea').hidden=isPremium();if(isPremium())setMessage('paymentMessage',`Your Premium membership is active until ${formatDate(profile.premium_until)}.`);openModal('premiumModal');});
+  $('ownerPanelButton').addEventListener('click',()=>{$('profileMenu').hidden=true;openOwnerPanel();});
+  $('authForm').addEventListener('submit',handleAuth);$('googleButton').addEventListener('click',googleSignIn);$('forgotPasswordButton').addEventListener('click',passwordReset);
+  document.querySelectorAll('[data-auth-mode]').forEach(button=>button.addEventListener('click',()=>setAuthMode(button.dataset.authMode)));
+  $('uploadForm').addEventListener('submit',saveAddon);$('updateForm').addEventListener('submit',publishVersion);
+  $('addonCover').addEventListener('change',()=>{const file=$('addonCover').files[0];if(!file){$('coverPreviewWrap').hidden=true;return;}const url=URL.createObjectURL(file);$('coverPreviewImage').src=url;$('coverPreviewWrap').hidden=false;});
+  $('sendPaymentRequest').addEventListener('click',sendPaymentRequest);
+  document.querySelectorAll('[data-owner-tab]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('[data-owner-tab]').forEach(b=>b.classList.toggle('active',b===button));renderOwnerTab(button.dataset.ownerTab);}));
+  document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>closeModal(button.dataset.close)));
+  document.querySelectorAll('.modal-backdrop').forEach(backdrop=>backdrop.addEventListener('click',(event)=>{if(event.target===backdrop)closeModal(backdrop.id);}));
+  document.addEventListener('keydown',(event)=>{if(event.key==='Escape'){document.querySelectorAll('.modal-backdrop:not([hidden])').forEach(modal=>closeModal(modal.id));$('profileMenu').hidden=true;}if(event.key==='/'&&!['INPUT','TEXTAREA'].includes(document.activeElement.tagName)){event.preventDefault();$('searchInput').focus();}});
+  window.addEventListener('hashchange',()=>{const match=location.hash.match(/^#addon\/(.+)$/);if(!match){$('detailPage').hidden=true;$('homePage').hidden=false;return;}const candidate=addonList.find(a=>a.slug===decodeURIComponent(match[1])||String(a.id)===decodeURIComponent(match[1]));if(candidate){selectedAddon=candidate;$('homePage').hidden=true;$('detailPage').hidden=false;renderDetail();}});
+
+  // The static preview remains browsable without Supabase credentials.
+  setAuthMode('signin');
+  setConnectedClient();
+})();
