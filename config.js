@@ -1,7 +1,7 @@
 /* MineCyber public browser configuration.
-   Paste your Supabase project URL and publishable (or legacy anon) key here.
-   NEVER put a service-role key or Google private key in this file. */
+   The publishable key is safe for browser use when RLS is enabled.
+   NEVER put a service-role key, secret API key or Google private key here. */
 window.MINECYBER_CONFIG = {
-  supabaseUrl: "",
-  supabaseAnonKey: ""
+  supabaseUrl: "https://bojzhfriqqwougzncint.supabase.co",
+  supabaseAnonKey: "sb_publishable_feJITfglgs4TB_T9hVETiw_tN9htfRy"
 };
