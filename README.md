@@ -1,80 +1,71 @@
 # MineCyber
 
-A lightweight Minecraft Bedrock addon-sharing website built with plain HTML, CSS and vanilla JavaScript. No frontend build step, React, or Node.js app is required.
+A lightweight Minecraft Bedrock addon-sharing website built with plain HTML, CSS, and vanilla JavaScript.
 
-## 1. Preview the site
+## Public website (GitHub Pages)
 
-You can open `index.html` directly in Firefox to preview the layout and sample addon cards. In preview mode, the sample addons are local demo content; account login, uploads and downloads are not connected until Supabase is configured.
+This repository is public. A workflow deploys the site from the \`blockhub-website\` branch.
 
-For a local web origin (recommended when setting up OAuth), open a terminal in this folder and run:
+One-time setup:
+1. Open repository **Settings → Pages**.
+2. Under **Build and deployment**, choose **GitHub Actions** as the source.
+3. Open **Actions → Deploy MineCyber to GitHub Pages** and run the workflow if it did not start automatically.
 
-```bash
+After a successful deployment, the public website URL is:
+
+\`https://andrewhorrison.github.io/mlbb-link-cloud-build/\`
+
+Every push to \`blockhub-website\` republishes the website.
+
+## Files
+
+- \`index.html\` — site structure
+- \`style.css\` — responsive liquid-glass styling
+- \`script.js\` — addon browsing, accounts, upload and details
+- \`config.js\` — public Supabase URL/key configuration
+- \`supabase/schema.sql\` — database tables, access policies and security functions
+- \`supabase/functions/download-addon/index.ts\` — protected download function
+
+## Preview locally
+
+Keep the four frontend files together and open \`index.html\` in Firefox. For local Google OAuth testing:
+
+\`\`\`bash
 python3 -m http.server 8000
-```
+\`\`\`
 
-Then visit `http://localhost:8000`.
+Open \`http://localhost:8000\`.
 
-## 2. Connect Supabase
+## Supabase setup
 
-1. Create a new Supabase project.
-2. Open **SQL Editor** and run all of `supabase/schema.sql`.
-3. Open `config.js` and enter your Supabase Project URL and anon/public key:
+1. Create a Supabase project.
+2. Run \`supabase/schema.sql\` in the SQL Editor.
+3. Put your Supabase Project URL and publishable/anon key into \`config.js\`.
+4. Enable Google OAuth and add localhost and your GitHub Pages URL to allowed redirect URLs.
+5. Deploy the Edge Function:
 
-   ```js
-   window.MINECYBER_CONFIG = {
-     supabaseUrl: "https://YOUR_PROJECT.supabase.co",
-     supabaseAnonKey: "YOUR_SUPABASE_ANON_PUBLIC_KEY"
-   };
-   ```
-
-4. In Supabase **Authentication → Providers**, enable Google and configure your Google OAuth Client ID and Client Secret. Add your local site URL and your deployed website URL to the allowed redirect URLs.
-5. The SQL file creates the cover, addon-file and payment-proof storage buckets. Addon files are private; the download Edge Function creates short-lived links only after checking the account and download quota.
-
-Only the Supabase anon/public key belongs in `config.js`. Never put the Supabase service-role key, Google client secret, or any private credential in browser files.
-
-## 3. Deploy the secure download function
-
-The daily limit must be enforced by the backend. Deploy the included Edge Function with the Supabase CLI:
-
-```bash
+\`\`\`bash
 supabase login
 supabase link --project-ref YOUR_PROJECT_REF
 supabase functions deploy download-addon
-```
+\`\`\`
 
-The function uses Supabase's server-side environment variables. It verifies the user's session, calls the atomic `reserve_addon_download` database function, then creates a 60-second signed URL for the private addon file. If signing fails, the reservation is refunded.
+Only the public publishable/anon key belongs in frontend files. Never commit service-role keys or Google private credentials.
 
-The database function serializes each user's download requests and allows five successful downloads per day, resetting at midnight in `Asia/Yangon`. Active Premium members and the Owner have unlimited downloads.
+## Owner account
 
-## 4. Create the first Owner
+Register your account, then run this once in Supabase SQL Editor:
 
-1. Register your own MineCyber account using your Gmail address.
-2. In Supabase **SQL Editor**, run this once, replacing the email:
+\`\`\`sql
+update public.profiles set role = 'owner' where email = 'YOUR_GMAIL@gmail.com';
+\`\`\`
 
-   ```sql
-   update public.profiles
-   set role = 'owner'
-   where email = 'YOUR_GMAIL@gmail.com';
-   ```
+Admins can manage only their own posts; the Owner can manage any addon and account roles.
 
-3. Sign out and sign back in. The top navigation will show the Owner upload button and the Owner panel.
+## Premium
 
-The Owner can assign Admin roles, suspend/restore accounts, grant/remove Premium, review payment proofs, and manage any addon. Admins can upload and manage only their own posts. The database policies enforce these permissions.
+Premium is 5,000 MMK per month. The app uses owner-reviewed payment proof, not automatic checkout. Owner verification is required before Premium activates. Renewals extend the current expiry date.
 
-## 5. Premium payments
+## Security notes
 
-Premium costs **5,000 MMK for one month**. This version uses owner-reviewed payment proof rather than pretending an online payment has succeeded. The user submits a transaction reference and screenshot; the Owner approves it in the Owner panel. Approval adds one month to the existing Premium expiry. A real Myanmar-compatible payment gateway can be connected later.
-
-## 6. Project files
-
-- `index.html` — page structure and dialogs
-- `style.css` — lightweight dark glass design and responsive layout
-- `script.js` — search, details, auth, upload, version updates, downloads, Premium and Owner tools
-- `config.js` — public Supabase URL and anon key only
-- `supabase/schema.sql` — tables, RLS policies, storage buckets and protected database functions
-- `supabase/config.toml` — Supabase CLI project/function configuration
-- `supabase/functions/download-addon/index.ts` — authenticated, quota-checked private download endpoint
-
-## Important
-
-The website has a working static preview without credentials. Real shared accounts, Google OAuth, database content, uploads, version history, payment review and secure downloads require the Supabase setup above. Do not deploy it as a public production service before configuring the project, deploying the Edge Function, verifying the first Owner account, and testing every permission level.
+Guest users can browse but must sign in to download. Free users have five successful downloads per day, resetting at midnight Asia/Yangon. Premium and Owner accounts have unlimited downloads. Private addon files are served by the protected download Edge Function.

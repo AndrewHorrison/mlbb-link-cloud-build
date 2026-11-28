@@ -1,0 +1,43 @@
+name: Deploy MineCyber to GitHub Pages
+
+on:
+  push:
+    branches:
+      - blockhub-website
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: \${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out MineCyber
+        uses: actions/checkout@v4
+
+      - name: Prepare the public website
+        run: |
+          mkdir -p _site
+          cp index.html style.css script.js config.js _site/
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload website files
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Publish MineCyber
+        id: deployment
+        uses: actions/deploy-pages@v4
