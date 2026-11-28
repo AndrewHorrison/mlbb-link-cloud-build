@@ -33,7 +33,7 @@ Keep the four frontend files together and open `index.html` in Firefox. For loca
 1. Create a Supabase project.
 2. Run `supabase/schema.sql` in the Supabase SQL Editor.
 3. `config.js` is preconfigured with the MineCyber Supabase Project URL and its public publishable key. Never put a service-role key or any secret in this browser file.
-4. Enable Google OAuth and add localhost and the final Netlify site URL to allowed redirect URLs.
+4. In Supabase Dashboard → Authentication → URL Configuration, set **Site URL** to `https://minecyper-website.vercel.app`. Add `https://minecyper-website.vercel.app/**` and `http://localhost:3000/**` to the Redirect URLs list. Email/password signup is the active login method. Google sign-in stays hidden until Google OAuth is configured in Authentication → Providers.
 5. Create a private Google Drive folder for MineCyber archives. Create a Google Cloud service account, enable the Google Drive API, and share that folder with the service account email as **Viewer**. Do not make the folder or addon files public.
 6. In Supabase Dashboard → Edge Functions → Secrets, set `GOOGLE_SERVICE_ACCOUNT_EMAIL` and `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` from the service account JSON. Never commit the JSON or private key to GitHub.
 7. Deploy the protected Drive download function with the Supabase CLI:
@@ -71,3 +71,7 @@ Guests can browse but must sign in to download. Free users have five successful 
 ## Storage budget
 
 Supabase Free currently includes 500 MB database size, 1 GB file storage, 50,000 monthly active users and 10 GB total egress (5 GB cached + 5 GB uncached). Use Supabase Storage only for covers and screenshots, Postgres for text and metadata, and the private Drive folder for addon archives. Free projects can pause after one week of inactivity. Check the current plan quotas before launch. Google Drive personal accounts include up to 15 GB shared across Drive, Gmail and Photos. The protected streaming download passes archive bytes through the Supabase Edge Function, so those downloads also count toward Supabase egress. The Free Edge Function runtime has a 150-second wall-clock limit; very large files or slow connections may time out. This is a free-tier starter setup, not unlimited bandwidth.
+
+## Production Auth URL
+
+- Set the Supabase Auth **Site URL** to `https://minecyper-website.vercel.app` and allow `https://minecyper-website.vercel.app/**` plus `http://localhost:3000/**` under Authentication → URL Configuration. Hosted Supabase projects require email verification by default; the first owner account must create an account and verify the email before signing in.
