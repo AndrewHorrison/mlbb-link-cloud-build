@@ -384,9 +384,9 @@
   $('signInMenuButton').addEventListener('click',()=>{ $('profileMenu').hidden=true;setAuthMode('signin');openModal('authModal');});
   $('signOutButton').addEventListener('click',async()=>{if(isConnected)await supabase.auth.signOut();$('profileMenu').hidden=true;showToast('Signed out.');});
   $('uploadButton').addEventListener('click',()=>openUploadModal());
-  $('premiumButton').addEventListener('click',()=>{ $('premiumPaymentArea').hidden=isPremium(); if(isPremium()) setMessage('paymentMessage',`Your Premium membership is active until ${formatDate(profile.premium_until)}.`); openModal('premiumModal'); });
+  $('premiumButton').addEventListener('click',()=>{ $('premiumPaymentArea').hidden=false; if(isPremium()) setMessage('paymentMessage',`Premium is active until ${formatDate(profile.premium_until)}. A verified renewal adds one month after that date.`); openModal('premiumModal'); });
   $('downloadHistoryButton').addEventListener('click',openDownloadHistory);
-  $('menuPremium').addEventListener('click',()=>{$('profileMenu').hidden=true;$('premiumPaymentArea').hidden=isPremium();if(isPremium())setMessage('paymentMessage',`Your Premium membership is active until ${formatDate(profile.premium_until)}.`);openModal('premiumModal');});
+  $('menuPremium').addEventListener('click',()=>{$('profileMenu').hidden=true;$('premiumPaymentArea').hidden=false;if(isPremium())setMessage('paymentMessage',`Premium is active until ${formatDate(profile.premium_until)}. A verified renewal adds one month after that date.`);openModal('premiumModal');});
   $('ownerPanelButton').addEventListener('click',()=>{$('profileMenu').hidden=true;openOwnerPanel();});
   $('authForm').addEventListener('submit',handleAuth);$('googleButton').addEventListener('click',googleSignIn);$('forgotPasswordButton').addEventListener('click',passwordReset);
   document.querySelectorAll('[data-auth-mode]').forEach(button=>button.addEventListener('click',()=>setAuthMode(button.dataset.authMode)));
