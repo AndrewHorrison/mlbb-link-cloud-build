@@ -21,7 +21,7 @@ Future commits to `blockhub-website` automatically redeploy the site.
 - `style.css` — responsive liquid-glass styling
 - `script.js` — addon browsing, accounts, upload and details
 - `config.js` — public Supabase URL/key configuration
-- `supabase/schema.sql` — database tables, policies and security functions
+- `supabase/schema.sql` — database tables, policies, security functions and the global Liquid Glass setting
 - `supabase/functions/download-addon/index.ts` — authenticated, quota-checked Google Drive streaming download
 
 ## Preview locally
@@ -32,7 +32,7 @@ Keep the four frontend files together and open `index.html` in Firefox. For loca
 
 1. Create a Supabase project.
 2. Run `supabase/schema.sql` in the Supabase SQL Editor.
-3. Put your Supabase Project URL and publishable/anon key into `config.js`.
+3. `config.js` is preconfigured with the MineCyber Supabase Project URL and its public publishable key. Never put a service-role key or any secret in this browser file.
 4. Enable Google OAuth and add localhost and the final Netlify site URL to allowed redirect URLs.
 5. Create a private Google Drive folder for MineCyber archives. Create a Google Cloud service account, enable the Google Drive API, and share that folder with the service account email as **Viewer**. Do not make the folder or addon files public.
 6. In Supabase Dashboard → Edge Functions → Secrets, set `GOOGLE_SERVICE_ACCOUNT_EMAIL` and `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` from the service account JSON. Never commit the JSON or private key to GitHub.
