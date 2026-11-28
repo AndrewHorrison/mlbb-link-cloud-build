@@ -288,6 +288,7 @@
       const fileSize=sizeInput?Math.round(Number(sizeInput)*1048576):(currentEditAddon?.file_size||0);
       if(!driveId)throw new Error('Paste a valid Google Drive file link or file ID.');
       if(!validAddonFileName(fileName))throw new Error('File name must end in .mcaddon, .mcpack, .mcworld or .zip.');
+      if(fileSize>100*1024*1024)throw new Error('Addon archives must be 100 MB or smaller.');
       if(!Number.isFinite(fileSize)||fileSize<0)throw new Error('Enter a valid file size in MB.');
       if(coverFile&&coverFile.size>5*1024*1024)throw new Error('Cover image must be 5 MB or smaller.');
       if(screenshotFiles.length>6)throw new Error('Choose up to 6 screenshots.');
@@ -324,6 +325,7 @@
     const fileSize=sizeInput?Math.round(Number(sizeInput)*1048576):0;
     if(!driveId){setMessage('updateMessage','Paste a valid Google Drive file link or file ID.',true);return;}
     if(!validAddonFileName(fileName)){setMessage('updateMessage','File name must end in .mcaddon, .mcpack, .mcworld or .zip.',true);return;}
+    if(fileSize>100*1024*1024){setMessage('updateMessage','Addon archives must be 100 MB or smaller.',true);return;}
     if(!Number.isFinite(fileSize)||fileSize<0){setMessage('updateMessage','Enter a valid file size in MB.',true);return;}
     const button=$('updateForm').querySelector('button[type="submit"]');button.disabled=true;setMessage('updateMessage','Saving version…');
     try{

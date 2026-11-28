@@ -1,6 +1,6 @@
 -- MineCyber database setup for Supabase PostgreSQL
 -- Run this file in Supabase SQL Editor.
--- The first Owner must be assigned manually after creating that account (see README.md).
+-- Run supabase/role-email-setup.sql to allowlist the first Owner Gmail before registration.
 
 create extension if not exists pgcrypto;
 
@@ -462,5 +462,5 @@ drop policy if exists payment_proof_delete_self_or_owner on storage.objects;
 create policy payment_proof_delete_self_or_owner on storage.objects for delete to authenticated
 using (bucket_id='payment-proofs' and ((storage.foldername(name))[1]=auth.uid()::text or public.is_owner()));
 
--- IMPORTANT: after creating your own MineCyber account, appoint it as the first Owner manually:
--- update public.profiles set role='owner' where email='YOUR_GMAIL@gmail.com';
+-- IMPORTANT: run supabase/role-email-setup.sql to assign the first Owner by verified Gmail.
+-- That file inserts the Owner email into role_email_allowlist and updates an existing profile.
