@@ -45,8 +45,14 @@
   let authMode = 'signin';
   let dailyUsage = 0;
   let toastTimer = null;
-  let glassEnabled = true;
+  let glassEnabled = true; // shared site default from Supabase
+  let localGlassOverride = null; // personal browser-only preference for visitors and normal users
   let glassSettingBusy = false;
+  try {
+    const savedGlass = localStorage.getItem('minecyber-glass-override');
+    if (savedGlass === 'on') localGlassOverride = true;
+    if (savedGlass === 'off') localGlassOverride = false;
+  } catch (_) {}
 
 
   const isOwner = () => currentRole === 'owner' && !profile?.is_suspended;
@@ -66,17 +72,33 @@
   function closeModal(id) { $(id).hidden = true; if (!document.querySelector('.modal-backdrop:not([hidden])')) document.body.style.overflow = ''; }
   function setMessage(id, message, error = false) { const node=$(id); node.textContent=message||''; node.classList.toggle('error', !!error); }
 
+  function effectiveGlassPreference() {
+    return localGlassOverride === null ? glassEnabled : localGlassOverride;
+  }
   function applyGlassPreference() {
-    document.body.classList.toggle('glass-off', !glassEnabled);
+    const effective = effectiveGlassPreference();
+    document.body.classList.toggle('glass-off', !effective);
     const toggle = $('glassToggle');
     const status = $('glassValue');
     if (toggle) {
-      toggle.hidden = !isAdmin();
+      // Every visitor can turn glass off locally. Admins/Owners change the shared default.
+      toggle.hidden = false;
       toggle.disabled = glassSettingBusy;
-      toggle.setAttribute('aria-checked', String(glassEnabled));
-      toggle.setAttribute('aria-label', glassEnabled ? 'Turn site Liquid Glass off' : 'Turn site Liquid Glass on');
+      toggle.setAttribute('aria-checked', String(effective));
+      toggle.setAttribute('aria-label', effective ? 'Turn Liquid Glass off' : 'Turn Liquid Glass on');
+      toggle.title = isAdmin()
+        ? 'Change Liquid Glass for the whole site'
+        : 'Change Liquid Glass on this device';
     }
-    if (status) status.textContent = glassEnabled ? 'On for everyone' : 'Off for everyone';
+    if (status) {
+      if (isAdmin() && localGlassOverride === null) {
+        status.textContent = glassEnabled ? 'On for everyone' : 'Off for everyone';
+      } else if (localGlassOverride !== null) {
+        status.textContent = effective ? 'On · this device only' : 'Off · this device only';
+      } else {
+        status.textContent = glassEnabled ? 'On' : 'Off';
+      }
+    }
   }
   async function loadGlassPreference() {
     if (!isConnected) { applyGlassPreference(); return; }
@@ -93,24 +115,37 @@
     applyGlassPreference();
   }
   async function toggleGlassPreference() {
-    if (!isConnected || !isAdmin() || glassSettingBusy) return;
-    const nextValue = !glassEnabled;
-    glassSettingBusy = true;
-    applyGlassPreference();
-    const { error } = await supabase
-      .from('site_settings')
-      .update({ setting_value: nextValue, updated_at: new Date().toISOString() })
-      .eq('setting_key', 'liquid_glass_enabled');
-    glassSettingBusy = false;
-    if (error) {
-      console.error('Could not update site appearance setting:', error);
-      showToast('Could not update Liquid Glass. Check your admin access.', 'error');
+    if (glassSettingBusy) return;
+    // Owner/Admin changes are stored globally in Supabase.
+    if (isConnected && isAdmin()) {
+      const nextValue = !effectiveGlassPreference();
+      glassSettingBusy = true;
       applyGlassPreference();
+      const { error } = await supabase
+        .from('site_settings')
+        .update({ setting_value: nextValue, updated_at: new Date().toISOString() })
+        .eq('setting_key', 'liquid_glass_enabled');
+      glassSettingBusy = false;
+      if (error) {
+        console.error('Could not update site appearance setting:', error);
+        showToast('Could not update the site-wide Liquid Glass setting.', 'error');
+        applyGlassPreference();
+        return;
+      }
+      glassEnabled = nextValue;
+      localGlassOverride = null;
+      try { localStorage.removeItem('minecyber-glass-override'); } catch (_) {}
+      applyGlassPreference();
+      showToast(glassEnabled ? 'Liquid Glass is on for everyone.' : 'Liquid Glass is off for everyone.');
       return;
     }
-    glassEnabled = nextValue;
+    // Guests and regular users can still opt out locally without needing an account.
+    localGlassOverride = !effectiveGlassPreference();
+    try {
+      localStorage.setItem('minecyber-glass-override', localGlassOverride ? 'on' : 'off');
+    } catch (_) {}
     applyGlassPreference();
-    showToast(glassEnabled ? 'Liquid Glass is now on for everyone.' : 'Liquid Glass is now off for everyone.');
+    showToast(localGlassOverride ? 'Liquid Glass is off on this device.' : 'Liquid Glass is on on this device.');
   }
 
   function getCoverUrl(addon) {
@@ -252,25 +287,59 @@
   }
   async function handleAuth(event) {
     event.preventDefault();
-    if (!isConnected) { setMessage('authMessage','Connect Supabase in config.js before using real accounts.',true); return; }
-    const email=$('authEmail').value.trim().toLowerCase(); const password=$('authPassword').value;
-    if (authMode==='signup') {
-      const username=$('authUsername').value.trim();
-      if ($('authConfirmPassword').value!==password) { setMessage('authMessage','Passwords do not match.',true); return; }
-      if (password.length<8) { setMessage('authMessage','Use at least 8 characters for your password.',true); return; }
-      if (!username) { setMessage('authMessage','Please choose a username.',true); return; }
-      $('authSubmit').disabled=true;
-      const {data,error}=await supabase.auth.signUp({email,password,options:{data:{username}}});
-      $('authSubmit').disabled=false;
-      if (error) { setMessage('authMessage',error.message,true); return; }
-      if (!data.session) setMessage('authMessage','Check your Gmail inbox to verify your account, then sign in.');
-      else { closeModal('authModal'); showToast('Welcome to MineCyber.'); await loadProfile(); }
-    } else {
-      $('authSubmit').disabled=true;
-      const {error}=await supabase.auth.signInWithPassword({email,password});
-      $('authSubmit').disabled=false;
-      if (error) { setMessage('authMessage',error.message,true); return; }
-      closeModal('authModal'); showToast('Signed in successfully.');
+    if (!isConnected) {
+      setMessage('authMessage','MineCyber is not connected to Supabase. Refresh the page and try again.',true);
+      return;
+    }
+    const email=$('authEmail').value.trim().toLowerCase();
+    const password=$('authPassword').value;
+    const button=$('authSubmit');
+    button.disabled=true;
+    setMessage('authMessage',authMode==='signup'?'Creating your account…':'Signing in…');
+    try {
+      if (authMode==='signup') {
+        const username=$('authUsername').value.trim();
+        if ($('authConfirmPassword').value!==password) throw new Error('Passwords do not match.');
+        if (password.length<8) throw new Error('Use at least 8 characters for your password.');
+        if (!username) throw new Error('Please choose a username.');
+        const {data,error}=await supabase.auth.signUp({
+          email,
+          password,
+          options:{
+            data:{username},
+            emailRedirectTo:window.location.origin
+          }
+        });
+        if (error) throw error;
+        if (!data.session) {
+          setMessage('authMessage','Account created. Check your email and click the verification link. Then return here and sign in.');
+          showToast('Check your inbox to verify your MineCyber account.');
+        } else {
+          closeModal('authModal');
+          showToast('Welcome to MineCyber.');
+          currentUser=data.user||data.session.user;
+          await loadProfile();
+          await loadGlassPreference();
+        }
+      } else {
+        const {data,error}=await supabase.auth.signInWithPassword({email,password});
+        if (error) {
+          if (error.code==='invalid_credentials' || /invalid login credentials/i.test(error.message||'')) {
+            throw new Error('We could not find a matching sign-in. This project currently has no registered MineCyber accounts. Choose “Create account” first, verify your email, then sign in.');
+          }
+          throw error;
+        }
+        currentUser=data.user;
+        closeModal('authModal');
+        showToast('Signed in successfully.');
+        await loadProfile();
+        await loadGlassPreference();
+      }
+    } catch(error) {
+      console.error('MineCyber authentication error:',error);
+      setMessage('authMessage',error.message||'Authentication failed. Please try again.',true);
+    } finally {
+      button.disabled=false;
     }
   }
   async function googleSignIn() {
@@ -485,7 +554,7 @@
   window.addEventListener('hashchange',()=>{const match=location.hash.match(/^#addon\/(.+)$/);if(!match){$('detailPage').hidden=true;$('homePage').hidden=false;return;}const candidate=addonList.find(a=>a.slug===decodeURIComponent(match[1])||String(a.id)===decodeURIComponent(match[1]));if(candidate){selectedAddon=candidate;$('homePage').hidden=true;$('detailPage').hidden=false;renderDetail();}});
 
   // The static preview remains browsable without Supabase credentials.
-  setAuthMode('signin');
+  setAuthMode('signup');
   applyGlassPreference();
   setConnectedClient();
 })();
