@@ -314,8 +314,7 @@
           email,
           password,
           options:{
-            data:{username},
-            emailRedirectTo:window.location.origin
+            data:{username}
           }
         });
         if (error) throw error;
