@@ -46,7 +46,7 @@
   let dailyUsage = 0;
   let toastTimer = null;
   let glassEnabled = true;
-  try { glassEnabled = localStorage.getItem('minecyber-glass') !== 'off'; } catch (_) {}
+  let glassSettingBusy = false;
 
 
   const isOwner = () => currentRole === 'owner' && !profile?.is_suspended;
@@ -71,15 +71,46 @@
     const toggle = $('glassToggle');
     const status = $('glassValue');
     if (toggle) {
+      toggle.hidden = !isAdmin();
+      toggle.disabled = glassSettingBusy;
       toggle.setAttribute('aria-checked', String(glassEnabled));
-      toggle.setAttribute('aria-label', glassEnabled ? 'Turn liquid glass off' : 'Turn liquid glass on');
+      toggle.setAttribute('aria-label', glassEnabled ? 'Turn site Liquid Glass off' : 'Turn site Liquid Glass on');
     }
-    if (status) status.textContent = glassEnabled ? 'On' : 'Off';
+    if (status) status.textContent = glassEnabled ? 'On for everyone' : 'Off for everyone';
   }
-  function toggleGlassPreference() {
-    glassEnabled = !glassEnabled;
-    try { localStorage.setItem('minecyber-glass', glassEnabled ? 'on' : 'off'); } catch (_) {}
+  async function loadGlassPreference() {
+    if (!isConnected) { applyGlassPreference(); return; }
+    const { data, error } = await supabase
+      .from('site_settings')
+      .select('setting_value')
+      .eq('setting_key', 'liquid_glass_enabled')
+      .maybeSingle();
+    if (error) {
+      console.error('Could not load site appearance setting:', error);
+    } else if (data) {
+      glassEnabled = data.setting_value !== false;
+    }
     applyGlassPreference();
+  }
+  async function toggleGlassPreference() {
+    if (!isConnected || !isAdmin() || glassSettingBusy) return;
+    const nextValue = !glassEnabled;
+    glassSettingBusy = true;
+    applyGlassPreference();
+    const { error } = await supabase
+      .from('site_settings')
+      .update({ setting_value: nextValue, updated_at: new Date().toISOString() })
+      .eq('setting_key', 'liquid_glass_enabled');
+    glassSettingBusy = false;
+    if (error) {
+      console.error('Could not update site appearance setting:', error);
+      showToast('Could not update Liquid Glass. Check your admin access.', 'error');
+      applyGlassPreference();
+      return;
+    }
+    glassEnabled = nextValue;
+    applyGlassPreference();
+    showToast(glassEnabled ? 'Liquid Glass is now on for everyone.' : 'Liquid Glass is now off for everyone.');
   }
 
   function getCoverUrl(addon) {
@@ -130,6 +161,7 @@
       $('downloadCount').textContent = isPremium() ? 'Unlimited' : `${dailyUsage} / 5`;
       $('downloadBar').style.width = isPremium() ? '100%' : `${Math.min(100,dailyUsage/5*100)}%`;
     }
+    applyGlassPreference();
   }
 
   async function loadProfile() {
@@ -415,6 +447,7 @@
     const config=window.MINECYBER_CONFIG||{};
     if(window.supabase?.createClient&&config.supabaseUrl&&config.supabaseAnonKey) {
       supabase=window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey);isConnected=true;
+      loadGlassPreference();
       supabase.auth.getSession().then(async({data})=>{currentUser=data.session?.user||null;await loadProfile();await loadAddons();});
       supabase.auth.onAuthStateChange(async(_event,session)=>{currentUser=session?.user||null;await loadProfile();if(_event==='SIGNED_IN'||_event==='SIGNED_OUT')await loadAddons();});
     } else {
