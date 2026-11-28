@@ -466,3 +466,38 @@ using (bucket_id='payment-proofs' and ((storage.foldername(name))[1]=auth.uid():
 
 -- IMPORTANT: run supabase/role-email-setup.sql to assign the first Owner by verified Gmail.
 -- That file inserts the Owner email into role_email_allowlist and updates an existing profile.
+
+
+-- Site-wide appearance setting. Visitors may read it; only Admin/Owner may change it.
+create table if not exists public.site_settings (
+  setting_key text primary key,
+  setting_value jsonb not null,
+  is_public boolean not null default true,
+  updated_at timestamptz not null default now()
+);
+alter table public.site_settings enable row level security;
+grant select on public.site_settings to anon, authenticated;
+grant insert, update, delete on public.site_settings to authenticated;
+drop policy if exists site_settings_public_read on public.site_settings;
+create policy site_settings_public_read
+on public.site_settings for select to anon using (is_public);
+drop policy if exists site_settings_authenticated_read on public.site_settings;
+create policy site_settings_authenticated_read
+on public.site_settings for select to authenticated
+using (is_public or (select public.can_upload_addons()));
+drop policy if exists site_settings_staff_insert on public.site_settings;
+create policy site_settings_staff_insert
+on public.site_settings for insert to authenticated
+with check ((select public.can_upload_addons()));
+drop policy if exists site_settings_staff_update on public.site_settings;
+create policy site_settings_staff_update
+on public.site_settings for update to authenticated
+using ((select public.can_upload_addons()))
+with check ((select public.can_upload_addons()));
+drop policy if exists site_settings_staff_delete on public.site_settings;
+create policy site_settings_staff_delete
+on public.site_settings for delete to authenticated
+using ((select public.can_upload_addons()));
+insert into public.site_settings(setting_key,setting_value,is_public)
+values ('liquid_glass_enabled','true'::jsonb,true)
+on conflict (setting_key) do nothing;
