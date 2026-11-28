@@ -46,10 +46,10 @@ Never put service-role keys, secret API keys or Google private credentials in br
 
 ## Owner and Admin accounts
 
-Before the Owner and Admin sign in, open `supabase/role-email-setup.sql`, replace `OWNER_GMAIL_HERE` and `ADMIN_GMAIL_HERE` with their exact Gmail addresses, then run it in Supabase Dashboard → SQL Editor.
+The Owner Gmail is already set in `supabase/role-email-setup.sql`. Run that file in Supabase Dashboard → SQL Editor after running `supabase/schema.sql`. Add an Admin email later when it is known. Never put an account password in GitHub or the SQL file.
 
-- The Owner Gmail receives the **Owner** role and full account management.
-- The Admin Gmail receives the **Admin** role and can manage only its own addon posts.
+- `augustinejacyandrew@gmail.com` receives the **Owner** role and full account management.
+- An Admin Gmail can be added later and will receive the **Admin** role, with permission to manage only its own addon posts.
 - Every other Gmail receives the normal **User** role.
 - The trigger also assigns the correct role to later sign-ups from those allowlisted addresses.
 - The profile menu and account header show the role badge after login.
