@@ -2,20 +2,18 @@
 
 A lightweight Minecraft Bedrock addon-sharing website built with plain HTML, CSS and vanilla JavaScript.
 
-## Public website (GitHub Pages)
+## Publish the public website for free
 
-This repository is public. The `blockhub-website` branch contains MineCyber and a GitHub Actions workflow for publishing it.
+Use Netlify's Free plan for this project. It allows commercial projects, unlike GitHub Pages' business-use restriction. This branch includes `netlify.toml`, which copies only the four browser files into the public output folder.
 
-One-time setup:
-1. Open repository **Settings → Pages**.
-2. Under **Build and deployment**, select **GitHub Actions** as the Source.
-3. Open **Actions → Deploy MineCyber to GitHub Pages** and run the workflow if it has not started automatically.
+1. Open [Netlify](https://app.netlify.com/) and sign in.
+2. Choose **Add new project → Import an existing project → GitHub**.
+3. Select `AndrewHorrison/mlbb-link-cloud-build`.
+4. Choose `blockhub-website` as the production branch.
+5. Publish the project. Netlify reads `netlify.toml`; no framework or package installation is needed.
+6. Set the site's visibility to public. Netlify assigns a free `*.netlify.app` address.
 
-After a successful deployment, the public website URL will be:
-
-`https://andrewhorrison.github.io/mlbb-link-cloud-build/`
-
-Every push to `blockhub-website` republishes the website.
+Future commits to `blockhub-website` automatically redeploy the site.
 
 ## Files
 
@@ -35,7 +33,7 @@ Keep the four frontend files together and open `index.html` in Firefox. For loca
 1. Create a Supabase project.
 2. Run `supabase/schema.sql` in the Supabase SQL Editor.
 3. Put your Supabase Project URL and publishable/anon key into `config.js`.
-4. Enable Google OAuth and add localhost and your GitHub Pages URL to allowed redirect URLs.
+4. Enable Google OAuth and add localhost and the final Netlify site URL to allowed redirect URLs.
 5. Deploy the protected download function with the Supabase CLI:
 
 ```bash
