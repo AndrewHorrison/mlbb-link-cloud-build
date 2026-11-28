@@ -6,6 +6,21 @@
   const slugify = (value = '') => String(value).toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 70);
   const formatDate = (value) => value ? new Date(value).toLocaleDateString('en-GB', {day:'numeric',month:'short',year:'numeric'}) : '—';
   const formatBytes = (bytes) => { if (!bytes) return '—'; const units=['B','KB','MB','GB']; let size=bytes, index=0; while(size>=1024 && index<units.length-1){size/=1024;index++;} return `${size.toFixed(index ? 1 : 0)} ${units[index]}`; };
+  function parseDriveFileId(value = '') {
+    const raw = String(value).trim();
+    if (!raw) return '';
+    if (/^[A-Za-z0-9_-]{10,}$/.test(raw)) return raw;
+    try {
+      const url = new URL(raw);
+      if (url.hostname !== 'drive.google.com') return '';
+      const pathMatch = url.pathname.match(/\/file\/d\/([A-Za-z0-9_-]+)/);
+      const id = pathMatch?.[1] || url.searchParams.get('id') || '';
+      return /^[A-Za-z0-9_-]{10,}$/.test(id) ? id : '';
+    } catch { return ''; }
+  }
+  function validAddonFileName(name = '') {
+    return /\.(mcaddon|mcpack|mcworld|zip)$/i.test(String(name).trim());
+  }
 
   const demoAddons = [
     {id:'demo-better-survival',slug:'better-survival',title:'Better Survival',short_description:'Small survival improvements for your next world.',description:'Make your survival world feel fresh with useful quality-of-life changes, new crafting options and little details that make exploring more fun.\n\nDesigned to keep the familiar Minecraft feeling while adding a few useful extras.',category:'Mods',minecraft_versions:['1.21.x'],latest_version:'1.4.0',creator_name:'MineCyber Team',download_count:1842,is_premium:false,created_at:'2026-11-20T00:00:00Z',updated_at:'2026-11-23T00:00:00Z',cover_style:'cover-moss',icon:'🌿',file_size:0,instructions:'Download the .mcaddon file and open it with Minecraft. Activate the behavior pack and resource pack in your world settings.'},
@@ -132,7 +147,7 @@
 
   async function loadAddons() {
     if (!isConnected) { addonList=[...demoAddons]; renderAddons(); return; }
-    const {data,error} = await supabase.from('addons').select('id,slug,title,short_description,description,category,cover_path,creator_name,minecraft_versions,latest_version,file_path,file_name,file_size,instructions,is_premium,download_count,created_at,updated_at,creator_id,status').eq('status','published').order('created_at',{ascending:false});
+    const {data,error} = await supabase.from('addons').select('id,slug,title,short_description,description,category,cover_path,creator_name,minecraft_versions,latest_version,file_path,drive_file_id,file_name,file_size,instructions,is_premium,download_count,created_at,updated_at,creator_id,status').eq('status','published').order('created_at',{ascending:false});
     if (error) { console.error(error); addonList=[...demoAddons]; showToast('Could not load the online addon list. Showing preview content.', 'error'); }
     else addonList = data || [];
     renderAddons();
@@ -184,7 +199,7 @@
       </div>`;
     $('downloadAddonButton').addEventListener('click',downloadSelectedAddon);
     $('editAddonButton')?.addEventListener('click',()=>openUploadModal(addon));
-    $('updateAddonButton')?.addEventListener('click',()=>{currentUpdateAddon=addon;$('updateTitle').textContent=`Update ${addon.title}`;$('updateForm').reset();setMessage('updateMessage','');openModal('updateModal');});
+    $('updateAddonButton')?.addEventListener('click',()=>{currentUpdateAddon=addon;$('updateTitle').textContent=`Update ${addon.title}`;$('updateForm').reset();setMessage('updateMessage','Upload the new archive to the private MineCyber Drive folder first.');openModal('updateModal');});
     $('deleteAddonButton')?.addEventListener('click',deleteSelectedAddon);
   }
 
@@ -246,10 +261,10 @@
     $('uploadForm').reset();$('coverPreviewWrap').hidden=true;$('coverPreviewImage').removeAttribute('src');
     $('uploadTitle').textContent=addon?'Edit addon details':'Upload an addon';
     $('publishAddonButton').textContent=addon?'Save changes':'Publish addon';
-    $('addonTitle').value=addon?.title||'';$('addonCategory').value=addon?.category||'Mods';$('addonVersion').value=(addon?.minecraft_versions||[]).join(', ')||'1.21.x';$('addonReleaseVersion').value=addon?.latest_version||'1.0.0';$('addonShort').value=addon?.short_description||'';$('addonDescription').value=addon?.description||'';$('addonInstructions').value=addon?.instructions||'';$('addonPremiumOnly').checked=!!addon?.is_premium;
-    $('addonCover').required=!addon;$('addonFile').required=!addon;$('addonFile').disabled=!!addon;$('addonReleaseVersion').readOnly=!!addon;
+    $('addonTitle').value=addon?.title||'';$('addonCategory').value=addon?.category||'Mods';$('addonVersion').value=(addon?.minecraft_versions||[]).join(', ')||'1.21.x';$('addonReleaseVersion').value=addon?.latest_version||'1.0.0';$('addonShort').value=addon?.short_description||'';$('addonDescription').value=addon?.description||'';$('addonInstructions').value=addon?.instructions||'';$('addonPremiumOnly').checked=!!addon?.is_premium;$('addonDriveFile').value='';$('addonDriveFileName').value=addon?.file_name||'';$('addonDriveFileSize').value=addon?.file_size?String((addon.file_size/1048576).toFixed(2)):'';
+    $('addonCover').required=!addon;$('addonDriveFile').required=!addon;$('addonDriveFileName').required=true;$('addonReleaseVersion').readOnly=!!addon;
     if(addon?.cover_path&&isConnected){const existingCover=supabase.storage.from('addon-covers').getPublicUrl(addon.cover_path).data.publicUrl;$('coverPreviewImage').src=existingCover;$('coverPreviewWrap').hidden=false;}
-    setMessage('uploadMessage',addon?'Choose new cover/file only if you want to replace them.':'');
+    setMessage('uploadMessage',addon?'Paste a new Drive link only if you are replacing the current archive.':'The archive must stay private in Drive and be shared with the MineCyber download service account.');
     openModal('uploadModal');
   }
 
@@ -261,90 +276,95 @@
   async function saveAddon(event) {
     event.preventDefault();
     if (!isConnected || !isAdmin() || !currentUser) { setMessage('uploadMessage','Sign in with an Admin or Owner account after connecting Supabase.',true); return; }
-    const button=$('publishAddonButton');button.disabled=true;setMessage('uploadMessage','Uploading…');
+    const button=$('publishAddonButton');button.disabled=true;setMessage('uploadMessage','Saving addon details…');
     try {
-      const title=$('addonTitle').value.trim(); const coverFile=$('addonCover').files[0]; const addonFile=$('addonFile').files[0]; const screenshotFiles=Array.from($('addonScreenshots').files||[]);
-      const versionList=$('addonVersion').value.split(',').map(x=>x.trim()).filter(Boolean);
+      const title=$('addonTitle').value.trim();
+      const coverFile=$('addonCover').files[0];
+      const screenshotFiles=Array.from($('addonScreenshots').files||[]);
+      const driveInput=$('addonDriveFile').value.trim();
+      const driveId=driveInput?parseDriveFileId(driveInput):(currentEditAddon?.drive_file_id||'');
+      const fileName=$('addonDriveFileName').value.trim()||currentEditAddon?.file_name||'';
+      const sizeInput=$('addonDriveFileSize').value.trim();
+      const fileSize=sizeInput?Math.round(Number(sizeInput)*1048576):(currentEditAddon?.file_size||0);
+      if(!driveId)throw new Error('Paste a valid Google Drive file link or file ID.');
+      if(!validAddonFileName(fileName))throw new Error('File name must end in .mcaddon, .mcpack, .mcworld or .zip.');
+      if(!Number.isFinite(fileSize)||fileSize<0)throw new Error('Enter a valid file size in MB.');
+      if(coverFile&&coverFile.size>5*1024*1024)throw new Error('Cover image must be 5 MB or smaller.');
+      if(screenshotFiles.length>6)throw new Error('Choose up to 6 screenshots.');
+      if(screenshotFiles.some(file=>file.size>5*1024*1024))throw new Error('Each screenshot must be 5 MB or smaller.');
+      let cover_path=currentEditAddon?.cover_path||null;
+      const stamp=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
+      if(coverFile)cover_path=await uploadFile('addon-covers',currentUser.id+'/'+stamp+'-'+coverFile.name.replace(/[^a-zA-Z0-9._-]/g,'-'),coverFile);
+      const file_path='drive:'+driveId;
       const releaseVersion=$('addonReleaseVersion').value.trim()||'1.0.0';
-      if (coverFile && coverFile.size>5*1024*1024) throw new Error('Cover image must be 5 MB or smaller.');
-      if (addonFile && addonFile.size>100*1024*1024) throw new Error('Addon file must be 100 MB or smaller.');
-      if (screenshotFiles.length>6) throw new Error('Choose up to 6 screenshots.');
-      if (screenshotFiles.some(file=>file.size>5*1024*1024)) throw new Error('Each screenshot must be 5 MB or smaller.');
-      let cover_path=currentEditAddon?.cover_path||null;let file_path=currentEditAddon?.file_path||null;let file_name=currentEditAddon?.file_name||null;let file_size=currentEditAddon?.file_size||0;
-      const stamp=`${Date.now()}-${Math.random().toString(36).slice(2,8)}`;
-      if (coverFile) cover_path=await uploadFile('addon-covers',`${currentUser.id}/${stamp}-${coverFile.name.replace(/[^a-zA-Z0-9._-]/g,'-')}`,coverFile);
-      if (addonFile) {const ext=addonFile.name.split('.').pop().toLowerCase();if(!['mcaddon','mcpack','mcworld','zip'].includes(ext))throw new Error('Unsupported addon file. Use .mcaddon, .mcpack, .mcworld or .zip.');file_path=await uploadFile('addon-files',`${currentUser.id}/${stamp}-${addonFile.name.replace(/[^a-zA-Z0-9._-]/g,'-')}`,addonFile);file_name=addonFile.name;file_size=addonFile.size;}
-      const record={title,slug:currentEditAddon?.slug||`${slugify(title)}-${stamp.slice(-4)}`,short_description:$('addonShort').value.trim(),description:$('addonDescription').value.trim(),category:$('addonCategory').value,minecraft_versions:versionList,cover_path,file_path,file_name,file_size,instructions:$('addonInstructions').value.trim(),is_premium:$('addonPremiumOnly').checked,latest_version:currentEditAddon?.latest_version||releaseVersion,creator_id:currentEditAddon?.creator_id||currentUser.id,creator_name:profile?.username||currentUser.email.split('@')[0],status:'published',updated_at:new Date().toISOString()};
+      const record={title,slug:currentEditAddon?.slug||slugify(title)+'-'+stamp.slice(-4),short_description:$('addonShort').value.trim(),description:$('addonDescription').value.trim(),category:$('addonCategory').value,minecraft_versions:$('addonVersion').value.split(',').map(x=>x.trim()).filter(Boolean),cover_path,file_path,drive_file_id:driveId,file_name:fileName,file_size:fileSize,instructions:$('addonInstructions').value.trim(),is_premium:$('addonPremiumOnly').checked,latest_version:currentEditAddon?.latest_version||releaseVersion,creator_id:currentEditAddon?.creator_id||currentUser.id,creator_name:profile?.username||currentUser.email.split('@')[0],status:'published',updated_at:new Date().toISOString()};
       let savedAddonId=currentEditAddon?.id;
-      if (currentEditAddon) {
+      if(currentEditAddon){
         const {error}=await supabase.from('addons').update(record).eq('id',currentEditAddon.id);if(error)throw error;
-      } else {
+      }else{
         const {data,error}=await supabase.from('addons').insert(record).select('id').single();if(error)throw error;savedAddonId=data.id;
-        const {error:versionError}=await supabase.from('addon_versions').insert({addon_id:savedAddonId,version:releaseVersion,changelog:'Initial release',file_path,file_name,file_size,created_by:currentUser.id});if(versionError)throw versionError;
+        const {error:versionError}=await supabase.from('addon_versions').insert({addon_id:savedAddonId,version:releaseVersion,changelog:'Initial release',file_path,drive_file_id:driveId,file_name:fileName,file_size:fileSize,created_by:currentUser.id});if(versionError)throw versionError;
       }
-      if (screenshotFiles.length) {
+      if(screenshotFiles.length){
         const screenshotRows=[];
-        for (const image of screenshotFiles) { const path=await uploadFile('addon-covers',`${currentUser.id}/${Date.now()}-${Math.random().toString(36).slice(2,7)}-${image.name.replace(/[^a-zA-Z0-9._-]/g,'-')}`,image); screenshotRows.push({addon_id:savedAddonId,image_path:path}); }
+        for(const image of screenshotFiles){const path=await uploadFile('addon-covers',currentUser.id+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,7)+'-'+image.name.replace(/[^a-zA-Z0-9._-]/g,'-'),image);screenshotRows.push({addon_id:savedAddonId,image_path:path});}
         const {error:screenshotError}=await supabase.from('addon_screenshots').insert(screenshotRows);if(screenshotError)throw screenshotError;
       }
-      closeModal('uploadModal');showToast(currentEditAddon?'Addon updated.':'Addon published.');currentEditAddon=null;await loadAddons();if(selectedAddon){const refreshed=addonList.find(x=>x.id===selectedAddon.id);if(refreshed){selectedAddon=refreshed;await renderDetail();}}
-    } catch(error) { console.error(error);setMessage('uploadMessage',error.message||'Upload failed.',true); }
-    finally {button.disabled=false;}
+      closeModal('uploadModal');showToast(currentEditAddon?'Addon updated.':'Addon published.');currentEditAddon=null;await loadAddons();
+      if(selectedAddon){const refreshed=addonList.find(x=>x.id===selectedAddon.id);if(refreshed){selectedAddon=refreshed;await renderDetail();}}
+    }catch(error){console.error(error);setMessage('uploadMessage',error.message||'Save failed.',true);}
+    finally{button.disabled=false;}
   }
-
   async function publishVersion(event) {
     event.preventDefault();
-    if (!isConnected||!currentUpdateAddon||!currentUser) return;
-    const file=$('newAddonFile').files[0];if(!file)return;
-    const button=$('updateForm').querySelector('button[type="submit"]');button.disabled=true;setMessage('updateMessage','Uploading new version…');
-    try {
-      const ext=file.name.split('.').pop().toLowerCase();if(!['mcaddon','mcpack','mcworld','zip'].includes(ext))throw new Error('Unsupported addon format.');if(file.size>100*1024*1024)throw new Error('Addon file must be 100 MB or smaller.');
-      const path=await uploadFile('addon-files',`${currentUser.id}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,'-')}`,file);
-      const version=$('newVersion').value.trim();const changelog=$('versionChange').value.trim();
-      const {error}=await supabase.from('addon_versions').insert({addon_id:currentUpdateAddon.id,version,changelog,file_path:path,file_name:file.name,file_size:file.size,created_by:currentUser.id});if(error)throw error;
-      const {error:updateError}=await supabase.from('addons').update({latest_version:version,file_path:path,file_name:file.name,file_size:file.size,updated_at:new Date().toISOString()}).eq('id',currentUpdateAddon.id);if(updateError)throw updateError;
+    if(!isConnected||!currentUpdateAddon||!currentUser||!isAdmin())return;
+    const driveId=parseDriveFileId($('newDriveFile').value);
+    const fileName=$('newDriveFileName').value.trim();
+    const sizeInput=$('newDriveFileSize').value.trim();
+    const fileSize=sizeInput?Math.round(Number(sizeInput)*1048576):0;
+    if(!driveId){setMessage('updateMessage','Paste a valid Google Drive file link or file ID.',true);return;}
+    if(!validAddonFileName(fileName)){setMessage('updateMessage','File name must end in .mcaddon, .mcpack, .mcworld or .zip.',true);return;}
+    if(!Number.isFinite(fileSize)||fileSize<0){setMessage('updateMessage','Enter a valid file size in MB.',true);return;}
+    const button=$('updateForm').querySelector('button[type="submit"]');button.disabled=true;setMessage('updateMessage','Saving version…');
+    try{
+      const version=$('newVersion').value.trim();const changelog=$('versionChange').value.trim();const filePath='drive:'+driveId;
+      const {error}=await supabase.from('addon_versions').insert({addon_id:currentUpdateAddon.id,version,changelog,file_path:filePath,drive_file_id:driveId,file_name:fileName,file_size:fileSize,created_by:currentUser.id});if(error)throw error;
+      const {error:updateError}=await supabase.from('addons').update({latest_version:version,file_path:filePath,drive_file_id:driveId,file_name:fileName,file_size:fileSize,updated_at:new Date().toISOString()}).eq('id',currentUpdateAddon.id);if(updateError)throw updateError;
       closeModal('updateModal');showToast('New version published.');await loadAddons();selectedAddon=addonList.find(x=>x.id===currentUpdateAddon.id)||selectedAddon;currentUpdateAddon=null;await renderDetail();
-    } catch(error) {console.error(error);setMessage('updateMessage',error.message||'Could not publish version.',true);}
-    finally {button.disabled=false;}
+    }catch(error){console.error(error);setMessage('updateMessage',error.message||'Could not publish version.',true);}
+    finally{button.disabled=false;}
   }
-
   async function deleteSelectedAddon() {
     const canDelete = isOwner() || (isAdmin() && currentRole === 'admin' && selectedAddon?.creator_id === currentUser?.id);
     if (!isConnected || !selectedAddon || !canDelete) return;
     if (!window.confirm(`Delete “${selectedAddon.title}”? This removes the addon post from the library.`)) return;
-    const [versionsResult, screenshotsResult] = await Promise.all([
-      supabase.from('addon_versions').select('file_path').eq('addon_id', selectedAddon.id),
-      supabase.from('addon_screenshots').select('image_path').eq('addon_id', selectedAddon.id)
-    ]);
-    const addonPaths = [...new Set([selectedAddon.file_path, ...(versionsResult.data || []).map(row => row.file_path)].filter(Boolean))];
+    const screenshotsResult = await supabase.from('addon_screenshots').select('image_path').eq('addon_id', selectedAddon.id);
     const coverPaths = [...new Set([selectedAddon.cover_path, ...(screenshotsResult.data || []).map(row => row.image_path)].filter(Boolean))];
     const { error } = await supabase.from('addons').delete().eq('id', selectedAddon.id);
     if (error) { showToast(error.message, 'error'); return; }
-    if (addonPaths.length) await supabase.storage.from('addon-files').remove(addonPaths);
     if (coverPaths.length) await supabase.storage.from('addon-covers').remove(coverPaths);
     showToast('Addon deleted.'); backToLibrary(); await loadAddons();
   }
 
   async function downloadSelectedAddon() {
-    if (!currentUser) {openModal('authModal');setAuthMode('signin');setMessage('authMessage','Sign in or create an account to download addons.');return;}
-    if (!isConnected||isDemoAddon(selectedAddon)) {showToast('Connect Supabase and upload the real addon file to enable downloads.');return;}
-    if (selectedAddon.is_premium&&!isPremium()&&!isOwner()) {openModal('premiumModal');showToast('This addon requires Premium.');return;}
+    if(!currentUser){openModal('authModal');setAuthMode('signin');setMessage('authMessage','Sign in or create an account to download addons.');return;}
+    if(!isConnected||isDemoAddon(selectedAddon)){showToast('This is preview content. Real downloads need an addon with a private Drive file.');return;}
+    if(selectedAddon.is_premium&&!isPremium()&&!isOwner()){openModal('premiumModal');showToast('This addon requires Premium.');return;}
     const button=$('downloadAddonButton');button.disabled=true;button.textContent='Preparing download…';
-    try {
-      const {data,error}=await supabase.functions.invoke('download-addon',{body:{addonId:selectedAddon.id}});
-      if(error)throw error;
-      if(!data?.url)throw new Error(data?.error||'Download could not be prepared.');
-      dailyUsage=data.dailyUsed??dailyUsage;renderAccount();
-      const link=document.createElement('a');link.href=data.url;link.download=data.fileName||'';document.body.appendChild(link);link.click();link.remove();
-      showToast('Your download is starting.');
-    } catch(error) {
+    try{
+      const {data,error,response}=await supabase.functions.invoke('download-addon',{body:{addonId:selectedAddon.id}});
+      if(error){let detail=error.message||'Download failed.';try{const body=await error.context?.json?.();if(body?.error)detail=body.error;}catch{}throw new Error(detail);}
+      if(!(data instanceof Blob))throw new Error('The download service returned an unexpected response.');
+      const used=Number(response?.headers?.get('x-minecyber-daily-used'));if(Number.isFinite(used)&&used>=0)dailyUsage=used;renderAccount();
+      const objectUrl=URL.createObjectURL(data);const link=document.createElement('a');link.href=objectUrl;link.download=selectedAddon.file_name||'MineCyber-addon.zip';document.body.appendChild(link);link.click();link.remove();
+      window.setTimeout(()=>URL.revokeObjectURL(objectUrl),60000);showToast('Your Google Drive download is starting.');
+    }catch(error){
       const message=error.message||'Download failed.';
       if(message.includes('DAILY_LIMIT_REACHED')||message.includes('5 downloads')){showToast('You have used all 5 downloads today. Premium gives unlimited downloads.');openModal('premiumModal');}
       else if(message.includes('PREMIUM_REQUIRED')){showToast('This addon is for Premium members.');openModal('premiumModal');}
-      else {console.error(error);showToast(message,'error');}
-    } finally {button.disabled=false;button.textContent='Download addon ↓';}
+      else{console.error(error);showToast(message,'error');}
+    }finally{button.disabled=false;button.textContent='Download addon ↓';}
   }
-
   async function openDownloadHistory() {
     if (!currentUser || !isConnected) return;
     $('profileMenu').hidden = true;

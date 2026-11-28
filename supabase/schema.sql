@@ -36,6 +36,7 @@ create table if not exists public.addons (
   minecraft_versions text[] not null default '{}',
   cover_path text not null,
   file_path text not null,
+  drive_file_id text,
   file_name text not null,
   file_size bigint not null default 0,
   instructions text,
@@ -55,6 +56,7 @@ create table if not exists public.addon_versions (
   version text not null,
   changelog text,
   file_path text not null,
+  drive_file_id text,
   file_name text not null,
   file_size bigint not null default 0,
   created_by uuid not null references public.profiles(id) on delete restrict,
@@ -307,6 +309,7 @@ begin
   return jsonb_build_object(
     'ok', true,
     'file_path', v_addon.file_path,
+    'drive_file_id', v_addon.drive_file_id,
     'file_name', v_addon.file_name,
     'download_count', v_used + 1,
     'download_id', v_download_id,
@@ -437,7 +440,6 @@ grant execute on function public.review_premium_request(uuid,boolean) to authent
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 values
   ('addon-covers','addon-covers',true,5242880,array['image/png','image/jpeg','image/webp']),
-  ('addon-files','addon-files',false,104857600,null),
   ('payment-proofs','payment-proofs',false,10485760,array['image/png','image/jpeg','image/webp'])
 on conflict (id) do update set public=excluded.public,file_size_limit=excluded.file_size_limit,allowed_mime_types=excluded.allowed_mime_types;
 
@@ -448,14 +450,6 @@ with check (bucket_id='addon-covers' and (storage.foldername(name))[1]=auth.uid(
 drop policy if exists cover_delete_creator_or_owner on storage.objects;
 create policy cover_delete_creator_or_owner on storage.objects for delete to authenticated
 using (bucket_id='addon-covers' and ((storage.foldername(name))[1]=auth.uid()::text or public.is_owner()));
-
--- Addon packages: no direct read policy. The Edge Function signs a short-lived URL only after the quota check.
-drop policy if exists addon_file_upload_admin_owner on storage.objects;
-create policy addon_file_upload_admin_owner on storage.objects for insert to authenticated
-with check (bucket_id='addon-files' and (storage.foldername(name))[1]=auth.uid()::text and public.can_upload_addons());
-drop policy if exists addon_file_delete_creator_or_owner on storage.objects;
-create policy addon_file_delete_creator_or_owner on storage.objects for delete to authenticated
-using (bucket_id='addon-files' and ((storage.foldername(name))[1]=auth.uid()::text or public.is_owner()));
 
 -- Payment proof uploads are restricted to the user's own folder; Owner can view proofs.
 drop policy if exists payment_proof_upload_self on storage.objects;

@@ -22,7 +22,7 @@ Future commits to `blockhub-website` automatically redeploy the site.
 - `script.js` — addon browsing, accounts, upload and details
 - `config.js` — public Supabase URL/key configuration
 - `supabase/schema.sql` — database tables, policies and security functions
-- `supabase/functions/download-addon/index.ts` — protected download function
+- `supabase/functions/download-addon/index.ts` — authenticated, quota-checked Google Drive streaming download
 
 ## Preview locally
 
@@ -34,7 +34,9 @@ Keep the four frontend files together and open `index.html` in Firefox. For loca
 2. Run `supabase/schema.sql` in the Supabase SQL Editor.
 3. Put your Supabase Project URL and publishable/anon key into `config.js`.
 4. Enable Google OAuth and add localhost and the final Netlify site URL to allowed redirect URLs.
-5. Deploy the protected download function with the Supabase CLI:
+5. Create a private Google Drive folder for MineCyber archives. Create a Google Cloud service account, enable the Google Drive API, and share that folder with the service account email as **Viewer**. Do not make the folder or addon files public.
+6. In Supabase Dashboard → Edge Functions → Secrets, set `GOOGLE_SERVICE_ACCOUNT_EMAIL` and `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` from the service account JSON. Never commit the JSON or private key to GitHub.
+7. Deploy the protected Drive download function with the Supabase CLI:
 
 ```bash
 supabase login
@@ -64,4 +66,8 @@ Premium costs 5,000 MMK for one month. Payment uses an owner-reviewed payment pr
 
 ## Security
 
-Guests can browse but must sign in to download. Free users have five successful downloads per day, resetting at midnight Asia/Yangon. Premium and Owner accounts have unlimited downloads. Private addon files are served through the protected Edge Function.
+Guests can browse but must sign in to download. Free users have five successful downloads per day, resetting at midnight Asia/Yangon. Premium and Owner accounts have unlimited downloads. Addon archives stay private in Google Drive and stream through the protected Edge Function after authentication and quota checks. Failed Drive downloads refund the reserved download.
+
+## Storage budget
+
+Supabase Free currently includes 500 MB database size, 1 GB file storage, 50,000 monthly active users and 10 GB total egress (5 GB cached + 5 GB uncached). Use Supabase Storage only for covers and screenshots, Postgres for text and metadata, and the private Drive folder for addon archives. Free projects can pause after one week of inactivity. Check the current plan quotas before launch.
