@@ -90,6 +90,14 @@
         ? 'Change Liquid Glass for the whole site'
         : 'Change Liquid Glass on this device';
     }
+    const quickToggle = $('glassQuickToggle');
+    if (quickToggle) {
+      quickToggle.disabled = glassSettingBusy;
+      quickToggle.setAttribute('aria-pressed', String(effective));
+      quickToggle.setAttribute('aria-label', effective ? 'Turn Liquid Glass off' : 'Turn Liquid Glass on');
+      quickToggle.title = effective ? 'Liquid Glass: On · click to turn off' : 'Liquid Glass: Off · click to turn on';
+      quickToggle.textContent = effective ? '◐' : '◑';
+    }
     if (status) {
       if (isAdmin() && localGlassOverride === null) {
         status.textContent = glassEnabled ? 'On for everyone' : 'Off for everyone';
@@ -534,6 +542,7 @@
   $('backToLibrary').addEventListener('click',backToLibrary);
   $('accountButton').addEventListener('click',()=>{$('profileMenu').hidden=!$('profileMenu').hidden;});
   $('glassToggle').addEventListener('click',toggleGlassPreference);
+  $('glassQuickToggle').addEventListener('click',toggleGlassPreference);
   document.addEventListener('click',(event)=>{if(!$('profileMenu').contains(event.target)&&!$('accountButton').contains(event.target))$('profileMenu').hidden=true;});
   $('signInMenuButton').addEventListener('click',()=>{ $('profileMenu').hidden=true;setAuthMode('signin');openModal('authModal');});
   $('signOutButton').addEventListener('click',async()=>{if(isConnected)await supabase.auth.signOut();$('profileMenu').hidden=true;showToast('Signed out.');});
@@ -542,7 +551,7 @@
   $('downloadHistoryButton').addEventListener('click',openDownloadHistory);
   $('menuPremium').addEventListener('click',()=>{$('profileMenu').hidden=true;$('premiumPaymentArea').hidden=false;if(isPremium())setMessage('paymentMessage',`Premium is active until ${formatDate(profile.premium_until)}. A verified renewal adds one month after that date.`);openModal('premiumModal');});
   $('ownerPanelButton').addEventListener('click',()=>{$('profileMenu').hidden=true;openOwnerPanel();});
-  $('authForm').addEventListener('submit',handleAuth);$('googleButton').addEventListener('click',googleSignIn);$('forgotPasswordButton').addEventListener('click',passwordReset);
+  $('authForm').addEventListener('submit',handleAuth);$('forgotPasswordButton').addEventListener('click',passwordReset);
   document.querySelectorAll('[data-auth-mode]').forEach(button=>button.addEventListener('click',()=>setAuthMode(button.dataset.authMode)));
   $('uploadForm').addEventListener('submit',saveAddon);$('updateForm').addEventListener('submit',publishVersion);
   $('addonCover').addEventListener('change',()=>{const file=$('addonCover').files[0];if(!file){$('coverPreviewWrap').hidden=true;return;}const url=URL.createObjectURL(file);$('coverPreviewImage').src=url;$('coverPreviewWrap').hidden=false;});
