@@ -51,9 +51,10 @@ Deno.serve(async(request:Request)=>{
   let addonId='';try{const body=await request.json();addonId=String(body?.addonId||'');if(!/^[0-9a-f-]{36}$/i.test(addonId))return json({error:'INVALID_ADDON_ID'},400);}catch{return json({error:'INVALID_REQUEST'},400);}
   const userClient=createClient(supabaseUrl,anonKey,{global:{headers:{Authorization:authorization}},auth:{persistSession:false,autoRefreshToken:false}});
   const {data:userData,error:authError}=await userClient.auth.getUser();if(authError||!userData.user)return json({error:'AUTH_REQUIRED'},401);
-  const {data:reservation,error:reserveError}=await userClient.rpc('reserve_addon_download',{p_addon_id:addonId});
-  if(reserveError){const message=reserveError.message||'DOWNLOAD_NOT_ALLOWED';const status=message.includes('DAILY_LIMIT_REACHED')?429:message.includes('PREMIUM_REQUIRED')?403:message.includes('ADDON_NOT_FOUND')?404:400;return json({error:message},status);}
+  // Privileged reservation is performed only after the caller's JWT has been verified.
   const adminClient=createClient(supabaseUrl,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
+  const {data:reservation,error:reserveError}=await adminClient.rpc('reserve_addon_download',{p_addon_id:addonId,p_user_id:userData.user.id});
+  if(reserveError){const message=reserveError.message||'DOWNLOAD_NOT_ALLOWED';const status=message.includes('DAILY_LIMIT_REACHED')?429:message.includes('PREMIUM_REQUIRED')?403:message.includes('ADDON_NOT_FOUND')?404:400;return json({error:message},status);}
   const rollback=async()=>{if(reservation.download_id){const {error}=await adminClient.rpc('rollback_failed_download',{p_download_id:reservation.download_id});if(error)console.error('Download rollback failed:',error.message);}};
   const fileId=String(reservation.drive_file_id||'');if(!/^[A-Za-z0-9_-]{10,}$/.test(fileId)){await rollback();return json({error:'DRIVE_FILE_ID_MISSING'},500);}
   try{
