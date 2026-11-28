@@ -153,7 +153,7 @@ create or replace function public.handle_new_user()
 returns trigger
 language plpgsql security definer
 set search_path = public
-as $
+as $$
 declare
   v_role text;
 begin
@@ -172,7 +172,7 @@ begin
   on conflict (id) do update set email = excluded.email;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
