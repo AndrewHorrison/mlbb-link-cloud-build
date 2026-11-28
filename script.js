@@ -287,11 +287,20 @@
   }
 
   async function deleteSelectedAddon() {
-    if (!isConnected||!selectedAddon||!isOwner())return;
-    if (!window.confirm(`Delete “${selectedAddon.title}”? This removes the addon post from the library.`))return;
-    const {error}=await supabase.from('addons').delete().eq('id',selectedAddon.id);
-    if(error){showToast(error.message,'error');return;}
-    showToast('Addon deleted.');backToLibrary();await loadAddons();
+    const canDelete = isOwner() || (isAdmin() && currentRole === 'admin' && selectedAddon?.creator_id === currentUser?.id);
+    if (!isConnected || !selectedAddon || !canDelete) return;
+    if (!window.confirm(`Delete “${selectedAddon.title}”? This removes the addon post from the library.`)) return;
+    const [versionsResult, screenshotsResult] = await Promise.all([
+      supabase.from('addon_versions').select('file_path').eq('addon_id', selectedAddon.id),
+      supabase.from('addon_screenshots').select('image_path').eq('addon_id', selectedAddon.id)
+    ]);
+    const addonPaths = [...new Set([selectedAddon.file_path, ...(versionsResult.data || []).map(row => row.file_path)].filter(Boolean))];
+    const coverPaths = [...new Set([selectedAddon.cover_path, ...(screenshotsResult.data || []).map(row => row.image_path)].filter(Boolean))];
+    const { error } = await supabase.from('addons').delete().eq('id', selectedAddon.id);
+    if (error) { showToast(error.message, 'error'); return; }
+    if (addonPaths.length) await supabase.storage.from('addon-files').remove(addonPaths);
+    if (coverPaths.length) await supabase.storage.from('addon-covers').remove(coverPaths);
+    showToast('Addon deleted.'); backToLibrary(); await loadAddons();
   }
 
   async function downloadSelectedAddon() {
