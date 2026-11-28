@@ -37,6 +37,7 @@
         <button class="account-button" id="accountButton" aria-label="Account menu">
           <span class="avatar" id="navAvatar">G</span>
           <span class="account-label" id="navAccountLabel">Sign in</span>
+          <span class="role-tag" id="navRoleTag" hidden></span>
           <svg class="chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"></path></svg>
         </button>
       </div>
@@ -47,6 +48,10 @@
         <div class="profile-menu-identity"><strong id="menuName">Guest</strong><span id="menuEmail">Browsing as guest</span></div>
       </div>
       <div class="profile-status" id="profileStatus">Guest · Browse only</div>
+      <div class="appearance-setting">
+        <div class="appearance-copy"><strong>Liquid Glass</strong><small id="glassValue">On</small></div>
+        <button class="glass-switch" id="glassToggle" type="button" role="switch" aria-checked="true" aria-label="Turn liquid glass off"><span></span></button>
+      </div>
       <div class="download-meter" id="downloadMeter" hidden><div class="meter-label"><span>Daily downloads</span><strong id="downloadCount">0 / 5</strong></div><div class="meter-track"><span id="downloadBar"></span></div></div>
       <button class="menu-item" id="menuPremium">Premium membership <span>→</span></button>
       <button class="menu-item" id="downloadHistoryButton" hidden>Download history <span>→</span></button>

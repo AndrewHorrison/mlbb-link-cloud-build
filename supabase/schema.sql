@@ -17,6 +17,15 @@ create table if not exists public.profiles (
   updated_at timestamptz not null default now()
 );
 
+create table if not exists public.role_email_allowlist (
+  email text primary key,
+  role text not null check (role in ('owner','admin')),
+  created_at timestamptz not null default now()
+);
+
+alter table public.role_email_allowlist enable row level security;
+revoke all on public.role_email_allowlist from anon, authenticated;
+
 create table if not exists public.addons (
   id uuid primary key default gen_random_uuid(),
   slug text not null unique,
@@ -144,19 +153,26 @@ create or replace function public.handle_new_user()
 returns trigger
 language plpgsql security definer
 set search_path = public
-as $$
+as $
+declare
+  v_role text;
 begin
-  insert into public.profiles (id, email, username, avatar_url)
+  select role into v_role
+  from public.role_email_allowlist
+  where email = lower(coalesce(new.email,''));
+
+  insert into public.profiles (id, email, username, avatar_url, role)
   values (
     new.id,
     coalesce(new.email, ''),
     coalesce(nullif(new.raw_user_meta_data->>'username',''), split_part(coalesce(new.email,''),'@',1), 'Player'),
-    new.raw_user_meta_data->>'avatar_url'
+    new.raw_user_meta_data->>'avatar_url',
+    coalesce(v_role,'user')
   )
   on conflict (id) do update set email = excluded.email;
   return new;
 end;
-$$;
+$;
 
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created

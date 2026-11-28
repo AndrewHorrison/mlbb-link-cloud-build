@@ -30,6 +30,9 @@
   let authMode = 'signin';
   let dailyUsage = 0;
   let toastTimer = null;
+  let glassEnabled = true;
+  try { glassEnabled = localStorage.getItem('minecyber-glass') !== 'off'; } catch (_) {}
+
 
   const isOwner = () => currentRole === 'owner' && !profile?.is_suspended;
   const isAdmin = () => !profile?.is_suspended && (currentRole === 'admin' || currentRole === 'owner');
@@ -47,6 +50,22 @@
   function openModal(id) { $(id).hidden = false; document.body.style.overflow = 'hidden'; }
   function closeModal(id) { $(id).hidden = true; if (!document.querySelector('.modal-backdrop:not([hidden])')) document.body.style.overflow = ''; }
   function setMessage(id, message, error = false) { const node=$(id); node.textContent=message||''; node.classList.toggle('error', !!error); }
+
+  function applyGlassPreference() {
+    document.body.classList.toggle('glass-off', !glassEnabled);
+    const toggle = $('glassToggle');
+    const status = $('glassValue');
+    if (toggle) {
+      toggle.setAttribute('aria-checked', String(glassEnabled));
+      toggle.setAttribute('aria-label', glassEnabled ? 'Turn liquid glass off' : 'Turn liquid glass on');
+    }
+    if (status) status.textContent = glassEnabled ? 'On' : 'Off';
+  }
+  function toggleGlassPreference() {
+    glassEnabled = !glassEnabled;
+    try { localStorage.setItem('minecyber-glass', glassEnabled ? 'on' : 'off'); } catch (_) {}
+    applyGlassPreference();
+  }
 
   function getCoverUrl(addon) {
     if (addon.cover_url) return addon.cover_url;
@@ -80,6 +99,9 @@
     $('navAvatar').classList.toggle('premium', isPremium());
     $('menuAvatar').classList.toggle('premium', isPremium());
     $('navAccountLabel').textContent = guest ? 'Sign in' : username;
+    const roleTag = $('navRoleTag');
+    roleTag.hidden = guest || !!profile?.is_suspended || !['owner','admin'].includes(currentRole);
+    roleTag.textContent = isOwner() ? 'OWNER' : currentRole === 'admin' ? 'ADMIN' : '';
     $('menuName').textContent = guest ? 'Guest' : username;
     $('menuEmail').textContent = guest ? 'Browsing as guest' : currentUser.email;
     $('profileStatus').textContent = guest ? 'Guest · Browse only' : profile?.is_suspended ? 'Account suspended' : isOwner() ? 'Owner · Full access' : isAdmin() ? 'Admin · Addon creator' : isPremium() ? 'Premium member' : 'Free account';
@@ -389,6 +411,7 @@
   $('addonGrid').addEventListener('keydown',(event)=>{if((event.key==='Enter'||event.key===' ')&&event.target.matches('[data-addon]')){event.preventDefault();openAddon(event.target.dataset.addon);}});
   $('backToLibrary').addEventListener('click',backToLibrary);
   $('accountButton').addEventListener('click',()=>{$('profileMenu').hidden=!$('profileMenu').hidden;});
+  $('glassToggle').addEventListener('click',toggleGlassPreference);
   document.addEventListener('click',(event)=>{if(!$('profileMenu').contains(event.target)&&!$('accountButton').contains(event.target))$('profileMenu').hidden=true;});
   $('signInMenuButton').addEventListener('click',()=>{ $('profileMenu').hidden=true;setAuthMode('signin');openModal('authModal');});
   $('signOutButton').addEventListener('click',async()=>{if(isConnected)await supabase.auth.signOut();$('profileMenu').hidden=true;showToast('Signed out.');});
@@ -410,5 +433,6 @@
 
   // The static preview remains browsable without Supabase credentials.
   setAuthMode('signin');
+  applyGlassPreference();
   setConnectedClient();
 })();

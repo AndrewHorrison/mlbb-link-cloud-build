@@ -46,15 +46,19 @@ supabase functions deploy download-addon
 
 Never put service-role keys, secret API keys or Google private credentials in browser files.
 
-## Owner account
+## Owner and Admin accounts
 
-Register your account, then run this once in Supabase SQL Editor, replacing the email:
+Before the Owner and Admin sign in, open `supabase/role-email-setup.sql`, replace `OWNER_GMAIL_HERE` and `ADMIN_GMAIL_HERE` with their exact Gmail addresses, then run it in Supabase Dashboard → SQL Editor.
 
-```sql
-update public.profiles set role = 'owner' where email = 'YOUR_GMAIL@gmail.com';
-```
+- The Owner Gmail receives the **Owner** role and full account management.
+- The Admin Gmail receives the **Admin** role and can manage only its own addon posts.
+- Every other Gmail receives the normal **User** role.
+- The trigger also assigns the correct role to later sign-ups from those allowlisted addresses.
+- The profile menu and account header show the role badge after login.
 
-Admins can manage only their own addon posts. The Owner can manage all addons and accounts.
+The email allowlist is private to the database; users cannot promote themselves from the website. Enable email confirmation for password-based accounts. Google sign-in uses the Google account's verified email.
+
+If you have not connected Supabase yet, the public website can still show its preview, but real accounts and role badges will not work until Supabase is configured.
 
 ## Premium
 
