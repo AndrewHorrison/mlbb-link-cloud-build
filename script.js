@@ -222,7 +222,6 @@
     event.preventDefault();
     if (!isConnected) { setMessage('authMessage','Connect Supabase in config.js before using real accounts.',true); return; }
     const email=$('authEmail').value.trim().toLowerCase(); const password=$('authPassword').value;
-    if (!email.endsWith('@gmail.com')) { setMessage('authMessage','Please use a Gmail address (@gmail.com).',true); return; }
     if (authMode==='signup') {
       const username=$('authUsername').value.trim();
       if ($('authConfirmPassword').value!==password) { setMessage('authMessage','Passwords do not match.',true); return; }
@@ -250,7 +249,6 @@
   async function passwordReset() {
     if (!isConnected) { setMessage('authMessage','Connect Supabase before using password reset.',true); return; }
     const email=$('authEmail').value.trim().toLowerCase();
-    if (!email.endsWith('@gmail.com')) { setMessage('authMessage','Enter your Gmail address first.',true); return; }
     const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:window.location.href.split('#')[0]});
     setMessage('authMessage',error?error.message:'Password reset email sent. Check your inbox.',!!error);
   }

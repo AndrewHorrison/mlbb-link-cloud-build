@@ -8,6 +8,9 @@ values (lower('augustinejacyandrew@gmail.com'), 'owner')
 on conflict (email) do update set role = 'owner';
 
 -- Apply Owner to this Gmail if the account has already registered.
-update public.profiles
+update public.profiles p
 set role = 'owner', updated_at = now()
-where lower(email) = 'augustinejacyandrew@gmail.com';
+from auth.users u
+where p.id = u.id
+  and lower(p.email) = 'augustinejacyandrew@gmail.com'
+  and u.email_confirmed_at is not null;

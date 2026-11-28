@@ -53,7 +53,7 @@ The Owner Gmail is already set in `supabase/role-email-setup.sql`. Run that file
 - `augustinejacyandrew@gmail.com` receives the **Owner** role and full account management.
 - An Admin Gmail can be added later and will receive the **Admin** role, with permission to manage only its own addon posts.
 - Every other Gmail receives the normal **User** role.
-- The trigger also assigns the correct role to later sign-ups from those allowlisted addresses.
+- The trigger assigns the role only after Supabase verifies the email (email confirmation or Google sign-in), including when an account verified after its first signup.
 - The profile menu and account header show the role badge after login.
 
 The email allowlist is private to the database; users cannot promote themselves from the website. Enable email confirmation for password-based accounts. Google sign-in uses the Google account's verified email.

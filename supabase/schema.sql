@@ -161,7 +161,8 @@ declare
 begin
   select role into v_role
   from public.role_email_allowlist
-  where email = lower(coalesce(new.email,''));
+  where email = lower(coalesce(new.email,''))
+    and new.email_confirmed_at is not null;
 
   insert into public.profiles (id, email, username, avatar_url, role)
   values (
@@ -171,14 +172,15 @@ begin
     new.raw_user_meta_data->>'avatar_url',
     coalesce(v_role,'user')
   )
-  on conflict (id) do update set email = excluded.email;
+  on conflict (id) do update
+    set email = excluded.email,
+        role = coalesce(v_role, public.profiles.role);
   return new;
 end;
 $$;
-
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
-after insert on auth.users
+after insert or update of email_confirmed_at on auth.users
 for each row execute procedure public.handle_new_user();
 
 -- Touch updated_at on addon changes.
