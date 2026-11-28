@@ -501,3 +501,181 @@ using ((select public.can_upload_addons()));
 insert into public.site_settings(setting_key,setting_value,is_public)
 values ('liquid_glass_enabled','true'::jsonb,true)
 on conflict (setting_key) do nothing;
+
+
+
+-- Security and access hardening used by the deployed MineCyber project.
+create schema if not exists private;
+grant usage on schema private to authenticated;
+
+create or replace function private.is_site_owner()
+returns boolean language sql stable security definer set search_path = ''
+as $function$
+  select exists (
+    select 1 from public.profiles p
+    where p.id = (select auth.uid())
+      and p.role = 'owner'
+      and p.is_suspended = false
+  );
+$function$;
+
+create or replace function private.is_site_admin()
+returns boolean language sql stable security definer set search_path = ''
+as $function$
+  select exists (
+    select 1 from public.profiles p
+    where p.id = (select auth.uid())
+      and p.role in ('owner','admin')
+      and p.is_suspended = false
+  );
+$function$;
+
+revoke all on function private.is_site_owner() from public, anon;
+revoke all on function private.is_site_admin() from public, anon;
+grant execute on function private.is_site_owner() to authenticated;
+grant execute on function private.is_site_admin() to authenticated;
+
+create or replace function public.is_owner()
+returns boolean language sql stable set search_path = ''
+as $function$ select private.is_site_owner(); $function$;
+
+create or replace function public.current_user_role()
+returns text language sql stable set search_path = ''
+as $function$
+  select p.role from public.profiles p where p.id = (select auth.uid());
+$function$;
+
+create or replace function public.can_upload_addons()
+returns boolean language sql stable set search_path = ''
+as $function$
+  select exists (
+    select 1 from public.profiles p
+    where p.id = (select auth.uid())
+      and p.role in ('admin','owner')
+      and p.is_suspended = false
+  );
+$function$;
+
+create or replace function public.get_daily_download_usage()
+returns jsonb language plpgsql stable set search_path = ''
+as $function$
+declare
+  v_used integer;
+  v_profile public.profiles%rowtype;
+  v_day_start timestamptz;
+begin
+  if (select auth.uid()) is null then raise exception 'AUTH_REQUIRED'; end if;
+  select * into v_profile from public.profiles where id = (select auth.uid());
+  if not found then raise exception 'PROFILE_NOT_FOUND'; end if;
+  v_day_start := date_trunc('day', pg_catalog.now() at time zone 'Asia/Yangon') at time zone 'Asia/Yangon';
+  select count(*)::integer into v_used from public.downloads
+  where user_id = (select auth.uid()) and downloaded_at >= v_day_start;
+  return jsonb_build_object(
+    'used', v_used,
+    'limit', 5,
+    'unlimited', (v_profile.role = 'owner')
+      or (v_profile.plan = 'premium' and v_profile.premium_until > pg_catalog.now())
+  );
+end;
+$function$;
+
+drop function if exists public.reserve_addon_download(uuid);
+create or replace function public.reserve_addon_download(p_addon_id uuid, p_user_id uuid)
+returns jsonb language plpgsql security definer set search_path = ''
+as $function$
+declare
+  v_user_id uuid := p_user_id;
+  v_profile public.profiles%rowtype;
+  v_addon public.addons%rowtype;
+  v_day_start timestamptz;
+  v_used integer;
+  v_is_premium boolean;
+  v_version_id uuid;
+  v_download_id uuid;
+begin
+  if coalesce((select auth.jwt() ->> 'role'), '') <> 'service_role' then
+    raise exception 'SERVICE_ROLE_ONLY';
+  end if;
+  if v_user_id is null then raise exception 'AUTH_REQUIRED'; end if;
+  select * into v_profile from public.profiles where id = v_user_id for update;
+  if not found then raise exception 'PROFILE_NOT_FOUND'; end if;
+  if v_profile.is_suspended then raise exception 'ACCOUNT_SUSPENDED'; end if;
+  select * into v_addon from public.addons where id = p_addon_id and status = 'published';
+  if not found then raise exception 'ADDON_NOT_FOUND'; end if;
+  v_is_premium := (v_profile.role = 'owner')
+    or (v_profile.plan = 'premium' and v_profile.premium_until > pg_catalog.now());
+  if v_addon.is_premium and not v_is_premium then raise exception 'PREMIUM_REQUIRED'; end if;
+  v_day_start := date_trunc('day', pg_catalog.now() at time zone 'Asia/Yangon') at time zone 'Asia/Yangon';
+  select count(*)::integer into v_used from public.downloads
+  where user_id = v_user_id and downloaded_at >= v_day_start;
+  if not v_is_premium and v_used >= 5 then raise exception 'DAILY_LIMIT_REACHED'; end if;
+  select id into v_version_id from public.addon_versions
+  where addon_id = p_addon_id order by created_at desc limit 1;
+  insert into public.downloads(user_id, addon_id, version_id)
+  values (v_user_id, p_addon_id, v_version_id) returning id into v_download_id;
+  update public.addons set download_count = download_count + 1 where id = p_addon_id;
+  return jsonb_build_object(
+    'ok', true,
+    'file_path', v_addon.file_path,
+    'drive_file_id', v_addon.drive_file_id,
+    'file_name', v_addon.file_name,
+    'download_count', v_used + 1,
+    'download_id', v_download_id,
+    'unlimited', v_is_premium
+  );
+end;
+$function$;
+
+create or replace function public.rollback_failed_download(p_download_id uuid)
+returns void language plpgsql security definer set search_path = ''
+as $function$
+declare v_addon_id uuid;
+begin
+  if coalesce((select auth.jwt() ->> 'role'), '') <> 'service_role' then
+    raise exception 'SERVICE_ROLE_ONLY';
+  end if;
+  delete from public.downloads where id = p_download_id
+  returning addon_id into v_addon_id;
+  if v_addon_id is not null then
+    update public.addons
+    set download_count = greatest(download_count - 1, 0)
+    where id = v_addon_id;
+  end if;
+end;
+$function$;
+
+create or replace function public.set_updated_at()
+returns trigger language plpgsql set search_path = ''
+as $function$
+begin
+  new.updated_at = pg_catalog.now();
+  return new;
+end;
+$function$;
+
+revoke all on function public.can_upload_addons() from public, anon;
+revoke all on function public.current_user_role() from public, anon;
+revoke all on function public.is_owner() from public, anon;
+revoke all on function public.get_daily_download_usage() from public, anon;
+revoke all on function public.handle_new_user() from public, anon, authenticated;
+revoke all on function public.reserve_addon_download(uuid, uuid) from public, anon, authenticated;
+revoke all on function public.rollback_failed_download(uuid) from public, anon, authenticated;
+revoke all on function public.set_updated_at() from public, anon, authenticated;
+
+grant execute on function public.can_upload_addons() to authenticated;
+grant execute on function public.current_user_role() to authenticated;
+grant execute on function public.is_owner() to authenticated;
+grant execute on function public.get_daily_download_usage() to authenticated;
+grant execute on function public.reserve_addon_download(uuid, uuid) to service_role;
+grant execute on function public.rollback_failed_download(uuid) to service_role;
+
+create index if not exists addon_screenshots_addon_id_idx on public.addon_screenshots(addon_id);
+create index if not exists addon_versions_created_by_idx on public.addon_versions(created_by);
+create index if not exists addons_creator_id_idx on public.addons(creator_id);
+create index if not exists audit_logs_actor_id_idx on public.audit_logs(actor_id);
+create index if not exists audit_logs_target_addon_id_idx on public.audit_logs(target_addon_id);
+create index if not exists audit_logs_target_user_id_idx on public.audit_logs(target_user_id);
+create index if not exists downloads_addon_id_idx on public.downloads(addon_id);
+create index if not exists downloads_version_id_idx on public.downloads(version_id);
+create index if not exists premium_payment_requests_reviewed_by_idx on public.premium_payment_requests(reviewed_by);
+create index if not exists premium_payment_requests_user_id_idx on public.premium_payment_requests(user_id);
