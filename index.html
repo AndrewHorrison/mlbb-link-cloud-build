@@ -102,8 +102,8 @@
       <button class="modal-close" data-close="authModal" aria-label="Close">×</button>
       <div class="modal-kicker">WELCOME TO MINECYBER</div>
       <h2 id="authTitle">Your next world starts here.</h2>
-      <p class="modal-copy">Sign in to download addons and keep your library in one place.</p>
-      <div class="auth-tabs"><button class="auth-tab active" data-auth-mode="signin">Sign in</button><button class="auth-tab" data-auth-mode="signup">Create account</button></div>
+      <p class="modal-copy">New to MineCyber? Create your account first, verify your email, then sign in to download addons.</p>
+      <div class="auth-tabs"><button class="auth-tab" data-auth-mode="signin">Sign in</button><button class="auth-tab active" data-auth-mode="signup">Create account</button></div>
       <form id="authForm">
         <label class="form-label" for="authEmail">Email address</label><input class="form-input" id="authEmail" type="email" placeholder="you@example.com" autocomplete="email" required>
         <div id="usernameField" hidden><label class="form-label" for="authUsername">Username</label><input class="form-input" id="authUsername" type="text" placeholder="Your Minecraft name" maxlength="24" autocomplete="nickname"></div>
@@ -112,8 +112,6 @@
         <button class="primary-button full-button" id="authSubmit" type="submit">Sign in</button>
       </form>
       <button class="forgot-button" id="forgotPasswordButton" type="button">Forgot password?</button>
-      <div class="separator"><span></span><small>or</small><span></span></div>
-      <button class="google-button full-button" id="googleButton"><span class="google-g">G</span> Continue with Google</button>
       <p class="form-message" id="authMessage" role="status"></p>
       <p class="modal-footnote">Guests can browse freely. An account is required to download.</p>
     </section>
