@@ -127,6 +127,7 @@ grant execute on function public.is_owner() to anon, authenticated;
 grant execute on function public.can_upload_addons() to authenticated;
 
 -- Explicit table grants; row-level security below remains the actual access control.
+grant usage on schema public to anon, authenticated;
 grant select on public.profiles to authenticated;
 grant select on public.addons to anon, authenticated;
 grant insert, update, delete on public.addons to authenticated;

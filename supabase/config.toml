@@ -1,0 +1,4 @@
+project_id = "minecyber"
+
+[functions.download-addon]
+verify_jwt = true

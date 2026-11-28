@@ -72,6 +72,7 @@ Premium costs **5,000 MMK for one month**. This version uses owner-reviewed paym
 - `script.js` — search, details, auth, upload, version updates, downloads, Premium and Owner tools
 - `config.js` — public Supabase URL and anon key only
 - `supabase/schema.sql` — tables, RLS policies, storage buckets and protected database functions
+- `supabase/config.toml` — Supabase CLI project/function configuration
 - `supabase/functions/download-addon/index.ts` — authenticated, quota-checked private download endpoint
 
 ## Important

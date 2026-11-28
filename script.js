@@ -57,7 +57,7 @@
     const cover = getCoverUrl(addon);
     const style = addon.cover_style || 'cover-moss';
     const image = cover ? `<img loading="lazy" decoding="async" src="${escapeHtml(cover)}" alt="${escapeHtml(addon.title)} cover">` : `<div class="cover-art ${escapeHtml(style)}"><span class="cover-icon">${escapeHtml(addon.icon || '🧱')}</span></div>`;
-    return `<article class="addon-card" data-addon="${escapeHtml(addon.id)}" tabindex="0" role="button" aria-label="View ${escapeHtml(addon.title)}"><div class="addon-cover">${image}${addon.is_premium ? '<span class="premium-corner">PREMIUM</span>' : ''}</div><span class="addon-name">${escapeHtml(addon.title)}</span></article>`;
+    return `<article class="addon-card" data-addon="${escapeHtml(addon.id)}" tabindex="0" role="button" aria-label="View ${escapeHtml(addon.title)}"><div class="addon-cover">${image}</div><span class="addon-name">${escapeHtml(addon.title)}</span></article>`;
   }
   function renderAddons() {
     const term = $('searchInput').value.trim().toLowerCase();
@@ -328,7 +328,7 @@
   async function sendPaymentRequest() {
     if (!currentUser) {openModal('authModal');return;}
     if (!isConnected) {setMessage('paymentMessage','Connect Supabase before sending a payment request.',true);return;}
-    const proof=$('paymentProof').files[0];if(!proof){setMessage('paymentMessage','Please choose your payment screenshot.',true);return;}
+    const proof=$('paymentProof').files[0];if(!proof){setMessage('paymentMessage','Please choose your payment screenshot.',true);return;}if(proof.size>10*1024*1024){setMessage('paymentMessage','Payment screenshot must be 10 MB or smaller.',true);return;}
     const button=$('sendPaymentRequest');button.disabled=true;setMessage('paymentMessage','Sending proof…');
     try {
       const path=await uploadFile('payment-proofs',`${currentUser.id}/${Date.now()}-${proof.name.replace(/[^a-zA-Z0-9._-]/g,'-')}`,proof);

@@ -16,8 +16,18 @@ Deno.serve(async (request) => {
   if (request.method !== 'POST') return json({ error: 'METHOD_NOT_ALLOWED' }, 405);
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL');
-  const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
-  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  const readNamedKey = (envName: string, legacyName: string) => {
+    const raw = Deno.env.get(envName);
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        return parsed.default || Object.values(parsed)[0] || null;
+      } catch { /* Fall back to the legacy variable below. */ }
+    }
+    return Deno.env.get(legacyName);
+  };
+  const anonKey = readNamedKey('SUPABASE_PUBLISHABLE_KEYS', 'SUPABASE_ANON_KEY');
+  const serviceKey = readNamedKey('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY');
   const authorization = request.headers.get('Authorization');
   if (!supabaseUrl || !anonKey || !serviceKey || !authorization) {
     return json({ error: 'SERVER_NOT_CONFIGURED' }, 500);
