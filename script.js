@@ -610,17 +610,78 @@
   }
 
   async function sendPaymentRequest() {
-    if (!currentUser) {setMessage('paymentMessage','Sign in or create an account first. Your payment must be linked to a MineCyber account.',true);openModal('authModal');return;}
-    if (!isConnected) {setMessage('paymentMessage','Connect Supabase before sending a payment request.',true);return;}
-    if (!profile?.account_id) {setMessage('paymentMessage','Your MineCyber ID is not loaded yet. Please refresh the page and sign in again.',true);return;}
-    const proof=$('paymentProof').files[0];if(!proof){setMessage('paymentMessage','Please choose your payment screenshot.',true);return;}if(proof.size>10*1024*1024){setMessage('paymentMessage','Payment screenshot must be 10 MB or smaller.',true);return;}
-    const button=$('sendPaymentRequest');button.disabled=true;setMessage('paymentMessage','Sending proof…');
+    if (!currentUser) {
+      setMessage('paymentMessage','Sign in or create an account first. Your payment must be linked to a MineCyber account.',true);
+      openModal('authModal');
+      return;
+    }
+    if (!isConnected) {
+      setMessage('paymentMessage','MineCyber is not connected to the payment service. Please refresh and try again.',true);
+      return;
+    }
+    if (!profile?.account_id) {
+      setMessage('paymentMessage','Your MineCyber ID is still loading. Please refresh the page and sign in again.',true);
+      return;
+    }
+    const proof = $('paymentProof').files?.[0];
+    if (!proof) {
+      setMessage('paymentMessage','Choose your payment screenshot before submitting.',true);
+      return;
+    }
+    if (!['image/jpeg','image/png','image/webp'].includes(proof.type)) {
+      setMessage('paymentMessage','Use a JPG, PNG or WebP payment screenshot.',true);
+      return;
+    }
+    if (proof.size > 10 * 1024 * 1024) {
+      setMessage('paymentMessage','Payment screenshot must be 10 MB or smaller.',true);
+      return;
+    }
+    const button = $('sendPaymentRequest');
+    const originalLabel = button.textContent;
+    let uploadedPath = '';
+    button.disabled = true;
+    button.textContent = 'Uploading proof…';
+    setMessage('paymentMessage','Uploading your screenshot securely…');
     try {
-      const path=await uploadFile('payment-proofs',`${currentUser.id}/${Date.now()}-${proof.name.replace(/[^a-zA-Z0-9._-]/g,'-')}`,proof);
-      const {error}=await supabase.from('premium_payment_requests').insert({user_id:currentUser.id,proof_path:path,reference:[$('paymentMethod').value,$('paymentReference').value.trim()].filter(Boolean).join(' · '),amount_mmk:5000,status:'pending'});if(error)throw error;
-      setMessage('paymentMessage','Payment proof sent. Premium will activate after owner review.');
-    } catch(error) {console.error(error);setMessage('paymentMessage',error.message||'Could not send payment proof.',true);}
-    finally {button.disabled=false;}
+      const safeName = proof.name.replace(/[^a-zA-Z0-9._-]/g,'-').slice(-100) || 'payment-proof.jpg';
+      const uniqueId = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2,10)}`;
+      uploadedPath = `${currentUser.id}/${Date.now()}-${uniqueId}-${safeName}`;
+      await uploadFile('payment-proofs', uploadedPath, proof);
+      button.textContent = 'Saving request…';
+      setMessage('paymentMessage','Screenshot uploaded. Saving your payment request…');
+      const transactionNote = [$('paymentMethod').value, $('paymentReference').value.trim()]
+        .filter(Boolean).join(' · ');
+      const {data: request, error} = await supabase
+        .from('premium_payment_requests')
+        .insert({
+          user_id: currentUser.id,
+          account_id: profile.account_id,
+          proof_path: uploadedPath,
+          reference: transactionNote || null,
+          amount_mmk: 5000,
+          status: 'pending'
+        })
+        .select('id,account_id,proof_path,status,created_at')
+        .single();
+      if (error) throw error;
+      if (!request?.id || request.proof_path !== uploadedPath) {
+        throw new Error('The payment record could not be confirmed. Please contact the MineCyber Owner before submitting again.');
+      }
+      $('paymentProof').value = '';
+      $('paymentReference').value = '';
+      setMessage('paymentMessage','Payment submitted successfully. Your screenshot is saved privately and is now waiting in the Owner panel for review.');
+      showToast('Payment proof received and saved.');
+    } catch(error) {
+      console.error('Payment proof submission failed:', error);
+      if (uploadedPath) {
+        const {error: cleanupError} = await supabase.storage.from('payment-proofs').remove([uploadedPath]);
+        if (cleanupError) console.warn('Could not clean up an unused payment proof upload:', cleanupError);
+      }
+      setMessage('paymentMessage',error.message || 'Could not submit your payment proof. Please try again.',true);
+    } finally {
+      button.disabled = false;
+      button.textContent = originalLabel;
+    }
   }
 
   async function openOwnerPanel(tab='users') {
@@ -636,12 +697,74 @@
       $('ownerPanelContent').querySelectorAll('[data-suspend-user]').forEach(button=>button.addEventListener('click',async()=>{const suspend=button.dataset.suspended!=='true';if(!window.confirm(`${suspend?'Suspend':'Restore'} this account?`))return;const {error}=await supabase.rpc('set_user_suspension',{p_user_id:button.dataset.suspendUser,p_suspended:suspend});if(error){showToast(error.message,'error');return;}showToast(suspend?'Account suspended.':'Account restored.');await renderOwnerTab('users');}));
       $('ownerPanelContent').querySelectorAll('[data-premium-user]').forEach(button=>button.addEventListener('click',async()=>{const active=button.dataset.premiumActive!=='true';if(!window.confirm(`${active?'Grant one month of Premium':'Remove Premium from'} this account?`))return;const {error}=await supabase.rpc('set_user_premium',{p_user_id:button.dataset.premiumUser,p_active:active});if(error){showToast(error.message,'error');return;}showToast(active?'One month of Premium added.':'Premium removed.');await renderOwnerTab('users');}));
     } else {
-      const {data,error}=await supabase.from('premium_payment_requests').select('id,user_id,account_id,proof_path,reference,amount_mmk,status,created_at,profiles(username,email,account_id)').eq('status','pending').order('created_at',{ascending:true});
+      $('ownerPanelContent').innerHTML = '<div class="payments-loading"><span class="loading-dot"></span> Loading pending payments and private proof images…</div>';
+      const {data,error}=await supabase
+        .from('premium_payment_requests')
+        .select('id,user_id,account_id,proof_path,reference,amount_mmk,status,created_at,profiles(username,email,account_id)')
+        .eq('status','pending')
+        .order('created_at',{ascending:true})
+        .limit(50);
       if(error){$('ownerPanelContent').textContent=error.message;return;}
-      if(!data?.length){$('ownerPanelContent').innerHTML='<div class="empty-state"><strong>No pending payments</strong><p>New payment proofs will appear here.</p></div>';return;}
-      $('ownerPanelContent').innerHTML=data.map(req=>`<div class="request-card"><div class="request-card-top"><strong class="request-account-id">${escapeHtml(req.account_id||req.profiles?.account_id||'ID unavailable')}</strong><strong>${(req.amount_mmk||5000).toLocaleString()} MMK</strong></div><strong>${escapeHtml(req.profiles?.username||'MineCyber user')}</strong><p class="request-user-email">${escapeHtml(req.profiles?.email||'')}</p><p>${escapeHtml(req.reference||'No transaction reference')} · ${formatDate(req.created_at)}</p><button class="owner-action" data-proof="${escapeHtml(req.proof_path)}">View proof</button><div class="request-actions"><button class="primary-button" data-review="approve" data-request="${escapeHtml(req.id)}">Approve · 1 month</button><button class="owner-action" data-review="reject" data-request="${escapeHtml(req.id)}">Reject</button></div></div>`).join('');
-      $('ownerPanelContent').querySelectorAll('[data-proof]').forEach(btn=>btn.addEventListener('click',async()=>{const {data,error}=await supabase.storage.from('payment-proofs').createSignedUrl(btn.dataset.proof,60);if(error){showToast(error.message,'error');return;}window.open(data.signedUrl,'_blank','noopener');}));
-      $('ownerPanelContent').querySelectorAll('[data-review]').forEach(btn=>btn.addEventListener('click',async()=>{const {error}=await supabase.rpc('review_premium_request',{p_request_id:btn.dataset.request,p_approve:btn.dataset.review==='approve'});if(error){showToast(error.message,'error');return;}showToast(btn.dataset.review==='approve'?'Premium activated.':'Payment request rejected.');await renderOwnerTab('payments');}));
+      const requests = await Promise.all((data||[]).map(async req => {
+        const {data:signed,error:signedError} = await supabase
+          .storage.from('payment-proofs')
+          .createSignedUrl(req.proof_path,3600);
+        return {...req,proofUrl:signed?.signedUrl||'',proofError:signedError?.message||''};
+      }));
+      if(!requests.length){
+        $('ownerPanelContent').innerHTML = '<div class="payments-toolbar"><span>Payment requests</span><button class="owner-action" id="refreshPaymentsButton" type="button">Refresh</button></div><div class="empty-state"><strong>No pending payments</strong><p>New payment screenshots will appear here after users submit them.</p></div>';
+      } else {
+        $('ownerPanelContent').innerHTML = `
+          <div class="payments-toolbar">
+            <div><strong>Pending payments</strong><span>${requests.length} request${requests.length===1?'':'s'} awaiting review</span></div>
+            <button class="owner-action" id="refreshPaymentsButton" type="button">Refresh</button>
+          </div>
+          <div class="payment-request-list">
+            ${requests.map(req => `
+              <article class="request-card payment-request-card">
+                <div class="request-card-top">
+                  <strong class="request-account-id">${escapeHtml(req.account_id||req.profiles?.account_id||'ID unavailable')}</strong>
+                  <strong class="request-amount">${(req.amount_mmk||5000).toLocaleString()} MMK</strong>
+                </div>
+                <div class="request-user-block">
+                  <strong>${escapeHtml(req.profiles?.username||'MineCyber user')}</strong>
+                  <p class="request-user-email">${escapeHtml(req.profiles?.email||'')}</p>
+                </div>
+                <p class="request-reference">${escapeHtml(req.reference||'No transaction reference')} <span>· ${formatDate(req.created_at)}</span></p>
+                <div class="payment-proof-block">
+                  <div class="payment-proof-heading"><strong>Payment screenshot</strong><span>Private file</span></div>
+                  ${req.proofUrl ? `
+                    <a class="payment-proof-image-link" href="${escapeHtml(req.proofUrl)}" target="_blank" rel="noopener noreferrer">
+                      <img class="payment-proof-image" src="${escapeHtml(req.proofUrl)}" alt="Payment proof for ${escapeHtml(req.profiles?.username||'MineCyber user')}" loading="lazy">
+                    </a>
+                    <a class="payment-proof-open-link" href="${escapeHtml(req.proofUrl)}" target="_blank" rel="noopener noreferrer">Open full screenshot ↗</a>
+                  ` : `
+                    <div class="payment-proof-unavailable">
+                      <strong>Could not load this screenshot</strong>
+                      <span>${escapeHtml(req.proofError||'The private file is unavailable. Check Storage permissions and the proof path.')}</span>
+                    </div>
+                  `}
+                </div>
+                <div class="request-actions">
+                  <button class="primary-button" data-review="approve" data-request="${escapeHtml(req.id)}">Approve · 1 month</button>
+                  <button class="owner-action" data-review="reject" data-request="${escapeHtml(req.id)}">Reject</button>
+                </div>
+              </article>
+            `).join('')}
+          </div>`;
+      }
+      $('refreshPaymentsButton')?.addEventListener('click',()=>renderOwnerTab('payments'));
+      $('ownerPanelContent').querySelectorAll('.payment-proof-image').forEach(img=>img.addEventListener('error',()=>{
+        const block=img.closest('.payment-proof-block');
+        if(block) block.classList.add('proof-image-error');
+      }));
+      $('ownerPanelContent').querySelectorAll('[data-review]').forEach(btn=>btn.addEventListener('click',async()=>{
+        btn.disabled=true;
+        const {error}=await supabase.rpc('review_premium_request',{p_request_id:btn.dataset.request,p_approve:btn.dataset.review==='approve'});
+        if(error){btn.disabled=false;showToast(error.message,'error');return;}
+        showToast(btn.dataset.review==='approve'?'Premium activated.':'Payment request rejected.');
+        await renderOwnerTab('payments');
+      }));
     }
   }
 
