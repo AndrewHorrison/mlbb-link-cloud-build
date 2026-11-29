@@ -528,6 +528,10 @@
             <div class="download-progress-label"><span id="downloadProgressLabel">Preparing secure download…</span><strong id="downloadProgressPercent">…</strong></div>
             <div class="download-progress-track is-indeterminate" id="downloadProgressTrack" role="progressbar" aria-label="Addon download progress" aria-valuemin="0" aria-valuemax="100"><span id="downloadProgressFill"></span></div>
           </div>
+          <div class="download-help" id="downloadHelp" hidden role="status" aria-live="polite">
+            <p id="downloadHelpText"></p>
+            <a id="downloadHelpLink" href="https://console.developers.google.com/apis/api/drive.googleapis.com/overview?project=137238251263" target="_blank" rel="noopener noreferrer" hidden>Open Google Drive API settings ↗</a>
+          </div>
           ${lifetimeEnabled && !lifetimeOwned
             ? (lifetimePurchasePending
               ? '<p class="modal-footnote">Optional lifetime purchase is under review. You can still download this addon within your daily limit.</p>'
@@ -640,8 +644,8 @@
           if (sessionError) throw sessionError;
           completeSignIn(sessionData.user || signupUser, 'Welcome to MineCyber.');
         } else {
-          setMessage('authMessage','Account created. Check your inbox (including Spam) and click the verification link. Then return here and sign in.');
-          showToast('Check your inbox to verify your MineCyber account.');
+          setMessage('authMessage','Your account was created, but Supabase did not return an automatic sign-in session. Try signing in with your email and password.');
+          showToast('Account created. Please sign in.');
         }
       } else {
         const {data,error}=await supabase.auth.signInWithPassword({email,password});
@@ -649,10 +653,10 @@
           const code=String(error.code||'');
           const message=String(error.message||'');
           if (code==='invalid_credentials' || /invalid login credentials/i.test(message)) {
-            throw new Error('Email or password not recognised. If this is your first time here, choose “Create account”, register, and verify the email link first. If you already registered, use “Forgot password?” to reset your password.');
+            throw new Error('Email or password not recognised. Check your details, or use “Forgot password?” to reset your password.');
           }
           if (code==='email_not_confirmed' || /email not confirmed/i.test(message)) {
-            throw new Error('Please open the verification email from Supabase, confirm your email address, then return here and sign in.');
+            throw new Error('Supabase still marks this account as unconfirmed. New MineCyber signups are configured for automatic confirmation; the Owner needs to resolve this older account in Supabase Auth.');
           }
           throw error;
         }
@@ -817,6 +821,12 @@
       button.textContent = 'Preparing download…';
     }
     setProgress('Preparing your secure download…');
+    const downloadHelp = $('downloadHelp');
+    const downloadHelpText = $('downloadHelpText');
+    const downloadHelpLink = $('downloadHelpLink');
+    if (downloadHelp) downloadHelp.hidden = true;
+    if (downloadHelpText) downloadHelpText.textContent = '';
+    if (downloadHelpLink) downloadHelpLink.hidden = true;
 
     try {
       const config = window.MINECYBER_CONFIG || {};
@@ -887,6 +897,7 @@
       }
 
       setProgress('Download complete · ' + formatBytes(received), 100);
+      if (downloadHelp) downloadHelp.hidden = true;
       const objectUrl = URL.createObjectURL(downloadBlob);
       const link = document.createElement('a');
       link.href = objectUrl;
@@ -903,6 +914,25 @@
     } catch (error) {
       if (progressPanel) progressPanel.hidden = true;
       const message = error.message || 'Download failed.';
+      if (downloadHelp && downloadHelpText) {
+        if (message.includes('GOOGLE_DRIVE_API_DISABLED')) {
+          downloadHelpText.textContent = 'Downloads are temporarily unavailable because Google Drive API is disabled for the connected Google Cloud project. The MineCyber Owner must enable it, then try again.';
+          if (downloadHelpLink) downloadHelpLink.hidden = !isOwner();
+          downloadHelp.hidden = false;
+        } else if (message.includes('GOOGLE_DRIVE_FILE_NOT_ACCESSIBLE')) {
+          downloadHelpText.textContent = 'This archive is not accessible to MineCyber’s Google Drive service account. The Owner must share this file with that service account as a Viewer in Google Drive, then try again.';
+          if (downloadHelpLink) downloadHelpLink.hidden = true;
+          downloadHelp.hidden = false;
+        } else if (message.includes('GOOGLE_DRIVE_NOT_CONFIGURED')) {
+          downloadHelpText.textContent = 'MineCyber’s Google Drive service account is not configured in Supabase Function Secrets. The Owner must add the service-account credentials before downloads can work.';
+          if (downloadHelpLink) downloadHelpLink.hidden = true;
+          downloadHelp.hidden = false;
+        } else if (!message.includes('DAILY_LIMIT_REACHED') && !message.includes('5 downloads')) {
+          downloadHelpText.textContent = message.slice(0, 220);
+          if (downloadHelpLink) downloadHelpLink.hidden = true;
+          downloadHelp.hidden = false;
+        }
+      }
       if (message.includes('DAILY_LIMIT_REACHED') || message.includes('5 downloads')) {
         showToast('You have used all 5 downloads for today. Come back tomorrow or upgrade to Premium for unlimited downloads.');
       } else if (message.includes('GOOGLE_DRIVE_API_DISABLED')) {
