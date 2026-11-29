@@ -49,8 +49,8 @@ as $function$
   where object_row.bucket_id = 'payment-proofs'
     and object_row.created_at < pg_catalog.now() - interval '2 days'
   order by object_row.created_at asc
-  limit pg_catalog.least(
-    pg_catalog.greatest(pg_catalog.coalesce(p_batch_size, 500), 1),
+  limit LEAST(
+    GREATEST(COALESCE(p_batch_size, 500), 1),
     1000
   );
 $function$;
