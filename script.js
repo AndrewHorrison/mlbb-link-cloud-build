@@ -12,8 +12,8 @@
     if (/^[A-Za-z0-9_-]{10,}$/.test(raw)) return raw;
     try {
       const url = new URL(raw);
-      if (url.hostname !== 'drive.google.com') return '';
-      const pathMatch = url.pathname.match(/\/file\/d\/([A-Za-z0-9_-]+)/);
+      if (!['drive.google.com','docs.google.com','drive.usercontent.google.com'].includes(url.hostname)) return '';
+      const pathMatch = url.pathname.match(/\/(?:file|document|spreadsheets|presentation)\/d\/([A-Za-z0-9_-]+)/);
       const id = pathMatch?.[1] || url.searchParams.get('id') || '';
       return /^[A-Za-z0-9_-]{10,}$/.test(id) ? id : '';
     } catch { return ''; }
@@ -40,6 +40,8 @@
   let currentCategory = 'All';
   let addonList = [...demoAddons];
   let selectedAddon = null;
+  let selectedAddonLifetimeOwned = false;
+  let currentPurchaseAddon = null;
   let currentEditAddon = null;
   let currentUpdateAddon = null;
   let authMode = 'signin';
@@ -338,7 +340,7 @@
 
   async function loadAddons() {
     if (!isConnected) { addonList=[...demoAddons]; renderAddons(); return; }
-    const {data,error} = await supabase.from('addons').select('id,slug,title,short_description,description,category,cover_path,creator_name,minecraft_versions,latest_version,file_path,drive_file_id,file_name,file_size,instructions,is_premium,download_count,created_at,updated_at,creator_id,status').eq('status','published').order('created_at',{ascending:false});
+    const {data,error} = await supabase.from('addons').select('id,slug,title,short_description,description,category,cover_path,creator_name,minecraft_versions,latest_version,file_path,drive_file_id,file_name,file_size,instructions,is_premium,lifetime_access_enabled,lifetime_price_mmk,download_count,created_at,updated_at,creator_id,status').eq('status','published').order('created_at',{ascending:false});
     if (error) { console.error(error); addonList=[...demoAddons]; showToast('Could not load the online addon list. Showing preview content.', 'error'); }
     else addonList = data || [];
     renderAddons();
@@ -358,6 +360,9 @@
     const art=cover ? `<img src="${escapeHtml(cover)}" alt="${escapeHtml(addon.title)} cover">` : `<div class="detail-art ${escapeHtml(addon.cover_style||'cover-moss')}">${escapeHtml(addon.icon||'🧱')}</div>`;
     const canManage = !!currentUser && (isOwner() || (isAdmin() && currentRole==='admin' && addon.creator_id===currentUser.id));
     let history = []; let screenshots = [];
+    let lifetimeOwned = false;
+    let lifetimePurchasePending = false;
+    selectedAddonLifetimeOwned = false;
     if (isConnected && !isDemoAddon(addon)) {
       const [versionsResult, screenshotsResult] = await Promise.all([
         supabase.from('addon_versions').select('id,version,changelog,file_size,created_at').eq('addon_id',addon.id).order('created_at',{ascending:false}).limit(8),
@@ -365,6 +370,21 @@
       ]);
       history = versionsResult.data || []; screenshots = screenshotsResult.data || [];
     }
+    if (isConnected && currentUser && !isDemoAddon(addon)) {
+      const [ownedResult, pendingResult] = await Promise.all([
+        supabase.from('addon_purchases').select('id').eq('addon_id',addon.id).eq('user_id',currentUser.id).maybeSingle(),
+        supabase.from('addon_purchase_requests').select('id').eq('addon_id',addon.id).eq('user_id',currentUser.id).eq('status','pending').maybeSingle()
+      ]);
+      lifetimeOwned = !!ownedResult.data || isOwner();
+      lifetimePurchasePending = !!pendingResult.data;
+      if (ownedResult.error) console.warn('Could not check lifetime ownership:',ownedResult.error.message);
+      if (pendingResult.error) console.warn('Could not check pending lifetime request:',pendingResult.error.message);
+    } else if (isOwner()) {
+      lifetimeOwned = true;
+    }
+    selectedAddonLifetimeOwned = lifetimeOwned;
+    const lifetimeEnabled = !!addon.lifetime_access_enabled;
+    const lifetimePrice = Number(addon.lifetime_price_mmk || 0);
     const versions = history.length ? history : [{version:addon.latest_version || '1.0.0',changelog:'Current version',created_at:addon.updated_at}];
     $('detailContent').innerHTML = `
       <div class="detail-layout">
@@ -382,13 +402,18 @@
           <div class="spec-row"><span>Latest version</span><strong>${escapeHtml(addon.latest_version||'1.0.0')}</strong></div>
           <div class="spec-row"><span>File size</span><strong>${formatBytes(addon.file_size)}</strong></div>
           <div class="spec-row"><span>Updated</span><strong>${formatDate(addon.updated_at||addon.created_at)}</strong></div>
-          <div class="spec-row"><span>Access</span><strong>${addon.is_premium?'Premium':'Free'}</strong></div>
-          <button class="primary-button detail-download" id="downloadAddonButton">Download addon ↓</button>
+          <div class="spec-row"><span>Access</span><strong>${lifetimeOwned?'Lifetime access owned':lifetimeEnabled?'Lifetime · '+lifetimePrice.toLocaleString('en-US')+' MMK':addon.is_premium?'Premium':'Free'}</strong></div>
+          ${lifetimeEnabled && !lifetimeOwned
+            ? (lifetimePurchasePending
+              ? '<button class="secondary-button detail-download" type="button" disabled>Payment under review</button>'
+              : '<button class="primary-button detail-download" id="buyLifetimeAddonButton" type="button">Buy lifetime access · '+lifetimePrice.toLocaleString('en-US')+' MMK</button>')
+            : '<button class="primary-button detail-download" id="downloadAddonButton" type="button">Download addon ↓</button>'}
           ${canManage?`<div class="detail-actions"><button class="secondary-button" id="editAddonButton">Edit details</button><button class="secondary-button" id="updateAddonButton">Update version</button><button class="secondary-button danger-text" id="deleteAddonButton">Delete</button></div>`:''}
           ${!isConnected?'<p class="modal-footnote">Preview content · connect Supabase for real files</p>':''}
         </aside>
       </div>`;
-    $('downloadAddonButton').addEventListener('click',downloadSelectedAddon);
+    $('downloadAddonButton')?.addEventListener('click',downloadSelectedAddon);
+    $('buyLifetimeAddonButton')?.addEventListener('click',openAddonPurchaseModal);
     $('editAddonButton')?.addEventListener('click',()=>openUploadModal(addon));
     $('updateAddonButton')?.addEventListener('click',()=>{currentUpdateAddon=addon;$('updateTitle').textContent=`Update ${addon.title}`;$('updateForm').reset();setMessage('updateMessage','Upload the new archive to the private MineCyber Drive folder first.');openModal('updateModal');});
     $('deleteAddonButton')?.addEventListener('click',deleteSelectedAddon);
@@ -494,8 +519,13 @@
     $('publishAddonButton').textContent=addon?'Save changes':'Publish addon';
     $('addonTitle').value=addon?.title||'';$('addonCategory').value=addon?.category||'Mods';$('addonVersion').value=(addon?.minecraft_versions||[]).join(', ')||'1.21.x';$('addonReleaseVersion').value=addon?.latest_version||'1.0.0';$('addonShort').value=addon?.short_description||'';$('addonDescription').value=addon?.description||'';$('addonInstructions').value=addon?.instructions||'';$('addonPremiumOnly').checked=!!addon?.is_premium;$('addonDriveFile').value='';$('addonDriveFileName').value=addon?.file_name||'';$('addonDriveFileSize').value=addon?.file_size?String((addon.file_size/1048576).toFixed(2)):'';
     $('addonCover').required=!addon;$('addonDriveFile').required=!addon;$('addonDriveFileName').required=true;$('addonReleaseVersion').readOnly=!!addon;
+    $('ownerLifetimeSettings').hidden=!isOwner();
+    $('addonLifetimeEnabled').checked=!!addon?.lifetime_access_enabled;
+    $('addonLifetimePrice').value=addon?.lifetime_price_mmk ? String(addon.lifetime_price_mmk) : '';
+    $('lifetimePriceField').hidden=!addon?.lifetime_access_enabled;
+    $('addonPremiumOnly').disabled=!!addon?.lifetime_access_enabled;
     if(addon?.cover_path&&isConnected){const existingCover=supabase.storage.from('addon-covers').getPublicUrl(addon.cover_path).data.publicUrl;$('coverPreviewImage').src=existingCover;$('coverPreviewWrap').hidden=false;}
-    setMessage('uploadMessage',addon?'Paste a new Drive link only if you are replacing the current archive.':'The archive must stay private in Drive and be shared with the MineCyber download service account.');
+    setMessage('uploadMessage',addon?'Paste a new Drive link only if you are replacing the current archive.':'Keep the archive private in Drive and share it as Viewer with the GOOGLE_SERVICE_ACCOUNT_EMAIL configured in Supabase Edge Function secrets.');
     openModal('uploadModal');
   }
 
@@ -529,7 +559,12 @@
       if(coverFile)cover_path=await uploadFile('addon-covers',currentUser.id+'/'+stamp+'-'+coverFile.name.replace(/[^a-zA-Z0-9._-]/g,'-'),coverFile);
       const file_path='drive:'+driveId;
       const releaseVersion=$('addonReleaseVersion').value.trim()||'1.0.0';
-      const record={title,slug:currentEditAddon?.slug||slugify(title)+'-'+stamp.slice(-4),short_description:$('addonShort').value.trim(),description:$('addonDescription').value.trim(),category:$('addonCategory').value,minecraft_versions:$('addonVersion').value.split(',').map(x=>x.trim()).filter(Boolean),cover_path,file_path,drive_file_id:driveId,file_name:fileName,file_size:fileSize,instructions:$('addonInstructions').value.trim(),is_premium:$('addonPremiumOnly').checked,latest_version:currentEditAddon?.latest_version||releaseVersion,creator_id:currentEditAddon?.creator_id||currentUser.id,creator_name:profile?.username||currentUser.email.split('@')[0],status:'published',updated_at:new Date().toISOString()};
+      const lifetimeEnabled = isOwner() ? $('addonLifetimeEnabled').checked : !!currentEditAddon?.lifetime_access_enabled;
+      const lifetimePrice = Number($('addonLifetimePrice').value);
+      if (isOwner() && lifetimeEnabled && (!Number.isSafeInteger(lifetimePrice) || lifetimePrice <= 0)) throw new Error('Enter a whole-number lifetime price greater than 0 MMK.');
+      const premiumOnly = lifetimeEnabled || currentEditAddon?.lifetime_access_enabled ? false : $('addonPremiumOnly').checked;
+      const record={title,slug:currentEditAddon?.slug||slugify(title)+'-'+stamp.slice(-4),short_description:$('addonShort').value.trim(),description:$('addonDescription').value.trim(),category:$('addonCategory').value,minecraft_versions:$('addonVersion').value.split(',').map(x=>x.trim()).filter(Boolean),cover_path,file_path,drive_file_id:driveId,file_name:fileName,file_size:fileSize,instructions:$('addonInstructions').value.trim(),is_premium:premiumOnly,latest_version:currentEditAddon?.latest_version||releaseVersion,creator_id:currentEditAddon?.creator_id||currentUser.id,creator_name:profile?.username||currentUser.email.split('@')[0],status:'published',updated_at:new Date().toISOString()};
+      if (isOwner()) { record.lifetime_access_enabled = lifetimeEnabled; record.lifetime_price_mmk = lifetimeEnabled ? lifetimePrice : null; }
       let savedAddonId=currentEditAddon?.id;
       if(currentEditAddon){
         const {error}=await supabase.from('addons').update(record).eq('id',currentEditAddon.id);if(error)throw error;
@@ -582,7 +617,7 @@
   async function downloadSelectedAddon() {
     if(!currentUser){openModal('authModal');setAuthMode('signin');setMessage('authMessage','Sign in or create an account to download addons.');return;}
     if(!isConnected||isDemoAddon(selectedAddon)){showToast('This is preview content. Real downloads need an addon with a private Drive file.');return;}
-    if(selectedAddon.is_premium&&!isPremium()&&!isOwner()){openModal('premiumModal');showToast('This addon requires Premium.');return;}
+    if(selectedAddon.is_premium&&!isPremium()&&!isOwner()&&!selectedAddonLifetimeOwned){openModal('premiumModal');showToast('This addon requires Premium or lifetime ownership.');return;}
     const button=$('downloadAddonButton');button.disabled=true;button.textContent='Preparing download…';
     try{
       const {data,error,response}=await supabase.functions.invoke('download-addon',{body:{addonId:selectedAddon.id}});
@@ -594,7 +629,8 @@
     }catch(error){
       const message=error.message||'Download failed.';
       if(message.includes('DAILY_LIMIT_REACHED')||message.includes('5 downloads')){showToast('You have used all 5 downloads today. Premium gives unlimited downloads.');openModal('premiumModal');}
-      else if(message.includes('PREMIUM_REQUIRED')){showToast('This addon is for Premium members.');openModal('premiumModal');}
+      else if(message.includes('LIFETIME_PURCHASE_REQUIRED')){showToast('This addon requires lifetime access.');openAddonPurchaseModal();}
+      else if(message.includes('PREMIUM_REQUIRED')){showToast('This addon requires Premium or lifetime ownership.');openModal('premiumModal');}
       else{console.error(error);showToast(message,'error');}
     }finally{button.disabled=false;button.textContent='Download addon ↓';}
   }
@@ -609,6 +645,74 @@
     $('historyList').innerHTML=data.map(item=>`<div class="version-item"><strong>${escapeHtml(item.addons?.title||'Addon')}</strong><p>Downloaded ${formatDate(item.downloaded_at)}</p></div>`).join('');
   }
 
+  function openAddonPurchaseModal() {
+    if (!currentUser) { openModal('authModal'); setAuthMode('signin'); setMessage('authMessage','Sign in first, then buy lifetime access.'); return; }
+    if (!selectedAddon || !selectedAddon.lifetime_access_enabled || selectedAddonLifetimeOwned) return;
+    currentPurchaseAddon = selectedAddon;
+    $('addonPurchaseTitle').textContent = 'Lifetime access · ' + selectedAddon.title;
+    $('addonPurchasePrice').textContent = Number(selectedAddon.lifetime_price_mmk || 0).toLocaleString('en-US') + ' MMK';
+    $('addonPurchaseAccountId').textContent = profile?.account_id || 'Loading your MineCyber ID…';
+    $('addonPurchaseForm').reset();
+    setMessage('addonPurchaseMessage','Send the exact amount to the payment number, then upload your payment screenshot. The Owner will verify it and activate lifetime access.');
+    openModal('addonPurchaseModal');
+  }
+
+  async function sendAddonPurchaseRequest(event) {
+    event.preventDefault();
+    if (!currentUser || !currentPurchaseAddon) { setMessage('addonPurchaseMessage','Sign in and reopen this purchase window.',true); return; }
+    if (!profile?.account_id) { setMessage('addonPurchaseMessage','Your MineCyber ID is still loading. Refresh and sign in again.',true); return; }
+    const proof = $('addonPurchaseProof').files?.[0];
+    if (!proof) { setMessage('addonPurchaseMessage','Choose your payment screenshot.',true); return; }
+    if (!['image/jpeg','image/png','image/webp'].includes(proof.type)) { setMessage('addonPurchaseMessage','Use a JPG, PNG or WebP screenshot.',true); return; }
+    if (proof.size > 10 * 1024 * 1024) { setMessage('addonPurchaseMessage','Payment screenshot must be 10 MB or smaller.',true); return; }
+    const {data:existing,error:existingError} = await supabase.from('addon_purchase_requests').select('id').eq('user_id',currentUser.id).eq('addon_id',currentPurchaseAddon.id).eq('status','pending').maybeSingle();
+    if (existingError) { setMessage('addonPurchaseMessage',existingError.message,true); return; }
+    if (existing) { setMessage('addonPurchaseMessage','Your payment for this addon is already waiting for Owner review.'); return; }
+    const button = $('submitAddonPurchase'); const originalLabel = button.textContent; let uploadedPath = '';
+    button.disabled = true; button.textContent = 'Uploading proof…';
+    try {
+      const safeName = proof.name.replace(/[^a-zA-Z0-9._-]/g,'-').slice(-100) || 'addon-payment.jpg';
+      const uniqueId = globalThis.crypto?.randomUUID?.() || Date.now() + '-' + Math.random().toString(36).slice(2,10);
+      uploadedPath = currentUser.id + '/' + Date.now() + '-' + uniqueId + '-' + safeName;
+      await uploadFile('payment-proofs',uploadedPath,proof);
+      button.textContent = 'Saving request…';
+      const reference = [$('addonPurchaseMethod').value,$('addonPurchaseReference').value.trim()].filter(Boolean).join(' · ');
+      const {data,error} = await supabase.from('addon_purchase_requests').insert({user_id:currentUser.id,addon_id:currentPurchaseAddon.id,account_id:profile.account_id,proof_path:uploadedPath,reference:reference||null,amount_mmk:Number(currentPurchaseAddon.lifetime_price_mmk),status:'pending'}).select('id').single();
+      if (error) throw error;
+      if (!data?.id) throw new Error('The lifetime purchase request could not be confirmed.');
+      $('addonPurchaseProof').value = ''; closeModal('addonPurchaseModal'); showToast('Lifetime purchase proof sent to the Owner.'); await renderDetail();
+    } catch(error) {
+      if (uploadedPath) { const {error:cleanupError} = await supabase.storage.from('payment-proofs').remove([uploadedPath]); if (cleanupError) console.warn('Could not clean up unused proof:',cleanupError.message); }
+      setMessage('addonPurchaseMessage',error.message || 'Could not submit your payment proof.',true);
+    } finally { button.disabled = false; button.textContent = originalLabel; }
+  }
+
+  async function renderOwnerAddonPurchases() {
+    $('ownerPanelContent').innerHTML = '<div class="payments-loading"><span class="loading-dot"></span> Loading lifetime purchase requests and private screenshots…</div>';
+    const {data,error} = await supabase.from('addon_purchase_requests').select('id,user_id,addon_id,account_id,proof_path,reference,amount_mmk,status,created_at,profiles(username,email,account_id),addons(title)').eq('status','pending').order('created_at',{ascending:true}).limit(50);
+    if (error) { $('ownerPanelContent').textContent = error.message; return; }
+    const requests = await Promise.all((data || []).map(async req => { const {data:signed,error:signedError} = await supabase.storage.from('payment-proofs').createSignedUrl(req.proof_path,3600); return {...req,proofUrl:signed?.signedUrl || '',proofError:signedError?.message || ''}; }));
+    if (!requests.length) {
+      $('ownerPanelContent').innerHTML = '<div class="payments-toolbar"><div><strong>Lifetime addon purchases</strong><span>No pending requests</span></div><button class="owner-action" id="refreshLifetimePurchases" type="button">Refresh</button></div><div class="empty-state"><strong>No lifetime purchase requests</strong><p>Buyer payment screenshots will appear here.</p></div>';
+    } else {
+      $('ownerPanelContent').innerHTML = '<div class="payments-toolbar"><div><strong>Lifetime addon purchases</strong><span>' + requests.length + ' request(s) awaiting review</span></div><button class="owner-action" id="refreshLifetimePurchases" type="button">Refresh</button></div><div class="payment-request-list">' + requests.map(req => {
+        const person = escapeHtml(req.profiles?.username || 'MineCyber user');
+        const email = escapeHtml(req.profiles?.email || '');
+        const proofBlock = req.proofUrl ? '<a class="payment-proof-image-link" href="' + escapeHtml(req.proofUrl) + '" target="_blank" rel="noopener noreferrer"><img class="payment-proof-image" src="' + escapeHtml(req.proofUrl) + '" alt="Lifetime addon payment proof" loading="lazy"></a><a class="payment-proof-open-link" href="' + escapeHtml(req.proofUrl) + '" target="_blank" rel="noopener noreferrer">Open full screenshot ↗</a>' : '<div class="payment-proof-unavailable"><strong>Could not load screenshot</strong><span>' + escapeHtml(req.proofError || 'Check Storage permissions.') + '</span></div>';
+        return '<article class="request-card payment-request-card"><div class="request-card-top"><strong class="request-account-id">' + escapeHtml(req.account_id || req.profiles?.account_id || 'ID unavailable') + '</strong><strong class="request-amount">' + Number(req.amount_mmk || 0).toLocaleString('en-US') + ' MMK</strong></div><div class="request-user-block"><strong>' + person + '</strong><p class="request-user-email">' + email + '</p><p class="request-reference">Addon: ' + escapeHtml(req.addons?.title || 'Deleted addon') + ' · ' + formatDate(req.created_at) + '</p></div><p class="request-reference">' + escapeHtml(req.reference || 'No transaction reference') + '</p><div class="payment-proof-block"><div class="payment-proof-heading"><strong>Payment screenshot</strong><span>Private file</span></div>' + proofBlock + '</div><div class="request-actions"><button class="primary-button" data-lifetime-review="approve" data-request="' + escapeHtml(req.id) + '" type="button">Approve · Grant lifetime</button><button class="owner-action" data-lifetime-review="reject" data-request="' + escapeHtml(req.id) + '" type="button">Reject</button></div></article>';
+      }).join('') + '</div>';
+    }
+    $('refreshLifetimePurchases')?.addEventListener('click',renderOwnerAddonPurchases);
+    $('ownerPanelContent').querySelectorAll('.payment-proof-image').forEach(img => img.addEventListener('error',() => img.closest('.payment-proof-block')?.classList.add('proof-image-error')));
+    $('ownerPanelContent').querySelectorAll('[data-lifetime-review]').forEach(button => button.addEventListener('click',async () => {
+      const approve = button.dataset.lifetimeReview === 'approve';
+      if (!window.confirm(approve ? 'Approve payment and grant permanent access to this addon?' : 'Reject this addon purchase request?')) return;
+      button.disabled = true;
+      const {error:reviewError} = await supabase.rpc('review_addon_purchase_request',{p_request_id:button.dataset.request,p_approve:approve});
+      if (reviewError) { showToast(reviewError.message,'error'); button.disabled = false; return; }
+      showToast(approve ? 'Lifetime addon access granted.' : 'Addon purchase request rejected.'); await renderOwnerAddonPurchases();
+    }));
+  }
   async function sendPaymentRequest() {
     if (!currentUser) {
       setMessage('paymentMessage','Sign in or create an account first. Your payment must be linked to a MineCyber account.',true);
@@ -689,6 +793,7 @@
     openModal('ownerModal');document.querySelectorAll('[data-owner-tab]').forEach(b=>b.classList.toggle('active',b.dataset.ownerTab===tab));await renderOwnerTab(tab);
   }
   async function renderOwnerTab(tab) {
+    if (tab === 'addon-purchases') { await renderOwnerAddonPurchases(); return; }
     if(tab==='users') {
       const {data,error}=await supabase.from('profiles').select('id,account_id,username,email,role,plan,premium_until,is_suspended').order('created_at',{ascending:false}).limit(100);
       if(error){$('ownerPanelContent').textContent=error.message;return;}
@@ -805,6 +910,8 @@
   $('authForm').addEventListener('submit',handleAuth);$('forgotPasswordButton').addEventListener('click',passwordReset);
   document.querySelectorAll('[data-auth-mode]').forEach(button=>button.addEventListener('click',()=>setAuthMode(button.dataset.authMode)));
   $('uploadForm').addEventListener('submit',saveAddon);$('updateForm').addEventListener('submit',publishVersion);
+  $('addonPurchaseForm').addEventListener('submit',sendAddonPurchaseRequest);
+  $('addonLifetimeEnabled').addEventListener('change',()=>{ $('lifetimePriceField').hidden=!$('addonLifetimeEnabled').checked; if($('addonLifetimeEnabled').checked) $('addonPremiumOnly').checked=false; $('addonPremiumOnly').disabled=$('addonLifetimeEnabled').checked; });
   $('addonCover').addEventListener('change',()=>{const file=$('addonCover').files[0];if(!file){$('coverPreviewWrap').hidden=true;return;}const url=URL.createObjectURL(file);$('coverPreviewImage').src=url;$('coverPreviewWrap').hidden=false;});
   $('sendPaymentRequest').addEventListener('click',sendPaymentRequest);
   $('copyPaymentAccountId').addEventListener('click',async()=>{
