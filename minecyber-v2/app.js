@@ -35,8 +35,11 @@
       driveFootnote:'The Google Drive archive must be shared with the MineCyber service account as Viewer.',
       membership:'MEMBERSHIP', premiumTitle:'Go Premium', month:'month',
       unlimitedDownloads:'Unlimited addon downloads', supportCreators:'Support addon creators',
-      accountBenefits:'Your Premium status on your profile', payWith:'Pay with KBZPay or WavePay',
-      copy:'Copy', paymentNote:'Send 5,000 MMK, then upload your payment screenshot below. The Owner will verify it manually.',
+      accountBenefits:'Your Premium status on your profile', payWith:'Choose your payment app', manualReview:'Manual review', kbzPayHint:'KBZPay mobile wallet', wavePayHint:'WavePay mobile wallet',
+      transferToNumber:'Transfer to this phone number', copyNumber:'Copy number',
+      paymentStepOne:'Choose the wallet you will use.', paymentStepTwo:'Send exactly 5,000 MMK to the number above.',
+      paymentStepThree:'Save a screenshot of the successful transfer.', paymentStepFour:'Attach the screenshot and transaction reference, then send for review.',
+      copy:'Copy', paymentNote:'Confirm the recipient name in your wallet app before paying. Premium starts after Owner approval.',
       yourAccountId:'YOUR ACCOUNT ID', paymentMethod:'Payment method', transactionReference:'Transaction reference (optional)',
       paymentScreenshot:'Payment screenshot', sendForReview:'Send for review', management:'MANAGEMENT',
       users:'Users', payments:'Payments', addons:'Addons', loading:'Loading…', yourLibrary:'YOUR LIBRARY',
@@ -120,8 +123,11 @@
       driveFootnote:'Google Drive Archive ကို MineCyber Service Account အား Viewer အဖြစ် မျှဝေထားရမည်။',
       membership:'အဖွဲ့ဝင်ခြင်း', premiumTitle:'Premium သို့ အဆင့်မြှင့်ပါ', month:'လ',
       unlimitedDownloads:'Addon များ အကန့်အသတ်မရှိ Download လုပ်နိုင်သည်', supportCreators:'Addon ဖန်တီးသူများကို ပံ့ပိုးနိုင်သည်',
-      accountBenefits:'Profile တွင် Premium အခြေအနေ ပြသမည်', payWith:'KBZPay သို့မဟုတ် WavePay ဖြင့် ပေးချေပါ',
-      copy:'ကူးယူရန်', paymentNote:'5,000 ကျပ် ပေးချေပြီးနောက် ငွေလွှဲအထောက်အထားပုံ တင်ပါ။ Owner က စစ်ဆေးအတည်ပြုပေးပါမည်။',
+      accountBenefits:'Profile တွင် Premium အခြေအနေ ပြသမည်', payWith:'အသုံးပြုမည့် ငွေပေးချေမှု App ကို ရွေးပါ', manualReview:'Owner မှ စစ်ဆေးမည်', kbzPayHint:'KBZPay Mobile Wallet', wavePayHint:'WavePay Mobile Wallet',
+      transferToNumber:'ဤဖုန်းနံပါတ်သို့ ငွေလွှဲပါ', copyNumber:'နံပါတ်ကူးယူရန်',
+      paymentStepOne:'အသုံးပြုမည့် Wallet ကို ရွေးပါ။', paymentStepTwo:'အပေါ်ပါ နံပါတ်သို့ ၅,၀၀၀ ကျပ် အတိအကျ လွှဲပါ။',
+      paymentStepThree:'ငွေလွှဲအောင်မြင်ကြောင်း Screenshot သိမ်းပါ။', paymentStepFour:'Screenshot နှင့် Transaction Reference ကို ထည့်ပြီး စစ်ဆေးရန် ပို့ပါ။',
+      copy:'ကူးယူရန်', paymentNote:'ငွေမလွှဲမီ Wallet App တွင် လက်ခံသူအမည်ကို သေချာစစ်ဆေးပါ။ Owner အတည်ပြုပြီးမှ Premium စတင်မည်။',
       yourAccountId:'သင့်အကောင့် ID', paymentMethod:'ငွေပေးချေမှုနည်းလမ်း', transactionReference:'ငွေလွှဲအမှတ်အသား (မဖြစ်မနေ မဟုတ်ပါ)',
       paymentScreenshot:'ငွေလွှဲအထောက်အထားပုံ', sendForReview:'စစ်ဆေးရန် ပို့မည်', management:'စီမံခန့်ခွဲမှု',
       users:'အသုံးပြုသူများ', payments:'ငွေပေးချေမှုများ', addons:'Addon များ', loading:'ဖွင့်နေသည်…',
@@ -269,6 +275,13 @@
     }
   }
 
+  function setAccountMenuOpen(open) {
+    const menu = $('accountMenu');
+    const button = $('accountButton');
+    menu.hidden = !open;
+    button.setAttribute('aria-expanded',String(!!open));
+  }
+
   function renderAccount() {
     const guest = !state.user;
     const name = state.profile?.username || state.user?.user_metadata?.username || state.user?.email?.split('@')[0] || t('guest');
@@ -282,6 +295,8 @@
     $('accountIdWrap').hidden = guest || !state.profile?.account_id;
     $('accountIdText').textContent = state.profile?.account_id || '—';
     $('uploadButton').hidden = !isAdmin();
+    $('uploadFab').hidden = !isAdmin();
+    $('uploadFab').setAttribute('aria-label',t('uploadAddon'));
     $('heroUploadButton').hidden = !isAdmin();
     $('communityUploadButton').hidden = !isAdmin();
     $('ownerDashboardButton').hidden = !isOwner();
@@ -818,7 +833,7 @@
       if (upload.error) throw upload.error;
       const {data,error} = await state.client.from('addon_purchase_requests').insert({
         user_id:state.user.id,addon_id:addon.id,account_id:state.profile?.account_id,
-        proof_path:path,reference:$('lifetimeReference').value.trim() || null,
+        proof_path:path,reference:[$('lifetimePaymentMethod').value,$('lifetimeReference').value.trim()].filter(Boolean).join(' · ') || null,
         amount_mmk:Number(addon.lifetime_price_mmk),status:'pending'
       }).select('id').single();
       if (error) throw error;
@@ -1175,9 +1190,9 @@
     $('languageToggle').addEventListener('click',() => setLanguage(state.lang === 'en' ? 'my' : 'en'));
     $('glassToggle').addEventListener('click',() => setGlass(!state.glass));
     $('glassMenuToggle').addEventListener('click',() => setGlass(!state.glass));
-    $('accountButton').addEventListener('click',() => { $('accountMenu').hidden = !$('accountMenu').hidden; });
+    $('accountButton').addEventListener('click',() => setAccountMenuOpen($('accountMenu').hidden));
     document.addEventListener('click',event => {
-      if (!$('accountMenu').contains(event.target) && !$('accountButton').contains(event.target)) $('accountMenu').hidden = true;
+      if (!$('accountMenu').contains(event.target) && !$('accountButton').contains(event.target)) setAccountMenuOpen(false);
     });
     $('menuSignIn').addEventListener('click',() => { $('accountMenu').hidden = true; setAuthMode('signin'); openModal('authModal'); });
     $('menuPremium').addEventListener('click',() => { $('accountMenu').hidden = true; openPremium(); });
@@ -1186,7 +1201,7 @@
     $('menuOwner').addEventListener('click',() => { $('accountMenu').hidden = true; openOwnerPanel(); });
     $('ownerDashboardButton').addEventListener('click',() => openOwnerPanel());
     $('signOutButton').addEventListener('click',async () => { await state.client.auth.signOut(); $('accountMenu').hidden = true; notify(t('signOutSuccess')); });
-    ['uploadButton','heroUploadButton','communityUploadButton'].forEach(id => $(id).addEventListener('click',() => openUploadModal()));
+    ['uploadButton','uploadFab','heroUploadButton','communityUploadButton'].forEach(id => $(id).addEventListener('click',() => openUploadModal()));
     $('searchInput').addEventListener('input',event => { state.search = event.target.value; renderAddons(); });
     $('sortSelect').addEventListener('change',event => { state.sort = event.target.value; renderAddons(); });
     $('categoryRow').addEventListener('click',event => {
@@ -1226,6 +1241,16 @@
       $('coverPreview').hidden = false;
     });
     $('paymentForm').addEventListener('submit',submitPayment);
+    document.querySelectorAll('input[name="paymentChoice"]').forEach(input => input.addEventListener('change',() => {
+      if (input.checked) $('paymentMethod').value = input.value;
+    }));
+    document.querySelectorAll('input[name="lifetimePaymentChoice"]').forEach(input => input.addEventListener('change',() => {
+      if (input.checked) $('lifetimePaymentMethod').value = input.value;
+    }));
+    $('copyLifetimePaymentNumber').addEventListener('click',async () => {
+      try { await navigator.clipboard.writeText('09770212232'); notify(t('copySuccess')); }
+      catch (_) { notify('09 770 212 232'); }
+    });
     $('copyPaymentNumber').addEventListener('click',async () => {
       try { await navigator.clipboard.writeText('09770212232'); notify(t('copySuccess')); }
       catch (_) { notify('09 770 212 232'); }
@@ -1243,7 +1268,7 @@
     document.addEventListener('keydown',event => {
       if (event.key === 'Escape') {
         document.querySelectorAll('.modal-backdrop:not([hidden])').forEach(modal => closeModal(modal.id));
-        $('accountMenu').hidden = true;
+        setAccountMenuOpen(false);
       }
       if (event.key === '/' && !['INPUT','TEXTAREA'].includes(document.activeElement.tagName)) {
         event.preventDefault(); $('searchInput').focus();
