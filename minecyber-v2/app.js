@@ -4,7 +4,7 @@
   const $ = (id) => document.getElementById(id);
   const state = {
     client: null, connected: false, user: null, profile: null, addons: [],
-    category: 'All', search: '', sort: 'newest', lang: 'en', glass: false,
+    category: 'All', search: '', sort: 'newest', lang: 'en', glass: true,
     selectedAddon: null, editingAddon: null, authMode: 'signin', ownerTab: 'users'
   };
 
@@ -54,7 +54,7 @@
       uploadSuccess:'Your addon has been published.', uploadPartial:'Addon published, but version history could not be saved: ',
       uploadFailed:'Could not publish this addon: ', coverFailed:'Cover upload failed: ', saveFailed:'Could not save addon: ',
       deleted:'Addon deleted.', deleteConfirm:'Delete this addon from the library?',
-      loginSuccess:'You are signed in.', signupSuccess:'Your account has been created.',
+      loginSuccess:'You are signed in.', signupSuccess:'Your account has been created.', signupCheckEmail:'Account created. Check your inbox for the verification link, then sign in here.',
       signOutSuccess:'You are signed out.', authFailed:'Sign in failed: ', signupFailed:'Account creation failed: ',
       forgotSent:'Password reset email sent if this email is registered.',
       missingProof:'Choose your payment screenshot.', paymentSent:'Payment proof sent. The Owner will review it.',
@@ -65,7 +65,7 @@
       reviewPayments:'Payment requests', manageUsers:'Manage accounts and roles',
       manageAddons:'Manage published addons', confirmApprove:'Approve this payment and activate Premium?',
       confirmReject:'Reject this payment request?', actionFailed:'Action failed: ', saved:'Saved.',
-      emptyHistory:'No downloads yet.', glassOn:'Liquid Glass on', glassOff:'Liquid Glass off',
+      emptyHistory:'No downloads yet.', liquidGlass:'Liquid Glass', glassOn:'Liquid Glass on', glassOff:'Liquid Glass off',
       searchCount:'Showing {count} addon(s)', guestBadge:'Browsing as guest', copySuccess:'Copied.',
       uploadNeedsDrive:'Upload your archive to Google Drive first, then share it with the MineCyber service account.',
       loginFirstPayment:'Sign in before submitting payment.', paymentNotReady:'Your account information is still loading.',
@@ -131,7 +131,7 @@
       uploadSuccess:'သင့် Addon ကို ထုတ်ဝေပြီးပါပြီ။', uploadPartial:'Addon ထုတ်ဝေပြီးပါပြီ၊ Version မှတ်တမ်းကို သိမ်းမရပါ: ',
       uploadFailed:'Addon ထုတ်ဝေမရပါ: ', coverFailed:'Cover ပုံ တင်မရပါ: ', saveFailed:'Addon သိမ်းမရပါ: ',
       deleted:'Addon ကို ဖျက်ပြီးပါပြီ။', deleteConfirm:'ဒီ Addon ကို စာကြည့်တိုက်မှ ဖျက်မှာ သေချာပါသလား။',
-      loginSuccess:'အကောင့်ဝင်ပြီးပါပြီ။', signupSuccess:'အကောင့်ဖွင့်ပြီးပါပြီ။',
+      loginSuccess:'အကောင့်ဝင်ပြီးပါပြီ။', signupSuccess:'အကောင့်ဖွင့်ပြီးပါပြီ။', signupCheckEmail:'အကောင့်ဖွင့်ပြီးပါပြီ။ အတည်ပြုရန် အီးမေးလ် Inbox ကိုစစ်ဆေးပြီး ဒီနေရာမှာ အကောင့်ဝင်ပါ။',
       signOutSuccess:'အကောင့်ထွက်ပြီးပါပြီ။', authFailed:'အကောင့်ဝင်မရပါ: ', signupFailed:'အကောင့်ဖွင့်မရပါ: ',
       forgotSent:'ဒီအီးမေးလ် မှတ်ပုံတင်ထားပါက စကားဝှက်ပြန်လည်သတ်မှတ်ရန် အီးမေးလ် ပို့ပေးပါမည်။',
       missingProof:'ငွေလွှဲအထောက်အထားပုံ ရွေးချယ်ပါ။', paymentSent:'ငွေလွှဲအထောက်အထား ပို့ပြီးပါပြီ။ Owner က စစ်ဆေးပေးပါမည်။',
@@ -143,7 +143,7 @@
       reviewPayments:'ငွေပေးချေမှု တောင်းဆိုချက်များ', manageUsers:'အကောင့်နှင့် Role များ စီမံရန်',
       manageAddons:'ထုတ်ဝေပြီး Addon များ စီမံရန်', confirmApprove:'ဒီငွေပေးချေမှုကို အတည်ပြုပြီး Premium ဖွင့်ပေးမလား။',
       confirmReject:'ဒီငွေပေးချေမှု တောင်းဆိုချက်ကို ပယ်ချမလား။', actionFailed:'လုပ်ဆောင်မရပါ: ',
-      saved:'သိမ်းဆည်းပြီးပါပြီ။', emptyHistory:'Download လုပ်ထားတာ မရှိသေးပါ။',
+      saved:'သိမ်းဆည်းပြီးပါပြီ။', emptyHistory:'Download လုပ်ထားတာ မရှိသေးပါ။', liquidGlass:'Liquid Glass',
       glassOn:'Liquid Glass ဖွင့်ထားသည်', glassOff:'Liquid Glass ပိတ်ထားသည်',
       searchCount:'Addon {count} ခု ပြသနေသည်', guestBadge:'ဧည့်သည်အဖြစ် ကြည့်ရှုနေသည်',
       copySuccess:'ကူးယူပြီးပါပြီ။', uploadNeedsDrive:'Archive ကို Google Drive သို့ အရင်တင်ပြီး MineCyber Service Account အား မျှဝေပါ။',
@@ -230,8 +230,20 @@
   function setGlass(enabled, remember = true) {
     state.glass = !!enabled;
     document.body.classList.toggle('no-glass',!state.glass);
-    $('glassToggle').setAttribute('aria-pressed',String(state.glass));
-    $('glassToggle').title = state.glass ? t('glassOn') : t('glassOff');
+
+    const quickToggle = $('glassToggle');
+    quickToggle.setAttribute('aria-pressed',String(state.glass));
+    quickToggle.setAttribute('aria-label',state.glass ? t('glassOn') : t('glassOff'));
+    quickToggle.title = state.glass ? t('glassOn') : t('glassOff');
+
+    const menuToggle = $('glassMenuToggle');
+    if (menuToggle) {
+      menuToggle.setAttribute('aria-checked',String(state.glass));
+      menuToggle.setAttribute('aria-label',state.glass ? t('glassOn') : t('glassOff'));
+    }
+    const status = $('glassSettingStatus');
+    if (status) status.textContent = state.glass ? t('glassOn') : t('glassOff');
+
     if (remember) {
       try { localStorage.setItem('minecyber-glass',state.glass ? '1' : '0'); } catch (_) {}
     }
@@ -587,29 +599,75 @@
 
   async function handleAuth(event) {
     event.preventDefault();
-    const email = $('authEmail').value.trim();
+    if (!state.connected || !state.client) {
+      setMessage('authMessage',t('accountUnavailable'),true);
+      return;
+    }
+
+    const email = $('authEmail').value.trim().toLowerCase();
     const password = $('authPassword').value;
     const button = $('authSubmit');
     button.disabled = true;
-    const old = button.textContent;
+    const previousLabel = button.textContent;
+    setMessage('authMessage',state.authMode === 'signup' ? 'Creating your account…' : 'Signing in…');
+
     try {
       if (state.authMode === 'signup') {
         const username = $('authUsername').value.trim();
+        if (password.length < 8) throw new Error('Use at least 8 characters for your password.');
         if (password !== $('authConfirmPassword').value) throw new Error('Passwords do not match.');
-        const {data,error} = await state.client.auth.signUp({email,password,options:{data:{username:username || email.split('@')[0]}}});
+        if (!username) throw new Error('Please choose a username.');
+
+        const {data,error} = await state.client.auth.signUp({
+          email,
+          password,
+          options:{data:{username}}
+        });
         if (error) throw error;
-        if (!data.session) setMessage('authMessage','Account created. Check your email if confirmation is required.');
-        else { closeModal('authModal'); notify(t('signupSuccess')); }
+
+        if (data?.session?.user || data?.user && data?.session) {
+          state.user = data.session.user || data.user;
+          state.profile = null;
+          renderAccount();
+          closeModal('authModal');
+          notify(t('signupSuccess'));
+          window.setTimeout(async () => {
+            await Promise.allSettled([loadProfile(),loadAddons()]);
+            renderAccount();
+          },0);
+        } else {
+          // Supabase returns no session when email verification is enabled.
+          setAuthMode('signin');
+          $('authPassword').value = '';
+          setMessage('authMessage',t('signupCheckEmail'));
+        }
       } else {
-        const {error} = await state.client.auth.signInWithPassword({email,password});
+        const {data,error} = await state.client.auth.signInWithPassword({email,password});
         if (error) throw error;
+
+        const signedInUser = data?.user || data?.session?.user;
+        if (!signedInUser) throw new Error('Sign-in completed without an account session. Please try again.');
+
+        // Update the UI from the returned session immediately. Do not depend
+        // solely on onAuthStateChange, which may not be attached yet on slow loads.
+        state.user = signedInUser;
+        state.profile = null;
+        renderAccount();
         closeModal('authModal');
         notify(t('loginSuccess'));
+        window.setTimeout(async () => {
+          await Promise.allSettled([loadProfile(),loadAddons()]);
+          renderAccount();
+        },0);
       }
     } catch (error) {
       console.error('MineCyber v2 auth failed:',error);
-      setMessage('authMessage',(state.authMode === 'signup' ? t('signupFailed') : t('authFailed')) + (error.message || ''),true);
-    } finally { button.disabled = false; button.textContent = old; }
+      const prefix = state.authMode === 'signup' ? t('signupFailed') : t('authFailed');
+      setMessage('authMessage',prefix + (error.message || 'Please try again.'),true);
+    } finally {
+      button.disabled = false;
+      button.textContent = $('authSubmit').textContent || previousLabel;
+    }
   }
 
   function setAuthMode(mode) {
@@ -939,9 +997,14 @@
       state.user = data?.session?.user || null;
     } catch (error) { console.warn('MineCyber session restore failed:',error); state.user = null; }
     renderAccount();
-    await Promise.allSettled([loadAddons(),loadProfile()]);
+
+    // Subscribe before waiting for database reads. The auth modal is available
+    // while the addon library loads, so a fast sign-in must never be missed.
     state.client.auth.onAuthStateChange((event,session) => {
       state.user = session?.user || null;
+      if (event === 'SIGNED_OUT') state.profile = null;
+      renderAccount();
+
       if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED' || event === 'TOKEN_REFRESHED') {
         window.setTimeout(async () => {
           await Promise.allSettled([loadProfile(),loadAddons()]);
@@ -949,6 +1012,8 @@
         },0);
       }
     });
+
+    await Promise.allSettled([loadAddons(),loadProfile()]);
     if (window.location.hash.startsWith('#addon/')) {
       const slug = decodeURIComponent(window.location.hash.slice(7));
       const addon = state.addons.find(item => item.slug === slug || item.id === slug);
