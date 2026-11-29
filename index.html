@@ -152,11 +152,34 @@
         <div><label class="form-label" for="addonDriveFileSize">File size (MB)</label><input class="form-input" id="addonDriveFileSize" type="number" min="0" step="0.01" placeholder="e.g. 12.5"></div>
         <div class="form-span"><label class="form-label" for="addonInstructions">Installation instructions</label><textarea class="form-input textarea" id="addonInstructions" rows="2" placeholder="Optional setup steps"></textarea></div>
         <label class="check-line form-span"><input type="checkbox" id="addonPremiumOnly"><span>Premium-only addon</span></label>
+        <div class="owner-lifetime-settings form-span" id="ownerLifetimeSettings" hidden>
+          <label class="check-line"><input type="checkbox" id="addonLifetimeEnabled"><span>Sell this addon with permanent lifetime access</span></label>
+          <div id="lifetimePriceField" class="lifetime-price-field" hidden>
+            <label class="form-label" for="addonLifetimePrice">One-time lifetime price (MMK)</label>
+            <input class="form-input" id="addonLifetimePrice" type="number" min="1" step="1" inputmode="numeric" placeholder="e.g. 3000">
+            <p class="modal-footnote">Owner only. After approval, buyers keep this addon forever and can download it without Premium or the 5-download daily limit.</p>
+          </div>
+        </div>
         <div class="form-span form-actions"><span class="form-message" id="uploadMessage"></span><button class="primary-button" id="publishAddonButton" type="submit">Publish addon</button></div>
       </form>
     </section>
   </div>
 
+  <div class="modal-backdrop" id="addonPurchaseModal" hidden>
+    <section class="modal glass-panel premium-modal" role="dialog" aria-modal="true" aria-labelledby="addonPurchaseTitle">
+      <button class="modal-close" data-close="addonPurchaseModal" aria-label="Close">×</button>
+      <div class="modal-kicker">MINECYBER · ONE-TIME PAYMENT</div><h2 id="addonPurchaseTitle">Buy lifetime access</h2>
+      <div class="price-card"><div><span class="price-label">One-time payment · permanent access</span><strong id="addonPurchasePrice">— <small>MMK</small></strong></div><span class="premium-pill">LIFETIME</span></div>
+      <div class="payment-account-card"><div class="payment-account-copy"><span class="payment-account-label">YOUR MINECYBER ACCOUNT ID</span><strong id="addonPurchaseAccountId">Sign in to see your ID</strong><small>Access is assigned after the Owner approves your payment.</small></div></div>
+      <div class="payment-number-card"><div class="payment-number-copy"><span class="payment-overline">SEND THE EXACT AMOUNT TO THIS NUMBER</span><strong class="payment-phone">09 770 212 232</strong><span class="payment-number-hint">KBZPay or WavePay</span></div></div>
+      <form id="addonPurchaseForm" class="addon-purchase-form">
+        <label class="form-label" for="addonPurchaseMethod">Which app did you use?</label><select class="form-input" id="addonPurchaseMethod" required><option value="KBZPay">KBZPay</option><option value="WavePay">WavePay</option></select>
+        <label class="form-label" for="addonPurchaseReference">Transaction ID (optional)</label><input class="form-input" id="addonPurchaseReference" placeholder="Enter your transaction ID">
+        <label class="form-label" for="addonPurchaseProof">Payment screenshot</label><input class="form-input file-input" id="addonPurchaseProof" type="file" accept="image/png,image/jpeg,image/webp" required>
+        <button class="primary-button full-button" id="submitAddonPurchase" type="submit">Submit lifetime purchase</button><p class="form-message" id="addonPurchaseMessage" role="status" aria-live="polite"></p>
+      </form><p class="modal-footnote">The Owner checks your screenshot. Your purchase is not activated until it is approved.</p>
+    </section>
+  </div>
   <div class="modal-backdrop" id="updateModal" hidden>
     <section class="modal glass-panel" role="dialog" aria-modal="true" aria-labelledby="updateTitle"><button class="modal-close" data-close="updateModal" aria-label="Close">×</button><div class="modal-kicker">KEEP IT UP TO DATE</div><h2 id="updateTitle">Publish a new version</h2><p class="modal-copy">Your old version stays in version history.</p>
       <form id="updateForm"><label class="form-label" for="newVersion">New version number</label><input class="form-input" id="newVersion" required placeholder="e.g. 1.2.0"><label class="form-label" for="versionChange">What's changed?</label><textarea class="form-input textarea" id="versionChange" rows="3" placeholder="Fixes, changes and new features"></textarea><label class="form-label" for="newDriveFile">Google Drive file link or ID</label><input class="form-input" id="newDriveFile" type="text" inputmode="url" placeholder="https://drive.google.com/file/d/…" required><label class="form-label" for="newDriveFileName">Original file name</label><input class="form-input" id="newDriveFileName" required placeholder="Better-Survival-1.2.mcaddon"><label class="form-label" for="newDriveFileSize">File size (MB)</label><input class="form-input" id="newDriveFileSize" type="number" min="0" step="0.01" placeholder="e.g. 12.5"><div class="form-actions"><span class="form-message" id="updateMessage"></span><button class="primary-button" type="submit">Publish update</button></div></form>
@@ -230,7 +253,7 @@
   </div>
 
   <div class="modal-backdrop" id="ownerModal" hidden>
-    <section class="modal glass-panel owner-modal" role="dialog" aria-modal="true" aria-labelledby="ownerTitle"><button class="modal-close" data-close="ownerModal" aria-label="Close">×</button><div class="modal-kicker">MINECYBER MANAGEMENT</div><h2 id="ownerTitle">Owner panel</h2><div class="owner-tabs"><button class="owner-tab active" data-owner-tab="users">Users</button><button class="owner-tab" data-owner-tab="payments">Payments</button></div><div id="ownerPanelContent"></div></section>
+    <section class="modal glass-panel owner-modal" role="dialog" aria-modal="true" aria-labelledby="ownerTitle"><button class="modal-close" data-close="ownerModal" aria-label="Close">×</button><div class="modal-kicker">MINECYBER MANAGEMENT</div><h2 id="ownerTitle">Owner panel</h2><div class="owner-tabs"><button class="owner-tab active" data-owner-tab="users">Users</button><button class="owner-tab" data-owner-tab="payments">Premium payments</button><button class="owner-tab" data-owner-tab="addon-purchases">Lifetime purchases</button></div><div id="ownerPanelContent"></div></section>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
