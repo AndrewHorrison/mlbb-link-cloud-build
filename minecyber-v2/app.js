@@ -158,7 +158,8 @@
       libraryErrorTitle:'စာကြည့်တိုက်ကို ဖွင့်မရပါ။', libraryErrorHelp:'သင့် Addon များကို Database ထဲတွင် လုံခြုံစွာ သိမ်းထားသည်။ ချိတ်ဆက်မှုစစ်ဆေးပြီး ပြန်ကြိုးစားပါ။',
       uploadFormHelp:'လိုအပ်သော အချက်အလက်များကို ထည့်ပါ။ Archive ဖိုင်ကို Google Drive တွင်သာ ထားပါ။',
       pending:'စောင့်ဆိုင်းဆဲ', approved:'အတည်ပြုပြီး', rejected:'ပယ်ချပြီး', refresh:'ပြန်လည်ဖွင့်ရန်',
-      userUpdated:'အကောင့်အချက်အလက် ပြောင်းလဲပြီးပါပြီ။', globalGlass:'Liquid Glass အသုံးပြုရန်', noImage:'Cover ပုံ မရှိပါ။'
+      userUpdated:'အကောင့်အချက်အလက် ပြောင်းလဲပြီးပါပြီ။', globalGlass:'Liquid Glass အသုံးပြုရန်', noImage:'Cover ပုံ မရှိပါ။',
+      enableLifetimeAccess:'တစ်သက်တာ အသုံးပြုခွင့် ပေးရန်', lifetimePrice:'တစ်သက်တာ စျေးနှုန်း (ကျပ်)'
     }
   };
 
@@ -459,6 +460,11 @@
     $('addonDescription').value = addon?.description || '';
     $('addonInstructions').value = addon?.instructions || '';
     $('addonPremiumOnly').checked = !!addon?.is_premium;
+    $('addonLifetimeSettings').hidden = !isOwner();
+    $('addonLifetimeEnabled').checked = !!addon?.lifetime_access_enabled;
+    $('addonLifetimePrice').value = addon?.lifetime_price_mmk ? String(addon.lifetime_price_mmk) : '';
+    $('addonLifetimePriceField').hidden = !addon?.lifetime_access_enabled;
+    $('addonPremiumOnly').disabled = !!addon?.lifetime_access_enabled;
     $('addonCover').required = !addon;
     $('addonDriveFile').required = !addon;
     $('publishAddonButton').textContent = addon ? t('saveChanges') : t('publishAddon');
@@ -502,22 +508,26 @@
         coverPath = uploadedCover;
       }
       const drivePath = 'drive:' + driveId;
+      const lifetimeEnabled = isOwner() ? $('addonLifetimeEnabled').checked : !!editing?.lifetime_access_enabled;
+      const lifetimePrice = Number($('addonLifetimePrice').value);
+      if (isOwner() && lifetimeEnabled && (!Number.isSafeInteger(lifetimePrice) || lifetimePrice <= 0)) throw new Error('Enter a whole-number lifetime price greater than 0 MMK.');
+      const premiumOnly = lifetimeEnabled ? false : $('addonPremiumOnly').checked;
       const record = {
-        title, slug:editing?.slug || (slugify(title) + '-' + stamp.slice(-4)),
+        title, slug:editing?.slug || (slugify(title) + '-' + stamp.replace(/-/g,'').slice(-10)),
         short_description:$('addonShort').value.trim(),
         description:$('addonDescription').value.trim(),
         category:$('addonCategory').value,
         minecraft_versions:$('addonVersion').value.split(',').map(value => value.trim()).filter(Boolean),
         cover_path:coverPath, file_path:drivePath, drive_file_id:driveId, file_name:fileName,
         file_size:sizeBytes, instructions:$('addonInstructions').value.trim(),
-        is_premium:$('addonPremiumOnly').checked, latest_version:editing?.latest_version || $('addonReleaseVersion').value.trim() || '1.0.0',
+        is_premium:premiumOnly, latest_version:editing?.latest_version || $('addonReleaseVersion').value.trim() || '1.0.0',
         creator_id:editing?.creator_id || state.user.id,
         creator_name:editing?.creator_name || state.profile?.username || state.user.email.split('@')[0],
         status:'published', updated_at:new Date().toISOString()
       };
       if (isOwner()) {
-        record.lifetime_access_enabled = !!editing?.lifetime_access_enabled;
-        record.lifetime_price_mmk = editing?.lifetime_price_mmk || null;
+        record.lifetime_access_enabled = lifetimeEnabled;
+        record.lifetime_price_mmk = lifetimeEnabled ? lifetimePrice : null;
       }
       let addonId = editing?.id;
       if (editing) {
@@ -858,6 +868,11 @@
     $('forgotPasswordButton').addEventListener('click',forgotPassword);
     document.querySelectorAll('[data-auth-mode]').forEach(button => button.addEventListener('click',() => setAuthMode(button.dataset.authMode)));
     $('uploadForm').addEventListener('submit',saveAddon);
+    $('addonLifetimeEnabled').addEventListener('change',() => {
+      $('addonLifetimePriceField').hidden = !$('addonLifetimeEnabled').checked;
+      $('addonPremiumOnly').disabled = $('addonLifetimeEnabled').checked;
+      if ($('addonLifetimeEnabled').checked) $('addonPremiumOnly').checked = false;
+    });
     $('addonCover').addEventListener('change',() => {
       const file = $('addonCover').files?.[0];
       if (!file) { $('coverPreview').hidden = true; return; }
