@@ -1277,3 +1277,8 @@ body.glass-off .request-account-id{
 
 /* Payment proof retention notice */
 .payment-retention-note{margin:7px 0 12px;color:var(--muted-2);font-size:10px;line-height:1.55}
+
+
+/* Keep the Owner shortcut available on desktop without crowding tablet/mobile navigation. */
+.owner-dashboard-link{color:var(--green);font-weight:600}
+@media(max-width:900px){.owner-dashboard-link{display:none!important}}
