@@ -433,7 +433,7 @@
   function renderDetail(addon) {
     if (!addon) return;
     const cover = publicCover(addon.cover_path);
-    const canEdit = isOwner() || (state.profile?.role === 'admin' && addon.creator_id === state.user?.id);
+    const canEdit = isOwner();
     const version = (addon.minecraft_versions || []).join(', ') || '—';
     const life = addon.lifetime_access_enabled && Number(addon.lifetime_price_mmk) > 0;
     let panelActions = '';
