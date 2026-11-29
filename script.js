@@ -167,7 +167,10 @@
     const cover = getCoverUrl(addon);
     const style = addon.cover_style || 'cover-moss';
     const image = cover ? `<img loading="lazy" decoding="async" src="${escapeHtml(cover)}" alt="${escapeHtml(addon.title)} cover">` : `<div class="cover-art ${escapeHtml(style)}"><span class="cover-icon">${escapeHtml(addon.icon || '🧱')}</span></div>`;
-    return `<article class="addon-card" data-addon="${escapeHtml(addon.id)}" tabindex="0" role="button" aria-label="View ${escapeHtml(addon.title)}"><div class="addon-cover">${image}</div><span class="addon-name">${escapeHtml(addon.title)}</span></article>`;
+    const accessBadge = addon.lifetime_access_enabled
+      ? `<span class="addon-access-badge addon-lifetime-badge">Lifetime · ${Number(addon.lifetime_price_mmk||0).toLocaleString('en-US')} MMK</span>`
+      : addon.is_premium ? '<span class="addon-access-badge addon-premium-badge">Premium</span>' : '';
+    return `<article class="addon-card" data-addon="${escapeHtml(addon.id)}" tabindex="0" role="button" aria-label="View ${escapeHtml(addon.title)}"><div class="addon-cover">${image}</div><span class="addon-name">${escapeHtml(addon.title)}</span>${accessBadge}</article>`;
   }
   function renderAddons() {
     const term = $('searchInput').value.trim().toLowerCase();
