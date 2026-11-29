@@ -40,8 +40,22 @@ Deno.serve(async (request: Request) => {
   }
   if (!cleanupToken) return json({ error: 'UNAUTHORIZED' }, 401);
 
+  // New Supabase sb_secret keys must be sent only via the apikey header,
+  // not Authorization: Bearer. Legacy service_role JWTs keep their normal SDK behavior.
+  const serviceFetch: typeof fetch = serviceKey.startsWith('sb_secret_')
+    ? async (input, init) => {
+        const headers = new Headers(input instanceof Request ? input.headers : undefined);
+        new Headers(init?.headers).forEach((value, key) => headers.set(key, value));
+        headers.delete('Authorization');
+        headers.set('apikey', serviceKey);
+        if (input instanceof Request) return fetch(new Request(input, { ...init, headers }));
+        return fetch(input, { ...init, headers });
+      }
+    : fetch;
+
   const admin = createClient(supabaseUrl, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: serviceFetch },
   });
 
   try {
