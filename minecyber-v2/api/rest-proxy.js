@@ -40,7 +40,7 @@ module.exports = async function handler(req,res) {
   }
 
   const suppliedAuthorization = String(req.headers.authorization || '');
-  if (suppliedAuthorization && !/^Bearer\\s+\\S{20,8192}$/i.test(suppliedAuthorization)) {
+  if (suppliedAuthorization && !/^Bearer\s+\S{20,8192}$/i.test(suppliedAuthorization)) {
     return sendJson(res,401,{code:'AUTH_REQUIRED',message:'Your MineCyber login session is invalid. Sign in again.'});
   }
   if (!suppliedAuthorization && !['GET','HEAD'].includes(req.method)) {
