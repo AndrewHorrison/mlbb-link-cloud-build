@@ -594,6 +594,32 @@
     $('authPassword').autocomplete=mode==='signup'?'new-password':'current-password';
     setMessage('authMessage','');
   }
+  function completeSignIn(user, successMessage) {
+    if (!user) throw new Error('Supabase accepted the login but did not return an account session. Please try again.');
+    // Show the signed-in state immediately. Profile, plan and appearance data
+    // are secondary and must never keep the login form stuck open.
+    currentUser = user;
+    profile = null;
+    currentRole = 'user';
+    dailyUsage = 0;
+    renderAccount();
+    closeModal('authModal');
+    showToast(successMessage);
+
+    // Hydrate the user's role, MineCyber ID, download allowance and shared
+    // appearance after the Auth lock has been released.
+    window.setTimeout(() => {
+      loadProfile().catch(error => {
+        console.error('MineCyber profile hydration failed after sign-in:', error);
+        renderAccount();
+      });
+      loadGlassPreference().catch(error => {
+        console.error('MineCyber appearance hydration failed after sign-in:', error);
+        applyGlassPreference();
+      });
+    }, 0);
+  }
+
   async function handleAuth(event) {
     event.preventDefault();
     if (!isConnected) {
@@ -644,11 +670,7 @@
             refresh_token:signupPayload.refresh_token
           });
           if (sessionError) throw sessionError;
-          currentUser=sessionData.user||signupUser;
-          closeModal('authModal');
-          showToast('Welcome to MineCyber.');
-          await loadProfile();
-          await loadGlassPreference();
+          completeSignIn(sessionData.user || signupUser, 'Welcome to MineCyber.');
         } else {
           setMessage('authMessage','Account created. Check your inbox (including Spam) and click the verification link. Then return here and sign in.');
           showToast('Check your inbox to verify your MineCyber account.');
@@ -666,11 +688,7 @@
           }
           throw error;
         }
-        currentUser=data.user;
-        closeModal('authModal');
-        showToast('Signed in successfully.');
-        await loadProfile();
-        await loadGlassPreference();
+        completeSignIn(data.user || data.session?.user, 'Signed in successfully.');
       }
     } catch(error) {
       console.error('MineCyber authentication error:',error);
