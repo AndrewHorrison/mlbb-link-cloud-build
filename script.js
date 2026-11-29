@@ -22,6 +22,18 @@
     return /\.(mcaddon|mcpack|mcworld|zip)$/i.test(String(name).trim());
   }
 
+  // Replace failed remote cover loads with a visible built-in placeholder.
+  document.addEventListener('error', (event) => {
+    const image = event.target;
+    if (!(image instanceof HTMLImageElement) || !image.hasAttribute('data-minecyber-cover')) return;
+    const fallback = document.createElement('div');
+    fallback.className = image.closest('.detail-cover-large') ? 'detail-art cover-moss' : 'cover-art cover-moss';
+    fallback.textContent = '🧱';
+    fallback.setAttribute('role', 'img');
+    fallback.setAttribute('aria-label', 'Cover image unavailable');
+    image.replaceWith(fallback);
+  }, true);
+
   let supabase = null;
   let isConnected = false;
   let currentUser = null;
@@ -147,15 +159,26 @@
     showToast(localGlassOverride ? 'Liquid Glass is off on this device.' : 'Liquid Glass is on on this device.');
   }
 
+  function getStoragePublicUrl(bucket, value) {
+    const raw = String(value || '').trim();
+    if (!raw) return '';
+    // Accept legacy rows that stored a complete URL as well as current object paths.
+    if (/^https?:\/\//i.test(raw)) return raw;
+    const clean = raw.replace(/^\/+/, '');
+    const path = clean.startsWith(bucket + '/') ? clean.slice(bucket.length + 1) : clean;
+    const base = String(window.MINECYBER_CONFIG?.supabaseUrl || '').replace(/\/+$/, '');
+    if (!base || !path) return '';
+    const encodedPath = path.split('/').map(part => encodeURIComponent(part)).join('/');
+    return base + '/storage/v1/object/public/' + encodeURIComponent(bucket) + '/' + encodedPath;
+  }
+
   function getCoverUrl(addon) {
-    if (addon.cover_url) return addon.cover_url;
-    if (addon.cover_path && isConnected) return supabase.storage.from('addon-covers').getPublicUrl(addon.cover_path).data.publicUrl;
-    return '';
+    return getStoragePublicUrl('addon-covers', addon.cover_url || addon.cover_path || '');
   }
   function cardMarkup(addon) {
     const cover = getCoverUrl(addon);
     const style = addon.cover_style || 'cover-moss';
-    const image = cover ? `<img loading="lazy" decoding="async" src="${escapeHtml(cover)}" alt="${escapeHtml(addon.title)} cover">` : `<div class="cover-art ${escapeHtml(style)}"><span class="cover-icon">${escapeHtml(addon.icon || '🧱')}</span></div>`;
+    const image = cover ? `<img data-minecyber-cover loading="lazy" decoding="async" src="${escapeHtml(cover)}" alt="${escapeHtml(addon.title)} cover">` : `<div class="cover-art ${escapeHtml(style)}"><span class="cover-icon">${escapeHtml(addon.icon || '🧱')}</span></div>`;
     const accessBadge = addon.lifetime_access_enabled
       ? `<span class="addon-access-badge addon-lifetime-badge">Optional lifetime · ${Number(addon.lifetime_price_mmk||0).toLocaleString('en-US')} MMK</span>`
       : addon.is_premium ? '<span class="addon-access-badge addon-premium-badge">Premium label · free download</span>' : '';
@@ -477,7 +500,7 @@
   async function renderDetail() {
     const addon=selectedAddon;
     const cover=getCoverUrl(addon);
-    const art=cover ? `<img src="${escapeHtml(cover)}" alt="${escapeHtml(addon.title)} cover">` : `<div class="detail-art ${escapeHtml(addon.cover_style||'cover-moss')}">${escapeHtml(addon.icon||'🧱')}</div>`;
+    const art=cover ? `<img data-minecyber-cover src="${escapeHtml(cover)}" alt="${escapeHtml(addon.title)} cover">` : `<div class="detail-art ${escapeHtml(addon.cover_style||'cover-moss')}">${escapeHtml(addon.icon||'🧱')}</div>`;
     const canManage = !!currentUser && (isOwner() || (isAdmin() && currentRole==='admin' && addon.creator_id===currentUser.id));
     let history = []; let screenshots = [];
     let lifetimeOwned = false;
@@ -513,7 +536,7 @@
           <h1>${escapeHtml(addon.title)}</h1>
           <p class="detail-sub">${escapeHtml(addon.category||'Addon')} · by ${escapeHtml(addon.creator_name||'Community')} · ${Number(addon.view_count||0).toLocaleString()} views · ${Number(addon.download_count||0).toLocaleString()} downloads</p>
           <p class="detail-description">${escapeHtml(addon.description||addon.short_description||'No description has been added yet.')}</p>
-          ${screenshots.length?`<section class="detail-block"><h3>Screenshots</h3><div class="screenshot-grid">${screenshots.map(item=>{const url=supabase.storage.from('addon-covers').getPublicUrl(item.image_path).data.publicUrl;return `<img loading="lazy" src="${escapeHtml(url)}" alt="${escapeHtml(addon.title)} screenshot">`;}).join('')}</div></section>`:''}
+          ${screenshots.length?`<section class="detail-block"><h3>Screenshots</h3><div class="screenshot-grid">${screenshots.map(item=>{const url=getStoragePublicUrl('addon-covers', item.image_path);return `<img loading="lazy" src="${escapeHtml(url)}" alt="${escapeHtml(addon.title)} screenshot">`;}).join('')}</div></section>`:''}
           <section class="detail-block"><h3>Installation</h3><p>${escapeHtml(addon.instructions||'Download the addon file and open it with Minecraft. Then enable the pack in your world settings.')}</p></section>
           <section class="detail-block"><h3>Version history</h3>${versions.map(v=>`<div class="version-item"><strong>Version ${escapeHtml(v.version||'1.0.0')} <span class="muted-inline">· ${formatDate(v.created_at)}</span></strong><p>${escapeHtml(v.changelog||'Version update')}</p></div>`).join('')}</section>
         </article>
@@ -694,7 +717,7 @@
     $('addonLifetimePrice').value=addon?.lifetime_price_mmk ? String(addon.lifetime_price_mmk) : '';
     $('lifetimePriceField').hidden=!addon?.lifetime_access_enabled;
     $('addonPremiumOnly').disabled=!!addon?.lifetime_access_enabled;
-    if(addon?.cover_path&&isConnected){const existingCover=supabase.storage.from('addon-covers').getPublicUrl(addon.cover_path).data.publicUrl;$('coverPreviewImage').src=existingCover;$('coverPreviewWrap').hidden=false;}
+    if(addon?.cover_path&&isConnected){const existingCover=getStoragePublicUrl('addon-covers', addon.cover_path);$('coverPreviewImage').src=existingCover;$('coverPreviewWrap').hidden=false;}
     setMessage('uploadMessage',addon?'Paste a new Drive link only if you are replacing the current archive.':'Keep the archive private in Drive and share it as Viewer with the GOOGLE_SERVICE_ACCOUNT_EMAIL configured in Supabase Edge Function secrets.');
     openModal('uploadModal');
   }
