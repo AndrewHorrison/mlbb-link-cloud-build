@@ -381,3 +381,10 @@ body:not(.no-glass) .site-header .account-menu{position:absolute}
   .payment-recipient strong{font-size:17px}
 }
 @media(prefers-reduced-motion:reduce){.upload-fab,.payment-method-card{transition:none}}
+
+
+/* MineCyber account identity and access-state clarity. */
+.user-id-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:5px}
+.user-id-row strong{min-width:0;overflow-wrap:anywhere;font:600 10px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--text)}
+.user-id-row .copy-btn{flex:0 0 auto}
+#profileStatus{overflow-wrap:anywhere}
