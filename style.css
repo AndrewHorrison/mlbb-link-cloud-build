@@ -1337,3 +1337,17 @@ body.glass-off .request-account-id{
 .download-help{margin-top:10px;padding:11px 12px;border:1px solid rgba(233,154,154,.22);border-radius:10px;background:rgba(120,45,45,.10)}
 .download-help p{margin:0;color:var(--muted);font-size:11px;line-height:1.55}
 .download-help a{display:inline-flex;margin-top:8px;color:var(--green);font-size:11px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+
+
+/* Mobile stability: keep the intro within narrow screens and let dialogs scroll above the on-screen keyboard. */
+@media(max-width:650px){
+  .intro-row{flex-wrap:wrap;align-items:flex-start}
+  .intro-note{display:none}
+  .modal-backdrop{display:flex;align-items:flex-start;justify-content:center}
+  .modal,.wide-modal{
+    max-height:calc(100dvh - 20px);
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+  }
+}
