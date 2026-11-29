@@ -926,7 +926,7 @@
     const config=window.MINECYBER_CONFIG||{};
     if(window.supabase?.createClient&&config.supabaseUrl&&config.supabaseAnonKey) {
       supabase=window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey,{
-        auth:{fetch:createSameOriginAuthFetch(config.supabaseUrl)}
+        global:{fetch:createSameOriginAuthFetch(config.supabaseUrl)}
       });isConnected=true;
       loadGlassPreference();
       supabase.auth.getSession().then(async({data})=>{currentUser=data.session?.user||null;await loadProfile();await loadAddons();});
