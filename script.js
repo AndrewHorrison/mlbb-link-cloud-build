@@ -445,6 +445,10 @@
           <div class="spec-row"><span>Updated</span><strong>${formatDate(addon.updated_at||addon.created_at)}</strong></div>
           <div class="spec-row"><span>Download access</span><strong>${isPremium()||isOwner()?'Unlimited with Premium':'Free · 5 downloads/day'}</strong></div>
           <button class="primary-button detail-download" id="downloadAddonButton" type="button">Download addon ↓</button>
+          <div class="download-progress" id="downloadProgress" hidden aria-live="polite">
+            <div class="download-progress-label"><span id="downloadProgressLabel">Preparing secure download…</span><strong id="downloadProgressPercent">…</strong></div>
+            <div class="download-progress-track is-indeterminate" id="downloadProgressTrack" role="progressbar" aria-label="Addon download progress" aria-valuemin="0" aria-valuemax="100"><span id="downloadProgressFill"></span></div>
+          </div>
           ${lifetimeEnabled && !lifetimeOwned
             ? (lifetimePurchasePending
               ? '<p class="modal-footnote">Optional lifetime purchase is under review. You can still download this addon within your daily limit.</p>'
@@ -679,31 +683,148 @@
   }
 
   async function downloadSelectedAddon() {
-    if(!currentUser){openModal('authModal');setAuthMode('signin');setMessage('authMessage','Sign in or create an account to download addons.');return;}
-    if(!isConnected||isDemoAddon(selectedAddon)){showToast('This is preview content. Real downloads need an addon with a private Drive file.');return;}
-    const button=$('downloadAddonButton');button.disabled=true;button.textContent='Preparing download…';
-    try{
-      const {data,error,response}=await supabase.functions.invoke('download-addon',{body:{addonId:selectedAddon.id}});
-      if(error){let detail=error.message||'Download failed.';try{const body=await error.context?.json?.();if(body?.error)detail=body.error;}catch{}throw new Error(detail);}
-      if(!(data instanceof Blob))throw new Error('The download service returned an unexpected response.');
-      const used=Number(response?.headers?.get('x-minecyber-daily-used'));if(Number.isFinite(used)&&used>=0)dailyUsage=used;renderAccount();
-      const objectUrl=URL.createObjectURL(data);const link=document.createElement('a');link.href=objectUrl;link.download=selectedAddon.file_name||'MineCyber-addon.zip';document.body.appendChild(link);link.click();link.remove();
-      window.setTimeout(()=>URL.revokeObjectURL(objectUrl),60000);showToast('Your Google Drive download is starting.');
-    }catch(error){
-      const message=error.message||'Download failed.';
-      if(message.includes('DAILY_LIMIT_REACHED')||message.includes('5 downloads')) {
-        showToast('You have used all 5 downloads for today. Come back tomorrow or upgrade to Premium for unlimited downloads.');
-      } else if(message.includes('GOOGLE_DRIVE_API_DISABLED')) {
-        showToast('Downloads are paused: the Google Drive API must be enabled in the connected Google Cloud project.', 'error');
-      } else if(message.includes('GOOGLE_DRIVE_FILE_NOT_ACCESSIBLE')) {
-        showToast('The addon file is not shared with MineCyber’s Google service account. Share it as Viewer and try again.', 'error');
-      } else if(message.includes('GOOGLE_DRIVE_NOT_CONFIGURED')) {
-        showToast('Google Drive is not configured yet. The Owner must add the service-account credentials in Supabase Function Secrets.', 'error');
-      } else {
-        console.error(error);
-        showToast(message,'error');
+    const addon = selectedAddon;
+    if (!currentUser) {
+      openModal('authModal');
+      setAuthMode('signin');
+      setMessage('authMessage','Sign in or create an account to download addons.');
+      return;
+    }
+    if (!isConnected || isDemoAddon(addon)) {
+      showToast('This is preview content. Real downloads need an addon with a private Drive file.');
+      return;
+    }
+
+    const button = $('downloadAddonButton');
+    const progressPanel = $('downloadProgress');
+    const progressLabel = $('downloadProgressLabel');
+    const progressPercent = $('downloadProgressPercent');
+    const progressTrack = $('downloadProgressTrack');
+    const progressFill = $('downloadProgressFill');
+    const setProgress = (message, percentage = null) => {
+      if (progressPanel) progressPanel.hidden = false;
+      if (progressLabel) progressLabel.textContent = message;
+      const determinate = Number.isFinite(percentage);
+      if (progressPercent) progressPercent.textContent = determinate ? percentage + '%' : '…';
+      if (progressFill) progressFill.style.width = determinate ? percentage + '%' : '';
+      if (progressTrack) {
+        progressTrack.classList.toggle('is-indeterminate', !determinate);
+        if (determinate) progressTrack.setAttribute('aria-valuenow', String(percentage));
+        else progressTrack.removeAttribute('aria-valuenow');
       }
-    }finally{button.disabled=false;button.textContent='Download addon ↓';}
+    };
+
+    if (button) {
+      button.disabled = true;
+      button.textContent = 'Preparing download…';
+    }
+    setProgress('Preparing your secure download…');
+
+    try {
+      const config = window.MINECYBER_CONFIG || {};
+      const {data: sessionData, error: sessionError} = await supabase.auth.getSession();
+      const accessToken = sessionData?.session?.access_token;
+      if (sessionError || !accessToken) {
+        throw new Error('Your session has expired. Please sign in again.');
+      }
+
+      const functionUrl = new URL('/functions/v1/download-addon', config.supabaseUrl).toString();
+      const response = await fetch(functionUrl, {
+        method: 'POST',
+        headers: {
+          apikey: config.supabaseAnonKey,
+          Authorization: 'Bearer ' + accessToken,
+          'Content-Type': 'application/json',
+          Accept: 'application/octet-stream'
+        },
+        body: JSON.stringify({addonId: addon.id})
+      });
+
+      if (!response.ok) {
+        const responseText = await response.text();
+        let payload = null;
+        try { payload = JSON.parse(responseText); } catch (_) {}
+        throw new Error(payload?.error || payload?.message || responseText || ('Download failed (' + response.status + ').'));
+      }
+
+      const usedHeader = response.headers.get('x-minecyber-daily-used');
+      const used = Number(usedHeader);
+      if (usedHeader !== null && Number.isFinite(used) && used >= 0) {
+        dailyUsage = used;
+        renderAccount();
+      }
+
+      const totalHeader = response.headers.get('content-length');
+      const total = totalHeader ? Number(totalHeader) : NaN;
+      let received = 0;
+      let downloadBlob;
+
+      if (response.body && typeof response.body.getReader === 'function') {
+        const reader = response.body.getReader();
+        const chunks = [];
+        setProgress(Number.isFinite(total) && total > 0 ? 'Starting download…' : 'Downloading your addon…');
+        while (true) {
+          const result = await reader.read();
+          if (result.done) break;
+          if (!result.value) continue;
+          chunks.push(result.value);
+          received += result.value.byteLength;
+
+          if (Number.isFinite(total) && total > 0) {
+            const percentage = Math.min(99, Math.floor((received / total) * 100));
+            setProgress('Downloading · ' + formatBytes(received) + ' of ' + formatBytes(total), percentage);
+          } else {
+            setProgress('Downloading · ' + formatBytes(received) + ' received');
+          }
+        }
+        if (Number.isFinite(total) && total > 0 && received !== total) {
+          throw new Error('The download was interrupted before the full file arrived. Please try again.');
+        }
+        downloadBlob = new Blob(chunks, {
+          type: response.headers.get('content-type') || 'application/octet-stream'
+        });
+      } else {
+        downloadBlob = await response.blob();
+        received = downloadBlob.size;
+      }
+
+      setProgress('Download complete · ' + formatBytes(received), 100);
+      const objectUrl = URL.createObjectURL(downloadBlob);
+      const link = document.createElement('a');
+      link.href = objectUrl;
+      link.download = addon.file_name || 'MineCyber-addon.zip';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+      showToast('Your addon download is ready.');
+
+      window.setTimeout(() => {
+        if (progressPanel) progressPanel.hidden = true;
+      }, 4500);
+    } catch (error) {
+      if (progressPanel) progressPanel.hidden = true;
+      const message = error.message || 'Download failed.';
+      if (message.includes('DAILY_LIMIT_REACHED') || message.includes('5 downloads')) {
+        showToast('You have used all 5 downloads for today. Come back tomorrow or upgrade to Premium for unlimited downloads.');
+      } else if (message.includes('GOOGLE_DRIVE_API_DISABLED')) {
+        showToast('Downloads are paused: the Google Drive API must be enabled in the connected Google Cloud project.', 'error');
+      } else if (message.includes('GOOGLE_DRIVE_FILE_NOT_ACCESSIBLE')) {
+        showToast('The addon file is not shared with MineCyber’s Google service account. Share it as Viewer and try again.', 'error');
+      } else if (message.includes('GOOGLE_DRIVE_NOT_CONFIGURED')) {
+        showToast('Google Drive is not configured yet. The Owner must add the service-account credentials in Supabase Function Secrets.', 'error');
+      } else if (message.includes('AUTH_REQUIRED')) {
+        showToast('Your session has expired. Please sign in again.', 'error');
+      } else {
+        console.error('MineCyber download failed:', error);
+        showToast(message, 'error');
+      }
+    } finally {
+      if (button) {
+        button.disabled = false;
+        button.textContent = 'Download addon ↓';
+      }
+    }
   }
   async function openDownloadHistory() {
     if (!currentUser || !isConnected) return;
