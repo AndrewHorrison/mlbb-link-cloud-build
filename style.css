@@ -1283,16 +1283,51 @@ body.glass-off .request-account-id{
 .owner-dashboard-link{color:var(--green);font-weight:600}
 @media(max-width:650px){.owner-dashboard-link{display:none!important}}
 
-/* Compact desktop/tablet navigation. Keep management access visible when a
-   desktop window is narrowed or browser zoom reduces the CSS viewport. */
-@media (min-width:651px) and (max-width:1100px){
+/* Restore the stable full-width PC layout. The same features remain in the
+   shared HTML/JS; this only changes how desktop and tablet widths arrange them. */
+@media (min-width:1001px){
+  .topbar{height:76px;padding:8px 0}
   .topbar-inner{
-    width:calc(100% - 28px);
-    grid-template-columns:minmax(135px,auto) minmax(120px,1fr) auto;
-    gap:12px;
+    width:min(1240px,calc(100% - 56px));
+    grid-template-columns:max-content minmax(240px,min(30vw,400px)) max-content;
+    justify-content:space-between;
+    gap:clamp(14px,1.8vw,24px);
   }
-  .top-actions{gap:8px}
+  .brand-group{gap:9px;min-width:0}
+  .top-actions{gap:9px;min-width:0;white-space:nowrap}
+  .text-link{padding:8px 2px}
+  .account-label{max-width:86px}
+  .page-wrap{width:min(1180px,calc(100% - 56px))}
+  .addon-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+  .intro-row{padding:28px 32px}
+}
+
+/* Tablet and narrow desktop: two clean rows instead of overlapping controls. */
+@media (min-width:651px) and (max-width:1000px){
+  .topbar{height:102px;padding:7px 0}
+  .topbar-inner{
+    width:calc(100% - 36px);
+    height:88px;
+    padding:9px 12px;
+    grid-template-columns:minmax(0,1fr) auto;
+    grid-template-areas:"brand actions" "search search";
+    gap:7px 10px;
+    border-radius:17px;
+  }
+  .brand-group{grid-area:brand;gap:8px;min-width:0}
+  .brand{font-size:16px;gap:7px}
+  .brand-mark{width:18px;height:18px}
+  .premium-active-indicator{display:none}
+  .searchbox{grid-area:search;width:100%;min-width:0;height:36px}
+  .top-actions{grid-area:actions;gap:7px;min-width:0;white-space:nowrap}
   .premium-link{display:none}
-  .owner-dashboard-link{display:inline-flex!important;font-size:11px;padding:6px 2px}
-  .account-label{max-width:76px}
+  .owner-dashboard-link{font-size:11px;padding:6px 2px}
+  .account-button{gap:5px;padding:3px}
+  .account-label,.chevron{display:none}
+  .avatar{width:29px;height:29px}
+  .icon-button,.glass-quick-toggle{width:34px;min-width:34px;height:34px}
+  .profile-menu{top:calc(100% - 2px);right:18px}
+  .page-wrap{width:calc(100% - 40px);padding:42px 0 68px}
+  .intro-row{padding:22px 24px;margin-bottom:34px}
+  .addon-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 }
