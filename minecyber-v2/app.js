@@ -1,0 +1,919 @@
+'use strict';
+
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const state = {
+    client: null, connected: false, user: null, profile: null, addons: [],
+    category: 'All', search: '', sort: 'newest', lang: 'en', glass: false,
+    selectedAddon: null, editingAddon: null, authMode: 'signin', ownerTab: 'users'
+  };
+
+  const TEXT = {
+    en: {
+      searchPlaceholder:'Search addons…', premium:'Premium', signIn:'Sign in', signOut:'Sign out',
+      upload:'Upload', ownerPanel:'Owner panel', eyebrow:'MINECRAFT BEDROCK COMMUNITY',
+      heroTitle:'Make your next world amazing.', heroDescription:'Find useful addons, creative maps and fresh textures — all in one friendly place.',
+      exploreAddons:'Explore addons', shareAddon:'Share an addon', heroNote:"Browse freely. Sign in when you're ready to download.",
+      addonsAvailable:'Addons available', freeBrowse:'Free', browseAnytime:'Browse anytime', twoLanguages:'2 languages',
+      builtForEveryone:'Built for everyone', theLibrary:'THE LIBRARY', exploreHeading:'Explore addons',
+      loadingAddons:'Loading addons…', sortBy:'Sort by', newest:'Newest', popular:'Most viewed',
+      alphabetical:'A–Z', all:'All', mods:'Mods', texturePacks:'Texture packs', maps:'Maps',
+      skins:'Skins', shaders:'Shaders', nothingFound:'No addons found', tryAnotherSearch:'Try another search or category.',
+      tryAgain:'Try again', joinCommunity:'JOIN THE COMMUNITY', communityTitle:'Got something cool to share?',
+      communityDescription:'Help other players discover your favourite Minecraft creations.', uploadAddon:'Upload an addon',
+      backToLibrary:'Back to library', footerTagline:'A friendly home for Minecraft Bedrock addons.',
+      premiumMembership:'Premium membership', downloadHistory:'Download history', welcome:'WELCOME TO MINECYBER',
+      welcomeBack:'Welcome back', authDescription:'Sign in to download addons, or create a free account.',
+      createAccount:'Create account', email:'Email', username:'Username', password:'Password',
+      confirmPassword:'Confirm password', forgotPassword:'Forgot password?', guestFootnote:'Guests can browse. An account is required to download.',
+      shareWithPlayers:'SHARE WITH PLAYERS', uploadDescription:'Add the information and cover image. Keep your addon archive in Google Drive and paste its share link.',
+      addonName:'Addon name', category:'Category', minecraftVersion:'Minecraft version', addonVersionLabel:'Addon version',
+      fileName:'Archive filename', fileSizeMb:'File size (MB)', googleDriveLink:'Google Drive link or file ID',
+      shortDescription:'Short description', fullDescription:'Full description', installInstructions:'Installation instructions',
+      coverImage:'Cover image', coverPreview:'Cover preview', premiumOnly:'Premium members only',
+      publishAddon:'Publish addon', saveChanges:'Save changes',
+      driveFootnote:'The Google Drive archive must be shared with the MineCyber service account as Viewer.',
+      membership:'MEMBERSHIP', premiumTitle:'Go Premium', month:'month',
+      unlimitedDownloads:'Unlimited addon downloads', supportCreators:'Support addon creators',
+      accountBenefits:'Your Premium status on your profile', payWith:'Pay with KBZPay or WavePay',
+      copy:'Copy', paymentNote:'Send 5,000 MMK, then upload your payment screenshot below. The Owner will verify it manually.',
+      yourAccountId:'YOUR ACCOUNT ID', paymentMethod:'Payment method', transactionReference:'Transaction reference (optional)',
+      paymentScreenshot:'Payment screenshot', sendForReview:'Send for review', management:'MANAGEMENT',
+      users:'Users', payments:'Payments', addons:'Addons', loading:'Loading…', yourLibrary:'YOUR LIBRARY',
+      guest:'Guest', browseOnly:'Guest · Browse only', freeAccount:'Free account',
+      premiumUntil:'Premium active', owner:'Owner · Full access', admin:'Admin · Addon uploader',
+      signInRequired:'Please sign in first.', accountUnavailable:'Account service is not available. Try again later.',
+      noConnection:'Could not connect to the addon library.', published:'Published', premiumTag:'PREMIUM',
+      views:'views', viewAddon:'View addon', download:'Download addon', downloadLimit:'Free accounts have 5 downloads each day.',
+      signInToDownload:'Sign in to download this addon.', loadingDetail:'Loading addon…',
+      noDetails:'No description has been added yet.', install:'Installation instructions', creator:'Creator',
+      version:'Version', file:'File', size:'Size', uploaded:'Uploaded', addonNotFound:'This addon could not be found.',
+      uploadOnly:'Only an Owner or Admin can upload addons.', driveIdError:'Enter a valid Google Drive file link or file ID.',
+      fileExtError:'Archive file must end in .mcaddon, .mcpack, .mcworld or .zip.',
+      coverRequired:'Choose a cover image.', uploadWorking:'Uploading cover and saving addon…',
+      uploadSuccess:'Your addon has been published.', uploadPartial:'Addon published, but version history could not be saved: ',
+      uploadFailed:'Could not publish this addon: ', coverFailed:'Cover upload failed: ', saveFailed:'Could not save addon: ',
+      deleted:'Addon deleted.', deleteConfirm:'Delete this addon from the library?',
+      loginSuccess:'You are signed in.', signupSuccess:'Your account has been created.',
+      signOutSuccess:'You are signed out.', authFailed:'Sign in failed: ', signupFailed:'Account creation failed: ',
+      forgotSent:'Password reset email sent if this email is registered.',
+      missingProof:'Choose your payment screenshot.', paymentSent:'Payment proof sent. The Owner will review it.',
+      paymentFailed:'Payment request failed: ', pendingPayments:'Pending payments', noPendingPayments:'No pending requests.',
+      approve:'Approve', reject:'Reject', account:'Account', role:'Role', plan:'Plan', access:'Access',
+      addMonth:'Add 1 month', removePremium:'Remove Premium', suspend:'Suspend', restore:'Restore',
+      active:'Active', suspended:'Suspended', noUsers:'No users found.', noAddons:'No addons yet.',
+      reviewPayments:'Payment requests', manageUsers:'Manage accounts and roles',
+      manageAddons:'Manage published addons', confirmApprove:'Approve this payment and activate Premium?',
+      confirmReject:'Reject this payment request?', actionFailed:'Action failed: ', saved:'Saved.',
+      emptyHistory:'No downloads yet.', glassOn:'Liquid Glass on', glassOff:'Liquid Glass off',
+      searchCount:'Showing {count} addon(s)', guestBadge:'Browsing as guest', copySuccess:'Copied.',
+      uploadNeedsDrive:'Upload your archive to Google Drive first, then share it with the MineCyber service account.',
+      loginFirstPayment:'Sign in before submitting payment.', paymentNotReady:'Your account information is still loading.',
+      alreadyPremium:'Your Premium membership is active.', accountIdLoading:'Your account ID is loading.',
+      noAddon:'No addon selected.', historyDate:'Downloaded', transaction:'Reference',
+      purchased:'Lifetime access', buyLifetime:'Request lifetime access', lifetimePrice:'Lifetime price',
+      lifetimeRequest:'Lifetime purchase requests', sendProof:'Send payment proof', chooseProof:'Choose payment screenshot',
+      lifetimeNote:'Send the exact amount and attach your proof. The Owner will approve it manually.',
+      view:'View', edit:'Edit', delete:'Delete', details:'Details', close:'Close',
+      dailyDownloads:'Daily downloads', unlimited:'Unlimited', premiumActive:'Premium active',
+      libraryErrorTitle:'We could not load the library.', libraryErrorHelp:'Your addons are safe in the database. Check the connection and try again.',
+      uploadFormHelp:'Required fields are marked. The archive itself stays in Google Drive.',
+      pending:'Pending', approved:'Approved', rejected:'Rejected', refresh:'Refresh',
+      userUpdated:'Account updated.', globalGlass:'Use Liquid Glass', noImage:'No cover image'
+    },
+    my: {
+      searchPlaceholder:'Addon များကို ရှာရန်…', premium:'ပရီမီယံ', signIn:'အကောင့်ဝင်ရန်', signOut:'အကောင့်ထွက်ရန်',
+      upload:'တင်ရန်', ownerPanel:'Owner ထိန်းချုပ်ခန်း', eyebrow:'MINECRAFT BEDROCK ကွန်မြူနတီ',
+      heroTitle:'သင့်ရဲ့ Minecraft ကမ္ဘာသစ်ကို ပိုလှပစေပါ။', heroDescription:'အသုံးဝင်တဲ့ Addon များ၊ Map များနဲ့ Texture များကို တစ်နေရာတည်းမှာ ရှာဖွေလိုက်ပါ။',
+      exploreAddons:'Addon များကြည့်ရန်', shareAddon:'Addon မျှဝေရန်', heroNote:'အခမဲ့ကြည့်ရှုနိုင်ပါတယ်။ Download လုပ်ရန် အကောင့်ဝင်ပါ။',
+      addonsAvailable:'ရရှိနိုင်သော Addon များ', freeBrowse:'အခမဲ့', browseAnytime:'အချိန်မရွေး ကြည့်ရှုနိုင်သည်',
+      twoLanguages:'ဘာသာစကား ၂ မျိုး', builtForEveryone:'လူတိုင်းအတွက်', theLibrary:'ADDON စာကြည့်တိုက်',
+      exploreHeading:'Addon များကို ရှာဖွေပါ', loadingAddons:'Addon များ ဖွင့်နေသည်…', sortBy:'စီရန်',
+      newest:'အသစ်ဆုံး', popular:'ကြည့်ရှုမှုများ', alphabetical:'အက္ခရာစဉ်', all:'အားလုံး', mods:'Mod များ',
+      texturePacks:'Texture Pack များ', maps:'Map များ', skins:'Skin များ', shaders:'Shader များ',
+      nothingFound:'Addon မတွေ့ပါ', tryAnotherSearch:'အခြားစာလုံး သို့မဟုတ် Category နဲ့ ရှာကြည့်ပါ။',
+      tryAgain:'ပြန်ကြိုးစားရန်', joinCommunity:'ကွန်မြူနတီတွင် ပါဝင်ပါ', communityTitle:'သင့်မှာ မျှဝေချင်တဲ့ Addon ရှိပါသလား။',
+      communityDescription:'သင်နှစ်သက်တဲ့ Minecraft ဖန်တီးမှုတွေကို အခြားသူတွေလည်း ရှာတွေ့နိုင်အောင် မျှဝေပါ။',
+      uploadAddon:'Addon တင်ရန်', backToLibrary:'စာကြည့်တိုက်သို့ ပြန်သွားရန်',
+      footerTagline:'Minecraft Bedrock Addon များအတွက် နေရာကောင်းတစ်ခု။',
+      premiumMembership:'Premium အဖွဲ့ဝင်ခြင်း', downloadHistory:'Download မှတ်တမ်း', welcome:'MINECYBER မှ ကြိုဆိုပါတယ်',
+      welcomeBack:'ပြန်လည်ကြိုဆိုပါတယ်', authDescription:'Addon Download လုပ်ရန် အကောင့်ဝင်ပါ၊ သို့မဟုတ် အခမဲ့အကောင့် ဖွင့်ပါ။',
+      createAccount:'အကောင့်အသစ်ဖွင့်ရန်', email:'အီးမေးလ်', username:'အသုံးပြုသူအမည်', password:'စကားဝှက်',
+      confirmPassword:'စကားဝှက် ထပ်ထည့်ပါ', forgotPassword:'စကားဝှက် မေ့နေပါသလား။',
+      guestFootnote:'ဧည့်သည်အဖြစ် ကြည့်ရှုနိုင်သည်။ Download အတွက် အကောင့်လိုအပ်သည်။',
+      shareWithPlayers:'ကစားသမားများနှင့် မျှဝေပါ', uploadDescription:'အချက်အလက်နဲ့ Cover ပုံ ထည့်ပါ။ Addon Archive ကို Google Drive မှာထားပြီး Link ထည့်ပါ။',
+      addonName:'Addon အမည်', category:'အမျိုးအစား', minecraftVersion:'Minecraft Version', addonVersionLabel:'Addon Version',
+      fileName:'Archive ဖိုင်အမည်', fileSizeMb:'ဖိုင်အရွယ်အစား (MB)', googleDriveLink:'Google Drive Link သို့မဟုတ် File ID',
+      shortDescription:'အကျဉ်းချုပ်', fullDescription:'အသေးစိတ်ဖော်ပြချက်', installInstructions:'ထည့်သွင်းနည်း',
+      coverImage:'Cover ပုံ', coverPreview:'Cover ပုံ အကြိုကြည့်ရန်', premiumOnly:'Premium အဖွဲ့ဝင်များသာ',
+      publishAddon:'Addon ထုတ်ဝေရန်', saveChanges:'ပြောင်းလဲမှု သိမ်းရန်',
+      driveFootnote:'Google Drive Archive ကို MineCyber Service Account အား Viewer အဖြစ် မျှဝေထားရမည်။',
+      membership:'အဖွဲ့ဝင်ခြင်း', premiumTitle:'Premium သို့ အဆင့်မြှင့်ပါ', month:'လ',
+      unlimitedDownloads:'Addon များ အကန့်အသတ်မရှိ Download လုပ်နိုင်သည်', supportCreators:'Addon ဖန်တီးသူများကို ပံ့ပိုးနိုင်သည်',
+      accountBenefits:'Profile တွင် Premium အခြေအနေ ပြသမည်', payWith:'KBZPay သို့မဟုတ် WavePay ဖြင့် ပေးချေပါ',
+      copy:'ကူးယူရန်', paymentNote:'5,000 ကျပ် ပေးချေပြီးနောက် ငွေလွှဲအထောက်အထားပုံ တင်ပါ။ Owner က စစ်ဆေးအတည်ပြုပေးပါမည်။',
+      yourAccountId:'သင့်အကောင့် ID', paymentMethod:'ငွေပေးချေမှုနည်းလမ်း', transactionReference:'ငွေလွှဲအမှတ်အသား (မဖြစ်မနေ မဟုတ်ပါ)',
+      paymentScreenshot:'ငွေလွှဲအထောက်အထားပုံ', sendForReview:'စစ်ဆေးရန် ပို့မည်', management:'စီမံခန့်ခွဲမှု',
+      users:'အသုံးပြုသူများ', payments:'ငွေပေးချေမှုများ', addons:'Addon များ', loading:'ဖွင့်နေသည်…',
+      yourLibrary:'သင့်စာကြည့်တိုက်', guest:'ဧည့်သည်', browseOnly:'ဧည့်သည် · ကြည့်ရှုရန်သာ',
+      freeAccount:'အခမဲ့အကောင့်', premiumUntil:'Premium အသုံးပြုနေသည်', owner:'Owner · အပြည့်အဝထိန်းချုပ်ခွင့်',
+      admin:'Admin · Addon တင်ခွင့်', signInRequired:'အရင်ဆုံး အကောင့်ဝင်ပါ။',
+      accountUnavailable:'အကောင့်ဝန်ဆောင်မှုကို ချိတ်ဆက်မရပါ။ နောက်မှ ပြန်ကြိုးစားပါ။',
+      noConnection:'Addon စာကြည့်တိုက်ကို ချိတ်ဆက်မရပါ။', published:'ထုတ်ဝေပြီး', premiumTag:'ပရီမီယံ',
+      views:'ကြည့်ရှုမှု', viewAddon:'Addon ကြည့်ရန်', download:'Addon Download', downloadLimit:'အခမဲ့အကောင့်ဖြင့် တစ်ရက်လျှင် ၅ ခု Download လုပ်နိုင်သည်။',
+      signInToDownload:'ဒီ Addon ကို Download လုပ်ရန် အကောင့်ဝင်ပါ။', loadingDetail:'Addon အချက်အလက် ဖွင့်နေသည်…',
+      noDetails:'အသေးစိတ် မထည့်ရသေးပါ။', install:'ထည့်သွင်းနည်း', creator:'ဖန်တီးသူ',
+      version:'Version', file:'ဖိုင်', size:'အရွယ်အစား', uploaded:'တင်သွင်းသည့်ရက်',
+      addonNotFound:'ဒီ Addon ကို ရှာမတွေ့ပါ။', uploadOnly:'Owner သို့မဟုတ် Admin သာ Addon တင်နိုင်သည်။',
+      driveIdError:'မှန်ကန်တဲ့ Google Drive Link သို့မဟုတ် File ID ထည့်ပါ။',
+      fileExtError:'ဖိုင်အမည်အဆုံးမှာ .mcaddon, .mcpack, .mcworld သို့မဟုတ် .zip ဖြစ်ရမည်။',
+      coverRequired:'Cover ပုံ ရွေးချယ်ပါ။', uploadWorking:'Cover တင်ပြီး Addon သိမ်းဆည်းနေသည်…',
+      uploadSuccess:'သင့် Addon ကို ထုတ်ဝေပြီးပါပြီ။', uploadPartial:'Addon ထုတ်ဝေပြီးပါပြီ၊ Version မှတ်တမ်းကို သိမ်းမရပါ: ',
+      uploadFailed:'Addon ထုတ်ဝေမရပါ: ', coverFailed:'Cover ပုံ တင်မရပါ: ', saveFailed:'Addon သိမ်းမရပါ: ',
+      deleted:'Addon ကို ဖျက်ပြီးပါပြီ။', deleteConfirm:'ဒီ Addon ကို စာကြည့်တိုက်မှ ဖျက်မှာ သေချာပါသလား။',
+      loginSuccess:'အကောင့်ဝင်ပြီးပါပြီ။', signupSuccess:'အကောင့်ဖွင့်ပြီးပါပြီ။',
+      signOutSuccess:'အကောင့်ထွက်ပြီးပါပြီ။', authFailed:'အကောင့်ဝင်မရပါ: ', signupFailed:'အကောင့်ဖွင့်မရပါ: ',
+      forgotSent:'ဒီအီးမေးလ် မှတ်ပုံတင်ထားပါက စကားဝှက်ပြန်လည်သတ်မှတ်ရန် အီးမေးလ် ပို့ပေးပါမည်။',
+      missingProof:'ငွေလွှဲအထောက်အထားပုံ ရွေးချယ်ပါ။', paymentSent:'ငွေလွှဲအထောက်အထား ပို့ပြီးပါပြီ။ Owner က စစ်ဆေးပေးပါမည်။',
+      paymentFailed:'ငွေပေးချေမှု တင်ပြမရပါ: ', pendingPayments:'စောင့်ဆိုင်းနေသော ငွေပေးချေမှုများ',
+      noPendingPayments:'စောင့်ဆိုင်းနေသော တောင်းဆိုမှု မရှိပါ။', approve:'အတည်ပြုရန်', reject:'ပယ်ချရန်',
+      account:'အကောင့်', role:'အခန်းကဏ္ဍ', plan:'အစီအစဉ်', access:'အသုံးပြုခွင့်',
+      addMonth:'၁ လ ထည့်ရန်', removePremium:'Premium ဖယ်ရန်', suspend:'ပိတ်ရန်', restore:'ပြန်ဖွင့်ရန်',
+      active:'အသုံးပြုနိုင်သည်', suspended:'ပိတ်ထားသည်', noUsers:'အသုံးပြုသူ မတွေ့ပါ။', noAddons:'Addon မရှိသေးပါ။',
+      reviewPayments:'ငွေပေးချေမှု တောင်းဆိုချက်များ', manageUsers:'အကောင့်နှင့် Role များ စီမံရန်',
+      manageAddons:'ထုတ်ဝေပြီး Addon များ စီမံရန်', confirmApprove:'ဒီငွေပေးချေမှုကို အတည်ပြုပြီး Premium ဖွင့်ပေးမလား။',
+      confirmReject:'ဒီငွေပေးချေမှု တောင်းဆိုချက်ကို ပယ်ချမလား။', actionFailed:'လုပ်ဆောင်မရပါ: ',
+      saved:'သိမ်းဆည်းပြီးပါပြီ။', emptyHistory:'Download လုပ်ထားတာ မရှိသေးပါ။',
+      glassOn:'Liquid Glass ဖွင့်ထားသည်', glassOff:'Liquid Glass ပိတ်ထားသည်',
+      searchCount:'Addon {count} ခု ပြသနေသည်', guestBadge:'ဧည့်သည်အဖြစ် ကြည့်ရှုနေသည်',
+      copySuccess:'ကူးယူပြီးပါပြီ။', uploadNeedsDrive:'Archive ကို Google Drive သို့ အရင်တင်ပြီး MineCyber Service Account အား မျှဝေပါ။',
+      loginFirstPayment:'ငွေပေးချေမှု မတင်မီ အကောင့်ဝင်ပါ။', paymentNotReady:'သင့်အကောင့်အချက်အလက် ဖွင့်နေဆဲဖြစ်သည်။',
+      alreadyPremium:'သင့် Premium အဖွဲ့ဝင်မှု အသက်ဝင်နေပါပြီ။', accountIdLoading:'သင့် Account ID ဖွင့်နေဆဲဖြစ်သည်။',
+      noAddon:'Addon မရွေးချယ်ရသေးပါ။', historyDate:'Download လုပ်ခဲ့သည်', transaction:'အမှတ်အသား',
+      purchased:'တစ်သက်တာ အသုံးပြုခွင့်', buyLifetime:'တစ်သက်တာ အသုံးပြုခွင့် တောင်းရန်', lifetimePrice:'တစ်သက်တာ စျေးနှုန်း',
+      lifetimeRequest:'တစ်သက်တာ ဝယ်ယူမှု တောင်းဆိုချက်များ', sendProof:'ငွေလွှဲအထောက်အထား ပို့ရန်',
+      chooseProof:'ငွေလွှဲအထောက်အထားပုံ ရွေးရန်', lifetimeNote:'သတ်မှတ်ငွေပမာဏအတိုင်း ပေးချေပြီး အထောက်အထားပို့ပါ။ Owner က စစ်ဆေးပေးပါမည်။',
+      view:'ကြည့်ရန်', edit:'ပြင်ရန်', delete:'ဖျက်ရန်', details:'အသေးစိတ်', close:'ပိတ်ရန်',
+      dailyDownloads:'နေ့စဉ် Download', unlimited:'အကန့်အသတ်မရှိ', premiumActive:'Premium အသက်ဝင်နေသည်',
+      libraryErrorTitle:'စာကြည့်တိုက်ကို ဖွင့်မရပါ။', libraryErrorHelp:'သင့် Addon များကို Database ထဲတွင် လုံခြုံစွာ သိမ်းထားသည်။ ချိတ်ဆက်မှုစစ်ဆေးပြီး ပြန်ကြိုးစားပါ။',
+      uploadFormHelp:'လိုအပ်သော အချက်အလက်များကို ထည့်ပါ။ Archive ဖိုင်ကို Google Drive တွင်သာ ထားပါ။',
+      pending:'စောင့်ဆိုင်းဆဲ', approved:'အတည်ပြုပြီး', rejected:'ပယ်ချပြီး', refresh:'ပြန်လည်ဖွင့်ရန်',
+      userUpdated:'အကောင့်အချက်အလက် ပြောင်းလဲပြီးပါပြီ။', globalGlass:'Liquid Glass အသုံးပြုရန်', noImage:'Cover ပုံ မရှိပါ။'
+    }
+  };
+
+  const t = (key) => (TEXT[state.lang] && TEXT[state.lang][key]) || TEXT.en[key] || key;
+  const escapeHTML = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  const formatBytes = (bytes) => {
+    const size = Number(bytes || 0);
+    if (!size) return '—';
+    if (size < 1024 * 1024) return (size / 1024).toFixed(0) + ' KB';
+    return (size / 1024 / 1024).toFixed(1) + ' MB';
+  };
+  const formatDate = (value) => value ? new Date(value).toLocaleDateString(state.lang === 'my' ? 'my-MM' : 'en-GB',{day:'numeric',month:'short',year:'numeric'}) : '—';
+  const notify = (message, error = false) => {
+    const node = document.createElement('div');
+    node.className = 'toast' + (error ? ' error' : '');
+    node.textContent = message;
+    $('toastRegion').appendChild(node);
+    window.setTimeout(() => node.remove(), 4200);
+  };
+  const setMessage = (id, message, error = false) => {
+    const node = $(id);
+    if (!node) return;
+    node.textContent = message || '';
+    node.classList.toggle('error', !!error);
+  };
+  const slugify = (value) => String(value).toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,65);
+  const isOwner = () => state.profile?.role === 'owner' && !state.profile?.is_suspended;
+  const isAdmin = () => ['owner','admin'].includes(state.profile?.role) && !state.profile?.is_suspended;
+  const isPremium = () => state.profile?.plan === 'premium' && (!state.profile?.premium_until || new Date(state.profile.premium_until) > new Date());
+  const openModal = (id) => { $(id).hidden = false; document.body.classList.add('modal-open'); };
+  const closeModal = (id) => {
+    $(id).hidden = true;
+    if (!document.querySelector('.modal-backdrop:not([hidden])')) document.body.classList.remove('modal-open');
+  };
+  const createSameOriginAuthFetch = (supabaseUrl) => {
+    const origin = new URL(supabaseUrl).origin;
+    return async (input, init) => {
+      const requestUrl = input instanceof Request ? input.url : String(input);
+      let parsed;
+      try { parsed = new URL(requestUrl, window.location.href); } catch (_) { return fetch(input, init); }
+      if (parsed.origin !== origin || !parsed.pathname.startsWith('/auth/v1/')) return fetch(input, init);
+      const proxy = new URL('/api/auth-proxy', window.location.origin);
+      proxy.searchParams.set('path', parsed.pathname.slice('/auth/v1/'.length));
+      parsed.searchParams.forEach((value,key) => proxy.searchParams.append(key,value));
+      const proxied = input instanceof Request ? new Request(proxy.toString(), input) : proxy.toString();
+      return fetch(proxied, init);
+    };
+  };
+
+  function setLanguage(language) {
+    state.lang = language === 'my' ? 'my' : 'en';
+    try { localStorage.setItem('minecyber-language',state.lang); } catch (_) {}
+    document.documentElement.lang = state.lang === 'my' ? 'my' : 'en';
+    $('languageToggle').textContent = state.lang === 'my' ? 'English' : 'မြန်မာ';
+    document.querySelectorAll('[data-i18n]').forEach(node => {
+      const key = node.dataset.i18n;
+      if (t(key)) node.textContent = t(key);
+    });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(node => { node.placeholder = t(node.dataset.i18nPlaceholder); });
+    $('authTitle').textContent = state.authMode === 'signup' ? t('createAccount') : t('welcomeBack');
+    $('authSubmit').textContent = state.authMode === 'signup' ? t('createAccount') : t('signIn');
+    $('publishAddonButton').textContent = state.editingAddon ? t('saveChanges') : t('publishAddon');
+    renderAccount();
+    renderAddons();
+    if (state.selectedAddon) renderDetail(state.selectedAddon);
+  }
+
+  function setGlass(enabled, remember = true) {
+    state.glass = !!enabled;
+    document.body.classList.toggle('no-glass',!state.glass);
+    $('glassToggle').setAttribute('aria-pressed',String(state.glass));
+    $('glassToggle').title = state.glass ? t('glassOn') : t('glassOff');
+    if (remember) {
+      try { localStorage.setItem('minecyber-glass',state.glass ? '1' : '0'); } catch (_) {}
+    }
+  }
+
+  function renderAccount() {
+    const guest = !state.user;
+    const name = state.profile?.username || state.user?.user_metadata?.username || state.user?.email?.split('@')[0] || t('guest');
+    const initial = (name.trim()[0] || 'G').toUpperCase();
+    $('navAvatar').textContent = initial;
+    $('menuAvatar').textContent = initial;
+    $('navAccountLabel').textContent = guest ? t('signIn') : name;
+    $('menuName').textContent = guest ? t('guest') : name;
+    $('menuEmail').textContent = guest ? t('guestBadge') : (state.user.email || '');
+    $('profileStatus').textContent = guest ? t('browseOnly') : state.profile?.is_suspended ? t('suspended') : isOwner() ? t('owner') : state.profile?.role === 'admin' ? t('admin') : isPremium() ? t('premiumActive') : t('freeAccount');
+    $('accountIdWrap').hidden = guest || !state.profile?.account_id;
+    $('accountIdText').textContent = state.profile?.account_id || '—';
+    $('uploadButton').hidden = !isAdmin();
+    $('heroUploadButton').hidden = !isAdmin();
+    $('communityUploadButton').hidden = !isAdmin();
+    $('ownerDashboardButton').hidden = !isOwner();
+    $('menuOwner').hidden = !isOwner();
+    $('menuHistory').hidden = guest;
+    $('menuPremium').hidden = guest;
+    $('menuSignIn').hidden = !guest;
+    $('signOutButton').hidden = guest;
+    $('navAvatar').classList.toggle('premium-avatar',isPremium());
+    $('paymentAccountIdWrap').hidden = guest || !state.profile?.account_id;
+    $('paymentAccountId').textContent = state.profile?.account_id || '—';
+  }
+
+  function showLibraryError(message) {
+    $('libraryError').hidden = false;
+    $('libraryError').innerHTML = '<strong>' + escapeHTML(t('libraryErrorTitle')) + '</strong><br>' + escapeHTML(message || t('libraryErrorHelp'));
+    $('retryButton').hidden = false;
+  }
+
+  async function loadProfile() {
+    if (!state.client || !state.user) { state.profile = null; renderAccount(); return; }
+    const {data,error} = await state.client.from('profiles')
+      .select('id,username,email,role,plan,premium_until,is_suspended,account_id')
+      .eq('id',state.user.id).maybeSingle();
+    if (error) throw error;
+    state.profile = data || null;
+    renderAccount();
+  }
+
+  function publicCover(path) {
+    if (!path || !state.client) return '';
+    return state.client.storage.from('addon-covers').getPublicUrl(path).data.publicUrl || '';
+  }
+
+  async function loadAddons() {
+    if (!state.client) { showLibraryError(t('accountUnavailable')); return; }
+    $('libraryError').hidden = true;
+    $('retryButton').hidden = true;
+    $('addonGrid').innerHTML = '<div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div>';
+    $('resultsLabel').textContent = t('loadingAddons');
+    try {
+      const columns = 'id,slug,title,short_description,description,category,minecraft_versions,cover_path,creator_name,creator_id,latest_version,file_path,drive_file_id,file_name,file_size,instructions,is_premium,lifetime_access_enabled,lifetime_price_mmk,download_count,view_count,created_at,status';
+      const {data,error} = await state.client.from('addons').select(columns)
+        .eq('status','published').order('created_at',{ascending:false}).range(0,499);
+      if (error) throw error;
+      state.addons = data || [];
+      $('addonCount').textContent = state.addons.length.toLocaleString();
+      renderAddons();
+    } catch (error) {
+      console.error('MineCyber v2 library query failed:',error);
+      state.addons = [];
+      $('addonGrid').innerHTML = '';
+      $('resultsLabel').textContent = t('noConnection');
+      showLibraryError(error.message || t('libraryErrorHelp'));
+    }
+  }
+
+  function filteredAddons() {
+    let items = state.addons.slice();
+    if (state.category !== 'All') items = items.filter(item => item.category === state.category);
+    const query = state.search.trim().toLocaleLowerCase();
+    if (query) items = items.filter(item => [item.title,item.short_description,item.description,item.category,item.creator_name]
+      .some(value => String(value || '').toLocaleLowerCase().includes(query)));
+    if (state.sort === 'popular') items.sort((a,b) => Number(b.view_count || 0) - Number(a.view_count || 0));
+    else if (state.sort === 'name') items.sort((a,b) => String(a.title).localeCompare(String(b.title)));
+    else items.sort((a,b) => new Date(b.created_at) - new Date(a.created_at));
+    return items;
+  }
+
+  function renderAddons() {
+    if (!$('addonGrid')) return;
+    const items = filteredAddons();
+    $('resultsLabel').textContent = t('searchCount').replace('{count}',String(items.length));
+    $('addonGrid').innerHTML = '';
+    $('emptyState').hidden = items.length > 0 || !!$('libraryError').hidden === false;
+    if (!items.length) return;
+    const fragment = document.createDocumentFragment();
+    items.forEach(addon => {
+      const card = document.createElement('article');
+      card.className = 'addon-card';
+      card.tabIndex = 0;
+      card.setAttribute('role','button');
+      card.dataset.addon = addon.id;
+      const cover = publicCover(addon.cover_path);
+      const description = addon.short_description || addon.description || t('noDetails');
+      const date = formatDate(addon.created_at);
+      card.innerHTML =
+        (cover ? '<img class="addon-cover" src="' + escapeHTML(cover) + '" alt="" loading="lazy">' : '<div class="addon-cover cover-fallback">▧</div>') +
+        '<div class="addon-body"><div class="card-meta"><span class="category-tag">' + escapeHTML(addon.category || 'Addon') + '</span>' +
+        (addon.is_premium ? '<span class="premium-tag">' + escapeHTML(t('premiumTag')) + '</span>' : '<span>' + escapeHTML(date) + '</span>') +
+        '</div><h3>' + escapeHTML(addon.title) + '</h3><p>' + escapeHTML(description) + '</p>' +
+        '<div class="card-bottom"><span>' + escapeHTML(addon.creator_name || 'MineCyber') + '</span><strong>' + Number(addon.view_count || 0).toLocaleString() + ' ' + escapeHTML(t('views')) + ' →</strong></div></div>';
+      fragment.appendChild(card);
+    });
+    $('addonGrid').appendChild(fragment);
+  }
+
+  function openDetail(addon) {
+    state.selectedAddon = addon;
+    $('homePage').hidden = true;
+    $('detailPage').hidden = false;
+    history.replaceState(null,'','#addon/' + encodeURIComponent(addon.slug || addon.id));
+    renderDetail(addon);
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  function renderDetail(addon) {
+    if (!addon) return;
+    const cover = publicCover(addon.cover_path);
+    const canEdit = isOwner() || (state.profile?.role === 'admin' && addon.creator_id === state.user?.id);
+    const version = (addon.minecraft_versions || []).join(', ') || '—';
+    const life = addon.lifetime_access_enabled && Number(addon.lifetime_price_mmk) > 0;
+    let panelActions = '';
+    if (canEdit) panelActions += '<button class="outline-btn full-width" id="editAddonButton" type="button">' + escapeHTML(t('edit')) + '</button><button class="owner-action full-width" id="deleteAddonButton" type="button">' + escapeHTML(t('delete')) + '</button>';
+    const detail = $('detailContent');
+    detail.innerHTML =
+      '<div class="detail-layout"><div><img class="detail-image" src="' + escapeHTML(cover) + '" alt="' + escapeHTML(addon.title) + '">' +
+      '<div class="detail-copy"><span class="category-tag">' + escapeHTML(addon.category) + '</span><h1>' + escapeHTML(addon.title) + '</h1>' +
+      '<p>' + escapeHTML(addon.description || addon.short_description || t('noDetails')) + '</p></div>' +
+      '<div class="detail-section"><h3>' + escapeHTML(t('install')) + '</h3><p>' + escapeHTML(addon.instructions || t('noDetails')) + '</p></div></div>' +
+      '<aside class="detail-panel"><div class="card-meta"><span>' + escapeHTML(t('version')) + '</span><strong>' + escapeHTML(addon.latest_version || '1.0.0') + '</strong></div>' +
+      '<div class="card-meta"><span>Minecraft</span><strong>' + escapeHTML(version) + '</strong></div>' +
+      '<div class="card-meta"><span>' + escapeHTML(t('file')) + '</span><strong>' + escapeHTML(addon.file_name || '—') + '</strong></div>' +
+      '<div class="card-meta"><span>' + escapeHTML(t('size')) + '</span><strong>' + escapeHTML(formatBytes(addon.file_size)) + '</strong></div>' +
+      '<div class="card-meta"><span>' + escapeHTML(t('creator')) + '</span><strong>' + escapeHTML(addon.creator_name || '—') + '</strong></div>' +
+      '<button class="primary-btn" id="downloadAddonButton" type="button">' + escapeHTML(t('download')) + ' ↓</button>' +
+      (life ? '<button class="outline-btn full-width" id="buyLifetimeButton" type="button">' + escapeHTML(t('buyLifetime')) + ' · ' + Number(addon.lifetime_price_mmk).toLocaleString() + ' MMK</button>' : '') +
+      panelActions + '<small>' + escapeHTML(t('downloadLimit')) + '</small></aside></div>';
+    $('downloadAddonButton').addEventListener('click',downloadSelectedAddon);
+    $('editAddonButton')?.addEventListener('click',() => openUploadModal(addon));
+    $('deleteAddonButton')?.addEventListener('click',deleteSelectedAddon);
+    $('buyLifetimeButton')?.addEventListener('click',openLifetimeModal);
+  }
+
+  function parseDriveId(value) {
+    const raw = String(value || '').trim();
+    if (/^[A-Za-z0-9_-]{10,}$/.test(raw)) return raw;
+    try {
+      const url = new URL(raw);
+      if (!['drive.google.com','docs.google.com'].includes(url.hostname)) return '';
+      const match = url.pathname.match(/\/(?:file|document|spreadsheets|presentation)\/d\/([A-Za-z0-9_-]+)/);
+      const id = match?.[1] || url.searchParams.get('id') || '';
+      return /^[A-Za-z0-9_-]{10,}$/.test(id) ? id : '';
+    } catch (_) { return ''; }
+  }
+
+  async function downloadSelectedAddon() {
+    const addon = state.selectedAddon;
+    if (!addon) return;
+    if (!state.user) { setAuthMode('signin'); openModal('authModal'); setMessage('authMessage',t('signInToDownload')); return; }
+    const button = $('downloadAddonButton');
+    button.disabled = true;
+    button.textContent = t('loadingDetail');
+    try {
+      const {data,error} = await state.client.auth.getSession();
+      if (error || !data.session?.access_token) throw new Error('AUTH_REQUIRED');
+      const config = window.MINECYBER_CONFIG;
+      const response = await fetch(config.supabaseUrl + '/functions/v1/download-addon',{
+        method:'POST',
+        headers:{apikey:config.supabaseAnonKey,Authorization:'Bearer ' + data.session.access_token,'Content-Type':'application/json',Accept:'application/octet-stream'},
+        body:JSON.stringify({addonId:addon.id})
+      });
+      if (!response.ok) {
+        const raw = await response.text();
+        let payload = {};
+        try { payload = JSON.parse(raw); } catch (_) {}
+        throw new Error(payload.error || payload.message || raw || ('Download failed (' + response.status + ')'));
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = addon.file_name || 'MineCyber-addon.zip';
+      document.body.appendChild(link); link.click(); link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url),60000);
+      const used = Number(response.headers.get('x-minecyber-daily-used'));
+      if (Number.isFinite(used) && used >= 0 && !isPremium()) notify(t('dailyDownloads') + ': ' + used + ' / 5');
+      else notify(t('download') + ' ✓');
+    } catch (error) {
+      console.error('MineCyber v2 download failed:',error);
+      const message = error.message || 'Download failed.';
+      if (message.includes('DAILY_LIMIT_REACHED') || message.includes('5 downloads')) notify(t('downloadLimit'),true);
+      else if (message.includes('GOOGLE_DRIVE_API_DISABLED')) notify('Google Drive API is disabled. Owner must enable it.',true);
+      else if (message.includes('GOOGLE_DRIVE_FILE_NOT_ACCESSIBLE')) notify('Google Drive file is not shared with the MineCyber service account.',true);
+      else notify(message,true);
+    } finally {
+      button.disabled = false;
+      button.textContent = t('download') + ' ↓';
+    }
+  }
+
+  function uploadStorageFile(bucket,path,file) {
+    return state.client.storage.from(bucket).upload(path,file,{upsert:false,contentType:file.type || undefined,cacheControl:'3600'});
+  }
+
+  async function openUploadModal(addon = null) {
+    if (!isAdmin()) { notify(t('uploadOnly'),true); return; }
+    state.editingAddon = addon;
+    $('uploadForm').reset();
+    $('addonTitle').value = addon?.title || '';
+    $('addonCategory').value = addon?.category || 'Mods';
+    $('addonVersion').value = (addon?.minecraft_versions || []).join(', ') || '1.21.x';
+    $('addonReleaseVersion').value = addon?.latest_version || '1.0.0';
+    $('addonDriveFileName').value = addon?.file_name || '';
+    $('addonFileSize').value = addon?.file_size ? String((Number(addon.file_size) / 1048576).toFixed(2)) : '0';
+    $('addonDriveFile').value = '';
+    $('addonShort').value = addon?.short_description || '';
+    $('addonDescription').value = addon?.description || '';
+    $('addonInstructions').value = addon?.instructions || '';
+    $('addonPremiumOnly').checked = !!addon?.is_premium;
+    $('addonCover').required = !addon;
+    $('addonDriveFile').required = !addon;
+    $('publishAddonButton').textContent = addon ? t('saveChanges') : t('publishAddon');
+    if (addon?.cover_path) {
+      $('coverPreviewImage').src = publicCover(addon.cover_path);
+      $('coverPreview').hidden = false;
+    } else { $('coverPreview').hidden = true; $('coverPreviewImage').removeAttribute('src'); }
+    setMessage('uploadMessage',t('uploadFormHelp'));
+    openModal('uploadModal');
+  }
+
+  async function saveAddon(event) {
+    event.preventDefault();
+    if (!isAdmin() || !state.user) { setMessage('uploadMessage',t('uploadOnly'),true); return; }
+    const button = $('publishAddonButton');
+    button.disabled = true;
+    button.textContent = t('uploadWorking');
+    setMessage('uploadMessage',t('uploadWorking'));
+    let uploadedCover = '';
+    try {
+      const editing = state.editingAddon;
+      const title = $('addonTitle').value.trim();
+      const driveInput = $('addonDriveFile').value.trim();
+      const driveId = driveInput ? parseDriveId(driveInput) : (editing?.drive_file_id || '');
+      const fileName = $('addonDriveFileName').value.trim() || editing?.file_name || '';
+      const sizeMb = Number($('addonFileSize').value || 0);
+      const sizeBytes = Math.round(sizeMb * 1048576);
+      const coverFile = $('addonCover').files?.[0];
+      if (!driveId) throw new Error(t('driveIdError'));
+      if (!/\.(mcaddon|mcpack|mcworld|zip)$/i.test(fileName)) throw new Error(t('fileExtError'));
+      if (!Number.isFinite(sizeMb) || sizeMb < 0 || sizeMb > 100) throw new Error('Archive size must be from 0 to 100 MB.');
+      if (!editing && !coverFile) throw new Error(t('coverRequired'));
+      if (coverFile && coverFile.size > 5 * 1024 * 1024) throw new Error('Cover image must be 5 MB or smaller.');
+      const stamp = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,8);
+      let coverPath = editing?.cover_path || '';
+      if (coverFile) {
+        const safeName = coverFile.name.replace(/[^a-zA-Z0-9._-]/g,'-');
+        uploadedCover = state.user.id + '/' + stamp + '-' + safeName;
+        const upload = await uploadStorageFile('addon-covers',uploadedCover,coverFile);
+        if (upload.error) throw new Error(t('coverFailed') + upload.error.message);
+        coverPath = uploadedCover;
+      }
+      const drivePath = 'drive:' + driveId;
+      const record = {
+        title, slug:editing?.slug || (slugify(title) + '-' + stamp.slice(-4)),
+        short_description:$('addonShort').value.trim(),
+        description:$('addonDescription').value.trim(),
+        category:$('addonCategory').value,
+        minecraft_versions:$('addonVersion').value.split(',').map(value => value.trim()).filter(Boolean),
+        cover_path:coverPath, file_path:drivePath, drive_file_id:driveId, file_name:fileName,
+        file_size:sizeBytes, instructions:$('addonInstructions').value.trim(),
+        is_premium:$('addonPremiumOnly').checked, latest_version:editing?.latest_version || $('addonReleaseVersion').value.trim() || '1.0.0',
+        creator_id:editing?.creator_id || state.user.id,
+        creator_name:editing?.creator_name || state.profile?.username || state.user.email.split('@')[0],
+        status:'published', updated_at:new Date().toISOString()
+      };
+      if (isOwner()) {
+        record.lifetime_access_enabled = !!editing?.lifetime_access_enabled;
+        record.lifetime_price_mmk = editing?.lifetime_price_mmk || null;
+      }
+      let addonId = editing?.id;
+      if (editing) {
+        const {error} = await state.client.from('addons').update(record).eq('id',editing.id);
+        if (error) throw new Error(t('saveFailed') + error.message);
+      } else {
+        const {data,error} = await state.client.from('addons').insert(record).select('id').single();
+        if (error) throw new Error(t('saveFailed') + error.message);
+        addonId = data?.id;
+        if (!addonId) throw new Error('The database did not return the new addon ID.');
+        const versionResult = await state.client.from('addon_versions').insert({
+          addon_id:addonId,version:record.latest_version,changelog:'Initial release',
+          file_path:drivePath,drive_file_id:driveId,file_name:fileName,file_size:sizeBytes,created_by:state.user.id
+        });
+        if (versionResult.error) {
+          console.error('Addon version history was not written:',versionResult.error);
+          notify(t('uploadPartial') + versionResult.error.message,true);
+        }
+      }
+      state.editingAddon = null;
+      closeModal('uploadModal');
+      notify(t('uploadSuccess'));
+      await loadAddons();
+      const refreshed = state.addons.find(item => item.id === addonId);
+      if (refreshed) openDetail(refreshed);
+      else if (!editing) notify('The addon was saved but is not visible in the public library. Please check its publish status.',true);
+    } catch (error) {
+      console.error('MineCyber v2 upload failed:',error);
+      if (uploadedCover) {
+        const cleanup = await state.client.storage.from('addon-covers').remove([uploadedCover]);
+        if (cleanup.error) console.warn('Could not remove unused cover:',cleanup.error.message);
+      }
+      setMessage('uploadMessage',error.message || t('uploadFailed'),true);
+      notify(error.message || t('uploadFailed'),true);
+    } finally {
+      button.disabled = false;
+      button.textContent = state.editingAddon ? t('saveChanges') : t('publishAddon');
+    }
+  }
+
+  async function deleteSelectedAddon() {
+    const addon = state.selectedAddon;
+    if (!addon) return;
+    const allowed = isOwner() || (state.profile?.role === 'admin' && addon.creator_id === state.user?.id);
+    if (!allowed) return;
+    if (!window.confirm(t('deleteConfirm'))) return;
+    const {error} = await state.client.from('addons').delete().eq('id',addon.id);
+    if (error) { notify(t('actionFailed') + error.message,true); return; }
+    if (addon.cover_path) await state.client.storage.from('addon-covers').remove([addon.cover_path]);
+    notify(t('deleted'));
+    state.selectedAddon = null;
+    $('detailPage').hidden = true;
+    $('homePage').hidden = false;
+    history.replaceState(null,'','#home');
+    await loadAddons();
+  }
+
+  async function handleAuth(event) {
+    event.preventDefault();
+    const email = $('authEmail').value.trim();
+    const password = $('authPassword').value;
+    const button = $('authSubmit');
+    button.disabled = true;
+    const old = button.textContent;
+    try {
+      if (state.authMode === 'signup') {
+        const username = $('authUsername').value.trim();
+        if (password !== $('authConfirmPassword').value) throw new Error('Passwords do not match.');
+        const {data,error} = await state.client.auth.signUp({email,password,options:{data:{username:username || email.split('@')[0]}}});
+        if (error) throw error;
+        if (!data.session) setMessage('authMessage','Account created. Check your email if confirmation is required.');
+        else { closeModal('authModal'); notify(t('signupSuccess')); }
+      } else {
+        const {error} = await state.client.auth.signInWithPassword({email,password});
+        if (error) throw error;
+        closeModal('authModal');
+        notify(t('loginSuccess'));
+      }
+    } catch (error) {
+      console.error('MineCyber v2 auth failed:',error);
+      setMessage('authMessage',(state.authMode === 'signup' ? t('signupFailed') : t('authFailed')) + (error.message || ''),true);
+    } finally { button.disabled = false; button.textContent = old; }
+  }
+
+  function setAuthMode(mode) {
+    state.authMode = mode === 'signup' ? 'signup' : 'signin';
+    document.querySelectorAll('[data-auth-mode]').forEach(button => button.classList.toggle('active',button.dataset.authMode === state.authMode));
+    $('usernameField').hidden = state.authMode !== 'signup';
+    $('confirmPasswordField').hidden = state.authMode !== 'signup';
+    $('authPassword').autocomplete = state.authMode === 'signup' ? 'new-password' : 'current-password';
+    $('authTitle').textContent = state.authMode === 'signup' ? t('createAccount') : t('welcomeBack');
+    $('authSubmit').textContent = state.authMode === 'signup' ? t('createAccount') : t('signIn');
+    setMessage('authMessage','');
+  }
+
+  async function forgotPassword() {
+    const email = $('authEmail').value.trim();
+    if (!email) { setMessage('authMessage','Enter your email address first.',true); return; }
+    const {error} = await state.client.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin + '/#reset-password'});
+    if (error) setMessage('authMessage',error.message,true);
+    else setMessage('authMessage',t('forgotSent'));
+  }
+
+  async function openPremium() {
+    if (!state.user) { setAuthMode('signin'); openModal('authModal'); setMessage('authMessage',t('signInRequired')); return; }
+    if (isPremium()) { setMessage('paymentMessage',t('alreadyPremium')); }
+    openModal('premiumModal');
+  }
+
+  async function submitPayment(event) {
+    event.preventDefault();
+    if (!state.user) { setMessage('paymentMessage',t('loginFirstPayment'),true); return; }
+    if (!state.profile?.account_id) { setMessage('paymentMessage',t('paymentNotReady'),true); return; }
+    const proof = $('paymentProof').files?.[0];
+    if (!proof) { setMessage('paymentMessage',t('missingProof'),true); return; }
+    if (!['image/jpeg','image/png','image/webp'].includes(proof.type) || proof.size > 10 * 1024 * 1024) {
+      setMessage('paymentMessage','Use a JPG, PNG or WebP image smaller than 10 MB.',true); return;
+    }
+    const button = $('sendPaymentRequest'); button.disabled = true;
+    let path = '';
+    try {
+      path = state.user.id + '/' + Date.now() + '-' + crypto.randomUUID() + '-' + proof.name.replace(/[^a-zA-Z0-9._-]/g,'-');
+      const upload = await uploadStorageFile('payment-proofs',path,proof);
+      if (upload.error) throw upload.error;
+      const reference = [$('paymentMethod').value,$('paymentReference').value.trim()].filter(Boolean).join(' · ');
+      const {data,error} = await state.client.from('premium_payment_requests').insert({
+        user_id:state.user.id,account_id:state.profile.account_id,proof_path:path,reference:reference || null,amount_mmk:5000,status:'pending'
+      }).select('id,account_id').single();
+      if (error) throw error;
+      if (!data?.id) throw new Error('Payment request confirmation failed.');
+      $('paymentForm').reset();
+      setMessage('paymentMessage',t('paymentSent'));
+      notify(t('paymentSent'));
+    } catch (error) {
+      if (path) await state.client.storage.from('payment-proofs').remove([path]);
+      setMessage('paymentMessage',t('paymentFailed') + error.message,true);
+      notify(t('paymentFailed') + error.message,true);
+    } finally { button.disabled = false; }
+  }
+
+  async function openLifetimeModal() {
+    if (!state.user) { setAuthMode('signin'); openModal('authModal'); setMessage('authMessage',t('signInRequired')); return; }
+    if (!state.selectedAddon?.lifetime_access_enabled) return;
+    $('lifetimeTitle').textContent = t('purchased') + ' · ' + state.selectedAddon.title;
+    $('lifetimePriceText').textContent = Number(state.selectedAddon.lifetime_price_mmk || 0).toLocaleString() + ' MMK';
+    openModal('lifetimeModal');
+  }
+
+  async function submitLifetimePayment(event) {
+    event.preventDefault();
+    const addon = state.selectedAddon;
+    if (!state.user || !addon) { setMessage('lifetimeMessage',t('signInRequired'),true); return; }
+    const proof = $('lifetimeProof').files?.[0];
+    if (!proof) { setMessage('lifetimeMessage',t('missingProof'),true); return; }
+    let path = '';
+    const button = $('submitLifetime'); button.disabled = true;
+    try {
+      path = state.user.id + '/' + Date.now() + '-' + crypto.randomUUID() + '-' + proof.name.replace(/[^a-zA-Z0-9._-]/g,'-');
+      const upload = await uploadStorageFile('payment-proofs',path,proof);
+      if (upload.error) throw upload.error;
+      const {error} = await state.client.from('addon_purchase_requests').insert({
+        user_id:state.user.id,addon_id:addon.id,account_id:state.profile?.account_id,
+        proof_path:path,reference:$('lifetimeReference').value.trim() || null,
+        amount_mmk:Number(addon.lifetime_price_mmk),status:'pending'
+      });
+      if (error) throw error;
+      setMessage('lifetimeMessage',t('paymentSent'));
+      $('lifetimeForm').reset();
+      notify(t('paymentSent'));
+    } catch (error) {
+      if (path) await state.client.storage.from('payment-proofs').remove([path]);
+      setMessage('lifetimeMessage',error.message,true);
+    } finally { button.disabled = false; }
+  }
+
+  async function openHistory() {
+    if (!state.user) return;
+    $('historyList').textContent = t('loading');
+    openModal('historyModal');
+    const {data,error} = await state.client.from('downloads')
+      .select('id,downloaded_at,addons(title)').eq('user_id',state.user.id)
+      .order('downloaded_at',{ascending:false}).limit(40);
+    if (error) { $('historyList').textContent = error.message; return; }
+    if (!data?.length) { $('historyList').textContent = t('emptyHistory'); return; }
+    $('historyList').innerHTML = data.map(row =>
+      '<div class="history-item"><strong>' + escapeHTML(row.addons?.title || 'Addon') + '</strong><small>' +
+      escapeHTML(t('historyDate')) + ' ' + escapeHTML(formatDate(row.downloaded_at)) + '</small></div>'
+    ).join('');
+  }
+
+  async function openOwnerPanel(tab = 'users') {
+    if (!isOwner()) return;
+    state.ownerTab = tab;
+    document.querySelectorAll('[data-owner-tab]').forEach(button => button.classList.toggle('active',button.dataset.ownerTab === tab));
+    openModal('ownerModal');
+    await renderOwnerPanel();
+  }
+
+  async function renderOwnerPanel() {
+    const host = $('ownerPanelContent');
+    host.textContent = t('loading');
+    if (state.ownerTab === 'users') {
+      const {data,error} = await state.client.from('profiles')
+        .select('id,account_id,username,email,role,plan,premium_until,is_suspended')
+        .order('created_at',{ascending:false}).limit(100);
+      if (error) { host.textContent = error.message; return; }
+      if (!data?.length) { host.textContent = t('noUsers'); return; }
+      host.innerHTML = '<div class="owner-table-wrap"><table class="owner-table"><thead><tr><th>' + t('account') + '</th><th>' +
+        t('plan') + '</th><th>' + t('role') + '</th><th>' + t('access') + '</th></tr></thead><tbody>' +
+        data.map(user => {
+          const activePremium = user.plan === 'premium' && (!user.premium_until || new Date(user.premium_until) > new Date());
+          return '<tr><td><strong>' + escapeHTML(user.username || user.email) + '</strong><br><small>' + escapeHTML(user.email || '') + '</small><br><small>' + escapeHTML(user.account_id || '') + '</small></td>' +
+            '<td>' + (activePremium ? 'Premium' : 'Free') + '<br><button class="owner-action" data-premium-user="' + escapeHTML(user.id) + '" data-active="' + activePremium + '">' +
+            (activePremium ? t('removePremium') : t('addMonth')) + '</button></td>' +
+            '<td><select data-role-user="' + escapeHTML(user.id) + '" ' + (user.role === 'owner' ? 'disabled' : '') + '><option value="user" ' + (user.role === 'user' ? 'selected' : '') + '>User</option><option value="admin" ' + (user.role === 'admin' ? 'selected' : '') + '>Admin</option><option value="owner" ' + (user.role === 'owner' ? 'selected' : '') + '>Owner</option></select></td>' +
+            '<td>' + (user.role === 'owner' ? 'Protected' : '<button class="owner-action" data-suspend-user="' + escapeHTML(user.id) + '" data-suspended="' + !!user.is_suspended + '">' + (user.is_suspended ? t('restore') : t('suspend')) + '</button>') + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+      host.querySelectorAll('[data-role-user]').forEach(select => select.addEventListener('change',async () => {
+        const {error} = await state.client.rpc('set_user_role',{p_user_id:select.dataset.roleUser,p_role:select.value});
+        if (error) notify(t('actionFailed') + error.message,true); else notify(t('userUpdated'));
+      }));
+      host.querySelectorAll('[data-suspend-user]').forEach(button => button.addEventListener('click',async () => {
+        const suspend = button.dataset.suspended !== 'true';
+        const {error} = await state.client.rpc('set_user_suspension',{p_user_id:button.dataset.suspendUser,p_suspended:suspend});
+        if (error) notify(t('actionFailed') + error.message,true); else await renderOwnerPanel();
+      }));
+      host.querySelectorAll('[data-premium-user]').forEach(button => button.addEventListener('click',async () => {
+        const active = button.dataset.active !== 'true';
+        const {error} = await state.client.rpc('set_user_premium',{p_user_id:button.dataset.premiumUser,p_active:active});
+        if (error) notify(t('actionFailed') + error.message,true); else await renderOwnerPanel();
+      }));
+    } else if (state.ownerTab === 'payments') {
+      const {data,error} = await state.client.from('premium_payment_requests')
+        .select('id,user_id,account_id,proof_path,reference,amount_mmk,status,created_at,profiles!premium_payment_requests_user_id_fkey(username,email)')
+        .eq('status','pending').order('created_at',{ascending:true}).limit(50);
+      if (error) { host.textContent = error.message; return; }
+      if (!data?.length) { host.textContent = t('noPendingPayments'); return; }
+      const cards = await Promise.all(data.map(async item => {
+        const {data:signed} = await state.client.storage.from('payment-proofs').createSignedUrl(item.proof_path,3600);
+        return '<article class="request-card"><div class="request-card-head"><strong>' + escapeHTML(item.account_id || '—') + '</strong><strong>' +
+          Number(item.amount_mmk || 5000).toLocaleString() + ' MMK</strong></div><p>' +
+          escapeHTML(item.profiles?.username || item.profiles?.email || 'User') + ' · ' + escapeHTML(formatDate(item.created_at)) + '</p>' +
+          '<p>' + escapeHTML(item.reference || '') + '</p>' +
+          (signed?.signedUrl ? '<a href="' + escapeHTML(signed.signedUrl) + '" target="_blank" rel="noopener"><img src="' + escapeHTML(signed.signedUrl) + '" alt="Payment proof"></a>' : '<p>Proof image is not available.</p>') +
+          '<div class="request-actions"><button class="primary-btn" data-review="approve" data-id="' + escapeHTML(item.id) + '">' + t('approve') + '</button><button class="owner-action" data-review="reject" data-id="' + escapeHTML(item.id) + '">' + t('reject') + '</button></div></article>';
+      }));
+      host.innerHTML = cards.join('');
+      host.querySelectorAll('[data-review]').forEach(button => button.addEventListener('click',async () => {
+        const approve = button.dataset.review === 'approve';
+        if (!window.confirm(approve ? t('confirmApprove') : t('confirmReject'))) return;
+        const {error} = await state.client.rpc('review_premium_request',{p_request_id:button.dataset.id,p_approve:approve});
+        if (error) notify(t('actionFailed') + error.message,true);
+        else { notify(t(approve ? 'approved' : 'rejected')); await renderOwnerPanel(); }
+      }));
+    } else {
+      if (!state.addons.length) await loadAddons();
+      if (!state.addons.length) { host.textContent = t('noAddons'); return; }
+      host.innerHTML = '<div class="owner-table-wrap"><table class="owner-table"><thead><tr><th>' + t('addons') + '</th><th>' + t('category') + '</th><th></th></tr></thead><tbody>' +
+        state.addons.map(item => '<tr><td><strong>' + escapeHTML(item.title) + '</strong><br><small>' + escapeHTML(item.creator_name || '') + '</small></td><td>' +
+          escapeHTML(item.category) + '</td><td><button class="owner-action" data-edit-addon="' + escapeHTML(item.id) + '">' + t('edit') + '</button> <button class="owner-action" data-delete-addon="' + escapeHTML(item.id) + '">' + t('delete') + '</button></td></tr>'
+        ).join('') + '</tbody></table></div>';
+      host.querySelectorAll('[data-edit-addon]').forEach(button => button.addEventListener('click',() => {
+        const item = state.addons.find(addon => addon.id === button.dataset.editAddon);
+        closeModal('ownerModal');
+        openUploadModal(item);
+      }));
+      host.querySelectorAll('[data-delete-addon]').forEach(button => button.addEventListener('click',async () => {
+        const item = state.addons.find(addon => addon.id === button.dataset.deleteAddon);
+        state.selectedAddon = item;
+        await deleteSelectedAddon();
+        await renderOwnerPanel();
+      }));
+    }
+  }
+
+  function bindEvents() {
+    $('languageToggle').addEventListener('click',() => setLanguage(state.lang === 'en' ? 'my' : 'en'));
+    $('glassToggle').addEventListener('click',() => setGlass(!state.glass));
+    $('accountButton').addEventListener('click',() => { $('accountMenu').hidden = !$('accountMenu').hidden; });
+    document.addEventListener('click',event => {
+      if (!$('accountMenu').contains(event.target) && !$('accountButton').contains(event.target)) $('accountMenu').hidden = true;
+    });
+    $('menuSignIn').addEventListener('click',() => { $('accountMenu').hidden = true; setAuthMode('signin'); openModal('authModal'); });
+    $('menuPremium').addEventListener('click',() => { $('accountMenu').hidden = true; openPremium(); });
+    $('premiumButton').addEventListener('click',openPremium);
+    $('menuHistory').addEventListener('click',() => { $('accountMenu').hidden = true; openHistory(); });
+    $('menuOwner').addEventListener('click',() => { $('accountMenu').hidden = true; openOwnerPanel(); });
+    $('ownerDashboardButton').addEventListener('click',() => openOwnerPanel());
+    $('signOutButton').addEventListener('click',async () => { await state.client.auth.signOut(); $('accountMenu').hidden = true; notify(t('signOutSuccess')); });
+    ['uploadButton','heroUploadButton','communityUploadButton'].forEach(id => $(id).addEventListener('click',() => openUploadModal()));
+    $('searchInput').addEventListener('input',event => { state.search = event.target.value; renderAddons(); });
+    $('sortSelect').addEventListener('change',event => { state.sort = event.target.value; renderAddons(); });
+    $('categoryRow').addEventListener('click',event => {
+      const button = event.target.closest('[data-category]');
+      if (!button) return;
+      state.category = button.dataset.category;
+      document.querySelectorAll('[data-category]').forEach(node => node.classList.toggle('active',node === button));
+      renderAddons();
+    });
+    $('addonGrid').addEventListener('click',event => {
+      const card = event.target.closest('[data-addon]');
+      if (card) { const addon = state.addons.find(item => item.id === card.dataset.addon); if (addon) openDetail(addon); }
+    });
+    $('addonGrid').addEventListener('keydown',event => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      const card = event.target.closest('[data-addon]');
+      if (!card) return;
+      event.preventDefault();
+      const addon = state.addons.find(item => item.id === card.dataset.addon);
+      if (addon) openDetail(addon);
+    });
+    $('backButton').addEventListener('click',() => { state.selectedAddon = null; $('detailPage').hidden = true; $('homePage').hidden = false; history.replaceState(null,'','#home'); window.scrollTo(0,0); });
+    $('retryButton').addEventListener('click',loadAddons);
+    $('authForm').addEventListener('submit',handleAuth);
+    $('forgotPasswordButton').addEventListener('click',forgotPassword);
+    document.querySelectorAll('[data-auth-mode]').forEach(button => button.addEventListener('click',() => setAuthMode(button.dataset.authMode)));
+    $('uploadForm').addEventListener('submit',saveAddon);
+    $('addonCover').addEventListener('change',() => {
+      const file = $('addonCover').files?.[0];
+      if (!file) { $('coverPreview').hidden = true; return; }
+      $('coverPreviewImage').src = URL.createObjectURL(file);
+      $('coverPreview').hidden = false;
+    });
+    $('paymentForm').addEventListener('submit',submitPayment);
+    $('copyPaymentNumber').addEventListener('click',async () => {
+      try { await navigator.clipboard.writeText('09770212232'); notify(t('copySuccess')); }
+      catch (_) { notify('09 770 212 232'); }
+    });
+    $('menuPremium').addEventListener('click',() => { if (state.profile?.account_id) $('paymentAccountId').textContent = state.profile.account_id; });
+    $('lifetimeForm').addEventListener('submit',submitLifetimePayment);
+    document.querySelectorAll('[data-owner-tab]').forEach(button => button.addEventListener('click',() => {
+      state.ownerTab = button.dataset.ownerTab;
+      document.querySelectorAll('[data-owner-tab]').forEach(item => item.classList.toggle('active',item === button));
+      renderOwnerPanel();
+    }));
+    document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click',() => closeModal(button.dataset.close)));
+    document.querySelectorAll('.modal-backdrop').forEach(backdrop => backdrop.addEventListener('click',event => { if (event.target === backdrop) closeModal(backdrop.id); }));
+    document.addEventListener('keydown',event => {
+      if (event.key === 'Escape') {
+        document.querySelectorAll('.modal-backdrop:not([hidden])').forEach(modal => closeModal(modal.id));
+        $('accountMenu').hidden = true;
+      }
+      if (event.key === '/' && !['INPUT','TEXTAREA'].includes(document.activeElement.tagName)) {
+        event.preventDefault(); $('searchInput').focus();
+      }
+    });
+  }
+
+  async function initialize() {
+    try {
+      const savedLang = localStorage.getItem('minecyber-language');
+      if (savedLang === 'my' || savedLang === 'en') state.lang = savedLang;
+      const savedGlass = localStorage.getItem('minecyber-glass');
+      if (savedGlass === '1' || savedGlass === '0') state.glass = savedGlass === '1';
+    } catch (_) {}
+    setLanguage(state.lang);
+    setGlass(state.glass,false);
+    bindEvents();
+    const config = window.MINECYBER_CONFIG || {};
+    if (!window.supabase?.createClient || !config.supabaseUrl || !config.supabaseAnonKey) {
+      state.connected = false;
+      showLibraryError(t('accountUnavailable'));
+      return;
+    }
+    state.client = window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey,{
+      auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true,flowType:'pkce'},
+      global:{fetch:createSameOriginAuthFetch(config.supabaseUrl)}
+    });
+    state.connected = true;
+    try {
+      const {data,error} = await state.client.auth.getSession();
+      if (error) console.warn('MineCyber initial session restore:',error.message);
+      state.user = data?.session?.user || null;
+    } catch (error) { console.warn('MineCyber session restore failed:',error); state.user = null; }
+    renderAccount();
+    await Promise.allSettled([loadAddons(),loadProfile()]);
+    state.client.auth.onAuthStateChange((event,session) => {
+      state.user = session?.user || null;
+      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED' || event === 'TOKEN_REFRESHED') {
+        window.setTimeout(async () => {
+          await Promise.allSettled([loadProfile(),loadAddons()]);
+          renderAccount();
+        },0);
+      }
+    });
+    if (window.location.hash.startsWith('#addon/')) {
+      const slug = decodeURIComponent(window.location.hash.slice(7));
+      const addon = state.addons.find(item => item.slug === slug || item.id === slug);
+      if (addon) openDetail(addon);
+    }
+    $('paymentAccountId').textContent = state.profile?.account_id || '—';
+  }
+
+  bindEvents();
+  initialize().catch(error => {
+    console.error('MineCyber v2 startup failed:',error);
+    showLibraryError(error.message || t('accountUnavailable'));
+  });
+})();
