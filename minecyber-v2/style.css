@@ -89,8 +89,7 @@ body:not(.no-glass) .site-header{
   backdrop-filter:blur(28px) saturate(175%);
   -webkit-backdrop-filter:blur(28px) saturate(175%);
 }
-body:not(.no-glass) .glass-surface,
-body:not(.no-glass) .account-menu{
+body:not(.no-glass) .glass-surface:not(.account-menu){
   position:relative;
   border-color:rgba(226,241,255,.24);
   background:
@@ -326,3 +325,59 @@ body.no-glass .owner-rate>span,body.no-glass .owner-rate-track,body.no-glass .ow
   .owner-user-tools{align-items:stretch;flex-direction:column}
   .owner-user-search{width:100%}
 }
+
+
+/* Account popover, upload shortcut and branded payment controls. */
+.site-header{isolation:isolate}
+.site-header .account-menu{position:absolute;top:70px;right:max(24px,calc((100vw - 1220px)/2));z-index:55;pointer-events:auto}
+body:not(.no-glass) .site-header .account-menu{position:absolute}
+.account-btn{position:relative;z-index:1;cursor:pointer;touch-action:manipulation}
+.upload-fab{
+  position:fixed;right:clamp(16px,calc((100vw - 1160px)/2),40px);bottom:24px;z-index:80;
+  display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:58px;
+  padding:0 20px;border:1px solid rgba(229,255,233,.55);border-radius:19px;
+  background:linear-gradient(135deg,#c4f3cb,#83d69b 58%,#65bc8c);color:#102016;
+  font-weight:800;box-shadow:0 14px 36px rgba(67,169,103,.28),inset 0 1px 0 rgba(255,255,255,.72);
+  cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,filter .18s ease;
+}
+.upload-fab>span{font-size:30px;line-height:1;font-weight:500}
+.upload-fab small{font-size:12px;font-weight:800}
+.upload-fab:hover{transform:translateY(-3px);filter:brightness(1.05);box-shadow:0 18px 42px rgba(67,169,103,.36),inset 0 1px 0 rgba(255,255,255,.72)}
+.upload-fab:active{transform:translateY(0)}
+.upload-fab:focus-visible{outline:3px solid #c9eaff;outline-offset:3px}
+.payment-instructions-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.payment-instructions-head>span{padding:4px 7px;border-radius:99px;background:rgba(168,227,176,.10);color:var(--accent);font-size:9px;font-weight:800;white-space:nowrap}
+.payment-method-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.payment-method-card{position:relative;display:flex;align-items:center;gap:9px;min-width:0;min-height:66px;padding:9px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.025);cursor:pointer;transition:border-color .18s,background .18s,box-shadow .18s}
+.payment-method-card:has(input:checked){border-color:rgba(168,227,176,.58);background:rgba(168,227,176,.09);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 0 1px rgba(168,227,176,.08)}
+.payment-method-card:focus-within{outline:2px solid rgba(168,227,176,.45);outline-offset:2px}
+.payment-method-card input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.payment-logo{width:42px;height:42px;flex:0 0 42px;display:block;object-fit:cover;border-radius:10px;background:#0754a5}
+.payment-logo.wave-logo{background:#ffe100;object-position:center}
+.payment-method-copy{display:grid;gap:2px;min-width:0;pointer-events:none}
+.payment-method-copy strong{font-size:12px;line-height:1.2}
+.payment-method-copy small{font-size:9px;line-height:1.35;color:var(--muted)}
+.payment-recipient{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0;padding:11px;border:1px solid rgba(168,227,176,.2);border-radius:11px;background:rgba(168,227,176,.055)}
+.payment-recipient>div{display:grid;gap:3px;min-width:0}
+.payment-recipient small{font-size:9px;color:var(--muted)}
+.payment-recipient strong{font:700 19px var(--display);letter-spacing:.2px;color:var(--accent);white-space:nowrap}
+.payment-recipient .copy-btn{flex:0 0 auto}
+.payment-steps{margin:10px 0 8px;padding-left:19px;color:#cbd8ce;font-size:10px;line-height:1.8}
+.payment-note{display:block;color:var(--muted);font-size:10px;line-height:1.6}
+.payment-instructions-compact{margin:12px 0;padding:12px}
+.payment-instructions-compact .payment-method-card{min-height:60px}
+.payment-instructions-compact .payment-logo{width:36px;height:36px;flex-basis:36px}
+@media(max-width:700px){
+  .site-header .account-menu{top:104px;right:10px;width:min(290px,calc(100vw - 20px))}
+  .upload-fab{right:15px;bottom:16px;min-height:54px;padding:0 16px;border-radius:17px}
+  .upload-fab>span{font-size:27px}
+  .upload-fab small{font-size:11px}
+  .payment-method-grid{gap:6px}
+  .payment-method-card{gap:7px;padding:8px;min-height:62px}
+  .payment-logo{width:36px;height:36px;flex-basis:36px}
+  .payment-method-copy strong{font-size:11px}
+  .payment-method-copy small{font-size:8px}
+  .payment-recipient{gap:7px;padding:9px}
+  .payment-recipient strong{font-size:17px}
+}
+@media(prefers-reduced-motion:reduce){.upload-fab,.payment-method-card{transition:none}}
