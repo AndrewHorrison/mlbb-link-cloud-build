@@ -769,3 +769,31 @@ create trigger stamp_payment_request_account_id
 before insert on public.premium_payment_requests
 for each row
 execute function private.stamp_payment_request_account_id();
+
+
+-- Return only the currently authenticated user's profile to the frontend.
+-- This keeps role display independent from broad profile-table visibility.
+create or replace function public.get_my_profile()
+returns table (
+  id uuid,
+  username text,
+  email text,
+  role text,
+  plan text,
+  premium_until timestamptz,
+  is_suspended boolean,
+  account_id text
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select p.id, p.username, p.email, p.role, p.plan, p.premium_until, p.is_suspended, p.account_id
+  from public.profiles as p
+  where p.id = (select auth.uid())
+  limit 1;
+$function$;
+
+revoke all on function public.get_my_profile() from public, anon;
+grant execute on function public.get_my_profile() to authenticated;
