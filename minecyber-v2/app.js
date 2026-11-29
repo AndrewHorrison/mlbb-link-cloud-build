@@ -434,7 +434,6 @@
 
   async function loadAddons() {
     if (!state.client) { showLibraryError(t('accountUnavailable')); return false; }
-    // Reuse an active request instead of drawing duplicate loading skeletons.
     if (state.addonsLoadPromise) return state.addonsLoadPromise;
 
     if (!state.addonsLoaded) {
@@ -446,11 +445,54 @@
 
     const loadPromise = (async () => {
       try {
-        const columns = 'id,slug,title,short_description,description,category,minecraft_versions,cover_path,creator_name,creator_id,latest_version,file_path,drive_file_id,file_name,file_size,instructions,is_premium,lifetime_access_enabled,lifetime_price_mmk,download_count,view_count,created_at,status';
-        const {data,error} = await state.client.from('addons').select(columns)
-          .eq('status','published').order('created_at',{ascending:false}).range(0,499);
-        if (error) throw error;
-        state.addons = data || [];
+        let data = null;
+        let proxyError = null;
+
+        // Primary route: same-origin Vercel function in Tokyo, close to the
+        // Supabase database. The public catalogue can be safely CDN-cached.
+        const proxyController = new AbortController();
+        const proxyTimer = window.setTimeout(() => proxyController.abort(),11000);
+        try {
+          const response = await fetch('/api/addons',{
+            method:'GET',
+            headers:{Accept:'application/json'},
+            signal:proxyController.signal
+          });
+          const payload = await response.json().catch(() => null);
+          if (!response.ok) {
+            throw new Error(payload?.message || 'Library proxy returned HTTP ' + response.status + '.');
+          }
+          if (!Array.isArray(payload)) throw new Error('The library proxy returned an invalid response.');
+          data = payload;
+        } catch (error) {
+          proxyError = error;
+          console.warn('MineCyber Vercel library proxy failed; trying direct Supabase:',error);
+        } finally {
+          window.clearTimeout(proxyTimer);
+        }
+
+        // Fallback: direct Supabase read with its own bounded timeout.
+        if (!data) {
+          const directController = new AbortController();
+          const directTimer = window.setTimeout(() => directController.abort(),18000);
+          try {
+            const columns = 'id,slug,title,short_description,description,category,minecraft_versions,cover_path,creator_name,creator_id,latest_version,file_path,drive_file_id,file_name,file_size,instructions,is_premium,lifetime_access_enabled,lifetime_price_mmk,download_count,view_count,created_at,status';
+            const {data:directData,error} = await state.client.from('addons').select(columns)
+              .eq('status','published').order('created_at',{ascending:false}).range(0,499)
+              .abortSignal(directController.signal);
+            if (error) throw error;
+            data = directData || [];
+          } catch (directError) {
+            const proxyMessage = proxyError?.name === 'AbortError'
+              ? 'Vercel library proxy timed out.'
+              : (proxyError?.message || 'Vercel library proxy unavailable.');
+            throw new Error(proxyMessage + ' Supabase fallback: ' + (directError?.message || 'request failed'));
+          } finally {
+            window.clearTimeout(directTimer);
+          }
+        }
+
+        state.addons = data;
         state.addonsLoaded = true;
         $('libraryError').hidden = true;
         $('retryButton').hidden = true;
