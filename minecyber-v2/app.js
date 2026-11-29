@@ -772,6 +772,29 @@
         if (error) notify(t('actionFailed') + error.message,true);
         else { notify(t(approve ? 'approved' : 'rejected')); await renderOwnerPanel(); }
       }));
+    } else if (state.ownerTab === 'lifetime') {
+      const {data,error} = await state.client.from('addon_purchase_requests')
+        .select('id,user_id,addon_id,account_id,proof_path,reference,amount_mmk,status,created_at,profiles!addon_purchase_requests_user_id_fkey(username,email),addons(title)')
+        .eq('status','pending').order('created_at',{ascending:true}).limit(50);
+      if (error) { host.textContent = error.message; return; }
+      if (!data?.length) { host.textContent = t('noPendingPayments'); return; }
+      const cards = await Promise.all(data.map(async item => {
+        const {data:signed} = await state.client.storage.from('payment-proofs').createSignedUrl(item.proof_path,3600);
+        return '<article class="request-card"><div class="request-card-head"><strong>' + escapeHTML(item.account_id || '—') +
+          '</strong><strong>' + Number(item.amount_mmk || 0).toLocaleString() + ' MMK</strong></div><p>' +
+          escapeHTML(item.profiles?.username || item.profiles?.email || 'User') + ' · ' + escapeHTML(item.addons?.title || 'Addon') +
+          ' · ' + escapeHTML(formatDate(item.created_at)) + '</p><p>' + escapeHTML(item.reference || '') + '</p>' +
+          (signed?.signedUrl ? '<a href="' + escapeHTML(signed.signedUrl) + '" target="_blank" rel="noopener"><img src="' + escapeHTML(signed.signedUrl) + '" alt="Lifetime payment proof"></a>' : '<p>Proof image is not available.</p>') +
+          '<div class="request-actions"><button class="primary-btn" data-lifetime-review="approve" data-id="' + escapeHTML(item.id) + '">' + t('approve') +
+          '</button><button class="owner-action" data-lifetime-review="reject" data-id="' + escapeHTML(item.id) + '">' + t('reject') + '</button></div></article>';
+      }));
+      host.innerHTML = cards.join('');
+      host.querySelectorAll('[data-lifetime-review]').forEach(button => button.addEventListener('click',async () => {
+        const approve = button.dataset.lifetimeReview === 'approve';
+        const {error:reviewError} = await state.client.rpc('review_addon_purchase_request',{p_request_id:button.dataset.id,p_approve:approve});
+        if (reviewError) notify(t('actionFailed') + reviewError.message,true);
+        else { notify(t(approve ? 'approved' : 'rejected')); await renderOwnerPanel(); }
+      }));
     } else {
       if (!state.addons.length) await loadAddons();
       if (!state.addons.length) { host.textContent = t('noAddons'); return; }
@@ -911,7 +934,6 @@
     $('paymentAccountId').textContent = state.profile?.account_id || '—';
   }
 
-  bindEvents();
   initialize().catch(error => {
     console.error('MineCyber v2 startup failed:',error);
     showLibraryError(error.message || t('accountUnavailable'));
