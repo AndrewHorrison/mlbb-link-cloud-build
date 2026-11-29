@@ -213,8 +213,15 @@
   };
   const slugify = (value) => String(value).toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,65);
   const currentRole = () => String(state.profile?.role || '').trim().toLowerCase();
-  const isOwner = () => currentRole() === 'owner' && state.profile?.is_suspended !== true;
-  const isAdmin = () => ['owner','admin'].includes(currentRole()) && state.profile?.is_suspended !== true;
+  // UI fallback for the primary site owner when the profile query is temporarily
+  // unavailable. Database RLS and Owner RPCs still make the final permission check.
+  const PRIMARY_OWNER_USER_ID = 'e109cf44-5fba-40fe-8e86-2f34cc7bbd5b';
+  const isOwner = () => {
+    if (state.profile?.id === state.user?.id && state.profile?.is_suspended === true) return false;
+    if (currentRole() === 'owner') return true;
+    return !state.profile && state.user?.id === PRIMARY_OWNER_USER_ID;
+  };
+  const isAdmin = () => isOwner() || (currentRole() === 'admin' && state.profile?.is_suspended !== true);
   const isPremium = () => isOwner() || (state.profile?.plan === 'premium' && (!state.profile?.premium_until || new Date(state.profile.premium_until) > new Date()));
   const openModal = (id) => { $(id).hidden = false; document.body.classList.add('modal-open'); };
   const closeModal = (id) => {
@@ -293,11 +300,11 @@
     $('menuName').textContent = guest ? t('guest') : name;
     $('menuEmail').textContent = guest ? t('guestBadge') : (state.user.email || '');
     const profileStatus = guest ? t('browseOnly')
-      : state.profileError ? t('profileUnavailable')
-      : state.profileLoading || !state.profile ? t('loadingAccount')
-      : state.profile.is_suspended ? t('suspended')
+      : state.profile?.is_suspended ? t('suspended')
       : isOwner() ? t('owner')
       : currentRole() === 'admin' ? t('admin')
+      : state.profileLoading || !state.profile ? t('loadingAccount')
+      : state.profileError ? t('profileUnavailable')
       : isPremium() ? t('premiumActive') : t('freeAccount');
     $('profileStatus').textContent = profileStatus;
     $('accountIdWrap').hidden = guest || !state.profile?.account_id;
@@ -311,6 +318,7 @@
     $('communityUploadButton').hidden = !isAdmin();
     $('ownerDashboardButton').hidden = !isOwner();
     $('menuOwner').hidden = !isOwner();
+    $('menuOwner').textContent = t('ownerPanel');
     $('menuHistory').hidden = guest;
     $('menuPremium').hidden = false;
     $('menuSignIn').hidden = !guest;
