@@ -747,7 +747,7 @@
   async function forgotPassword() {
     const email = $('authEmail').value.trim();
     if (!email) { setMessage('authMessage','Enter your email address first.',true); return; }
-    const {error} = await state.client.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin + '/#reset-password'});
+    const {error} = await state.client.auth.resetPasswordForEmail(email,{redirectTo:'https://minecyper-website.vercel.app/#reset-password'});
     if (error) setMessage('authMessage',error.message,true);
     else setMessage('authMessage',t('forgotSent'));
   }
