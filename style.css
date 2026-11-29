@@ -1245,3 +1245,8 @@ body.glass-off .request-account-id{
 #addonPurchaseModal .price-card { margin: 16px 0; }
 #addonPurchaseModal .payment-account-card, #addonPurchaseModal .payment-number-card { margin-top: 12px; }
 @media (max-width: 640px) { .owner-lifetime-settings { padding: 13px; } #addonPurchaseModal .modal { width: min(100% - 20px, 520px); max-height: calc(100dvh - 20px); overflow: auto; } .addon-purchase-form .form-input { min-width: 0; } }
+
+.addon-access-badge { display:inline-flex; align-items:center; width:fit-content; max-width:100%; padding:5px 9px; border-radius:999px; font-size:11px; line-height:1.25; font-weight:650; overflow-wrap:anywhere; }
+.addon-lifetime-badge { color:#f4d9a0; background:rgba(184,133,49,.16); border:1px solid rgba(221,175,92,.28); }
+.addon-premium-badge { color:#d9ccff; background:rgba(143,112,230,.15); border:1px solid rgba(143,112,230,.26); }
+.owner-tabs { display:flex; flex-wrap:wrap; gap:8px; }
