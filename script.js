@@ -565,7 +565,7 @@
   $('addonCover').addEventListener('change',()=>{const file=$('addonCover').files[0];if(!file){$('coverPreviewWrap').hidden=true;return;}const url=URL.createObjectURL(file);$('coverPreviewImage').src=url;$('coverPreviewWrap').hidden=false;});
   $('sendPaymentRequest').addEventListener('click',sendPaymentRequest);
   $('copyPaymentNumber').addEventListener('click',async()=>{
-    const number=$('paymentPhoneNumber').textContent.trim();
+    const number=$('paymentPhoneNumber').dataset.copyValue||$('paymentPhoneNumber').textContent.replace(/\s+/g,'').trim();
     try{
       await navigator.clipboard.writeText(number);
       $('copyPaymentNumber').textContent='Copied!';
