@@ -699,6 +699,102 @@
     return state.client.storage.from(bucket).upload(path,file,{upsert:false,contentType:file.type || undefined,cacheControl:'3600'});
   }
 
+  async function prepareCoverImage(file) {
+    let source, width, height, closeSource = () => {};
+    if (typeof createImageBitmap === 'function') {
+      try {
+        const bitmap = await createImageBitmap(file);
+        source = bitmap;
+        width = bitmap.width;
+        height = bitmap.height;
+        closeSource = () => bitmap.close();
+      } catch (_) {}
+    }
+    if (!source) {
+      const objectUrl = URL.createObjectURL(file);
+      try {
+        const image = await new Promise((resolve,reject) => {
+          const element = new Image();
+          element.onload = () => resolve(element);
+          element.onerror = () => reject(new Error('The selected cover image could not be opened.'));
+          element.src = objectUrl;
+        });
+        source = image;
+        width = image.naturalWidth;
+        height = image.naturalHeight;
+      } finally {
+        URL.revokeObjectURL(objectUrl);
+      }
+    }
+    try {
+      if (!width || !height) throw new Error('The selected cover image is invalid.');
+      const scale = Math.min(1,1440 / width,1440 / height);
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1,Math.round(width * scale));
+      canvas.height = Math.max(1,Math.round(height * scale));
+      const context = canvas.getContext('2d',{alpha:false});
+      if (!context) throw new Error('Your browser could not prepare the cover image.');
+      context.fillStyle = '#ffffff';
+      context.fillRect(0,0,canvas.width,canvas.height);
+      context.drawImage(source,0,0,canvas.width,canvas.height);
+
+      let blob = await new Promise(resolve => canvas.toBlob(resolve,'image/webp',0.82));
+      if (!blob || !['image/webp','image/jpeg'].includes(blob.type)) {
+        blob = await new Promise(resolve => canvas.toBlob(resolve,'image/jpeg',0.82));
+      }
+      if (!blob) throw new Error('Your browser could not compress the cover image.');
+      if (blob.size > 2800 * 1024) {
+        blob = await new Promise(resolve => canvas.toBlob(resolve,'image/jpeg',0.68));
+      }
+      if (!blob || blob.size > 3 * 1024 * 1024) {
+        throw new Error('The compressed cover is still too large. Choose a smaller image.');
+      }
+      return {blob,type:blob.type || 'image/jpeg',extension:blob.type === 'image/webp' ? 'webp' : 'jpg'};
+    } finally {
+      closeSource();
+    }
+  }
+
+  async function uploadCoverImage(path,prepared,accessToken) {
+    const controller = new AbortController();
+    let timedOut = false;
+    const timer = window.setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    },18000);
+    try {
+      const response = await fetch('/api/upload-cover',{
+        method:'POST',
+        headers:{
+          Authorization:'Bearer ' + accessToken,
+          'Content-Type':prepared.type,
+          'X-MineCyber-Cover-Path':path,
+          Accept:'application/json'
+        },
+        credentials:'same-origin',
+        cache:'no-store',
+        body:prepared.blob,
+        signal:controller.signal
+      });
+      const responseText = await response.text();
+      let payload = {};
+      try { payload = responseText ? JSON.parse(responseText) : {}; } catch (_) {}
+      if (!response.ok) {
+        throw new Error(payload.message || payload.msg || payload.error || ('Cover upload service returned HTTP ' + response.status + '.'));
+      }
+      return payload;
+    } catch (error) {
+      if (timedOut || error?.name === 'AbortError') {
+        const timeoutError = new Error('Cover upload timed out. Please retry with a smaller image.');
+        timeoutError.name = 'TimeoutError';
+        throw timeoutError;
+      }
+      throw error;
+    } finally {
+      window.clearTimeout(timer);
+    }
+  }
+
   async function openUploadModal(addon = null) {
     if (!isAdmin()) { notify(t('uploadOnly'),true); return; }
     state.editingAddon = addon;
@@ -764,14 +860,19 @@
       if (!editing && !coverFile) throw new Error(t('coverRequired'));
       if (coverFile && coverFile.size > 5 * 1024 * 1024) throw new Error('Cover image must be 5 MB or smaller.');
 
+      const {data:sessionData,error:sessionError} = await state.client.auth.getSession();
+      if (sessionError) throw sessionError;
+      const accessToken = sessionData?.session?.access_token;
+      if (!accessToken) throw new Error('Your login session expired. Sign in again and retry.');
+
       const stamp = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,8);
       let coverPath = editing?.cover_path || '';
       if (coverFile) {
         showStep(t('uploadCoverStep'));
-        const safeName = coverFile.name.replace(/[^a-zA-Z0-9._-]/g,'-');
-        uploadedCover = state.user.id + '/' + stamp + '-' + safeName;
-        const upload = await uploadStorageFile('addon-covers',uploadedCover,coverFile);
-        if (upload.error) throw new Error(t('coverFailed') + upload.error.message);
+        const preparedCover = await prepareCoverImage(coverFile);
+        const safeBaseName = coverFile.name.replace(/\.[^.]+$/,'').replace(/[^a-zA-Z0-9._-]/g,'-').slice(0,80) || 'cover';
+        uploadedCover = state.user.id + '/' + stamp + '-' + safeBaseName + '.' + preparedCover.extension;
+        await uploadCoverImage(uploadedCover,preparedCover,accessToken);
         coverPath = uploadedCover;
       }
 
@@ -801,11 +902,6 @@
       }
 
       showStep(t('saveAddonStep'));
-      const {data:sessionData,error:sessionError} = await state.client.auth.getSession();
-      if (sessionError) throw sessionError;
-      const accessToken = sessionData?.session?.access_token;
-      if (!accessToken) throw new Error('Your login session expired. Sign in again and retry.');
-
       const requestBody = editing
         ? {action:'update',id:editing.id,record}
         : {action:'create',record};
@@ -871,15 +967,8 @@
         ? 'The request timed out. Refresh the library and check whether the addon was saved before trying again.'
         : (error.message || t('uploadFailed'));
 
-      // Image cleanup is best-effort only. Never let a second network request
-      // keep the publish/edit button disabled after the primary action fails.
-      if (uploadedCover && currentStep === t('uploadCoverStep')) {
-        state.client.storage.from('addon-covers').remove([uploadedCover])
-          .then(({error:cleanupError}) => {
-            if (cleanupError) console.warn('Could not remove unused cover:',cleanupError.message);
-          })
-          .catch(cleanupError => console.warn('Could not remove unused cover:',cleanupError));
-      }
+      // The server upload may have completed before a connection dropped; do not
+      // start a second direct Storage request that could leave the UI hanging.
       setMessage('uploadMessage',t('uploadFailed') + message,true);
       notify(t('uploadFailed') + message,true);
     } finally {
