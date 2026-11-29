@@ -1261,3 +1261,15 @@ body.glass-off .request-account-id{
 .download-progress-track.is-indeterminate span{width:35%!important;animation:minecyber-download-indeterminate 1.25s ease-in-out infinite}
 @keyframes minecyber-download-indeterminate{0%{transform:translateX(-120%)}100%{transform:translateX(350%)}}
 @media(prefers-reduced-motion:reduce){.download-progress-track span{transition:none}.download-progress-track.is-indeterminate span{animation:none;width:100%!important}}
+
+
+/* Owner dashboard: live visitor presence */
+.online-status-card{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:0 0 16px;padding:14px 15px;border:1px solid rgba(155,218,168,.18);border-radius:13px;background:linear-gradient(110deg,rgba(116,181,129,.09),rgba(255,255,255,.025))}
+.online-status-info{min-width:0}
+.online-status-heading{display:flex;align-items:center;gap:8px;color:#e2eee4;font-size:12px;font-weight:700}
+.online-live-dot{width:8px;height:8px;flex:none;border-radius:50%;background:#88d99b;box-shadow:0 0 0 3px rgba(136,217,155,.12),0 0 12px rgba(136,217,155,.55)}
+.online-status-info p{margin:5px 0 0 16px;color:var(--muted);font-size:10px;line-height:1.4}
+.online-status-number{display:grid;justify-items:end;gap:3px;flex:none}
+.online-status-number strong{color:var(--green);font:600 25px/1 var(--display);font-variant-numeric:tabular-nums}
+.online-status-number small{color:var(--muted-2);font-size:9px;text-align:right}
+@media(max-width:420px){.online-status-card{padding:12px;gap:8px}.online-status-info p{max-width:155px}}
