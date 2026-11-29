@@ -168,8 +168,8 @@
     const style = addon.cover_style || 'cover-moss';
     const image = cover ? `<img loading="lazy" decoding="async" src="${escapeHtml(cover)}" alt="${escapeHtml(addon.title)} cover">` : `<div class="cover-art ${escapeHtml(style)}"><span class="cover-icon">${escapeHtml(addon.icon || '🧱')}</span></div>`;
     const accessBadge = addon.lifetime_access_enabled
-      ? `<span class="addon-access-badge addon-lifetime-badge">Lifetime · ${Number(addon.lifetime_price_mmk||0).toLocaleString('en-US')} MMK</span>`
-      : addon.is_premium ? '<span class="addon-access-badge addon-premium-badge">Premium</span>' : '';
+      ? `<span class="addon-access-badge addon-lifetime-badge">Optional lifetime · ${Number(addon.lifetime_price_mmk||0).toLocaleString('en-US')} MMK</span>`
+      : addon.is_premium ? '<span class="addon-access-badge addon-premium-badge">Premium label · free download</span>' : '';
     return `<article class="addon-card" data-addon="${escapeHtml(addon.id)}" tabindex="0" role="button" aria-label="View ${escapeHtml(addon.title)}"><div class="addon-cover">${image}</div><span class="addon-name">${escapeHtml(addon.title)}</span>${accessBadge}</article>`;
   }
   function renderAddons() {
@@ -405,12 +405,15 @@
           <div class="spec-row"><span>Latest version</span><strong>${escapeHtml(addon.latest_version||'1.0.0')}</strong></div>
           <div class="spec-row"><span>File size</span><strong>${formatBytes(addon.file_size)}</strong></div>
           <div class="spec-row"><span>Updated</span><strong>${formatDate(addon.updated_at||addon.created_at)}</strong></div>
-          <div class="spec-row"><span>Access</span><strong>${lifetimeOwned?'Lifetime access owned':lifetimeEnabled?'Lifetime · '+lifetimePrice.toLocaleString('en-US')+' MMK':addon.is_premium?'Premium':'Free'}</strong></div>
+          <div class="spec-row"><span>Download access</span><strong>${isPremium()||isOwner()?'Unlimited with Premium':'Free · 5 downloads/day'}</strong></div>
+          <button class="primary-button detail-download" id="downloadAddonButton" type="button">Download addon ↓</button>
           ${lifetimeEnabled && !lifetimeOwned
             ? (lifetimePurchasePending
-              ? '<button class="secondary-button detail-download" type="button" disabled>Payment under review</button>'
-              : '<button class="primary-button detail-download" id="buyLifetimeAddonButton" type="button">Buy lifetime access · '+lifetimePrice.toLocaleString('en-US')+' MMK</button>')
-            : '<button class="primary-button detail-download" id="downloadAddonButton" type="button">Download addon ↓</button>'}
+              ? '<p class="modal-footnote">Optional lifetime purchase is under review. You can still download this addon within your daily limit.</p>'
+              : '<button class="secondary-button detail-download" id="buyLifetimeAddonButton" type="button">Optional lifetime purchase · '+lifetimePrice.toLocaleString('en-US')+' MMK</button>')
+            : lifetimeEnabled && lifetimeOwned
+              ? '<p class="modal-footnote">Lifetime purchase recorded. Free accounts still have 5 downloads per day.</p>'
+              : ''}
           ${canManage?`<div class="detail-actions"><button class="secondary-button" id="editAddonButton">Edit details</button><button class="secondary-button" id="updateAddonButton">Update version</button><button class="secondary-button danger-text" id="deleteAddonButton">Delete</button></div>`:''}
           ${!isConnected?'<p class="modal-footnote">Preview content · connect Supabase for real files</p>':''}
         </aside>
@@ -640,7 +643,6 @@
   async function downloadSelectedAddon() {
     if(!currentUser){openModal('authModal');setAuthMode('signin');setMessage('authMessage','Sign in or create an account to download addons.');return;}
     if(!isConnected||isDemoAddon(selectedAddon)){showToast('This is preview content. Real downloads need an addon with a private Drive file.');return;}
-    if(selectedAddon.is_premium&&!isPremium()&&!isOwner()&&!selectedAddonLifetimeOwned){openModal('premiumModal');showToast('This addon requires Premium or lifetime ownership.');return;}
     const button=$('downloadAddonButton');button.disabled=true;button.textContent='Preparing download…';
     try{
       const {data,error,response}=await supabase.functions.invoke('download-addon',{body:{addonId:selectedAddon.id}});
@@ -651,9 +653,7 @@
       window.setTimeout(()=>URL.revokeObjectURL(objectUrl),60000);showToast('Your Google Drive download is starting.');
     }catch(error){
       const message=error.message||'Download failed.';
-      if(message.includes('DAILY_LIMIT_REACHED')||message.includes('5 downloads')){showToast('You have used all 5 downloads today. Premium gives unlimited downloads.');openModal('premiumModal');}
-      else if(message.includes('LIFETIME_PURCHASE_REQUIRED')){showToast('This addon requires lifetime access.');openAddonPurchaseModal();}
-      else if(message.includes('PREMIUM_REQUIRED')){showToast('This addon requires Premium or lifetime ownership.');openModal('premiumModal');}
+      if(message.includes('DAILY_LIMIT_REACHED')||message.includes('5 downloads')){showToast('You have used all 5 downloads for today. Come back tomorrow or upgrade to Premium for unlimited downloads.');}
       else{console.error(error);showToast(message,'error');}
     }finally{button.disabled=false;button.textContent='Download addon ↓';}
   }
