@@ -39,10 +39,16 @@ module.exports = async function handler(req,res) {
     return sendJson(res,405,{code:'METHOD_NOT_ALLOWED',message:'This database request method is not supported.'});
   }
 
-  const authorization = String(req.headers.authorization || '');
-  if (!/^Bearer\s+\S{20,8192}$/i.test(authorization)) {
-    return sendJson(res,401,{code:'AUTH_REQUIRED',message:'Sign in again before opening the Owner dashboard.'});
+  const suppliedAuthorization = String(req.headers.authorization || '');
+  if (suppliedAuthorization && !/^Bearer\\s+\\S{20,8192}$/i.test(suppliedAuthorization)) {
+    return sendJson(res,401,{code:'AUTH_REQUIRED',message:'Your MineCyber login session is invalid. Sign in again.'});
   }
+  if (!suppliedAuthorization && !['GET','HEAD'].includes(req.method)) {
+    return sendJson(res,401,{code:'AUTH_REQUIRED',message:'Sign in again before saving MineCyber data.'});
+  }
+  // Public reads may use the publishable key; authenticated Owner requests
+  // carry the real user JWT and continue to be checked by Supabase RLS.
+  const authorization = suppliedAuthorization || 'Bearer ' + SUPABASE_PUBLISHABLE_KEY;
 
   const path = typeof req.query?.path === 'string' ? req.query.path.trim() : '';
   if (!REST_PATH_PATTERN.test(path)) {
@@ -52,7 +58,7 @@ module.exports = async function handler(req,res) {
   const incoming = new URL(req.url || '/', 'https://' + String(req.headers.host || 'localhost'));
   const upstream = new URL('/rest/v1/' + path.split('/').map(segment => encodeURIComponent(segment)).join('/'), SUPABASE_URL);
   incoming.searchParams.forEach((value,key) => {
-    if (key !== 'path') upstream.searchParams.append(key,value);
+    if (key !== 'path' && key !== '_vercel_share') upstream.searchParams.append(key,value);
   });
 
   const headers = {
@@ -62,7 +68,7 @@ module.exports = async function handler(req,res) {
   };
   const allowedHeaders = [
     'content-type','accept-profile','content-profile','prefer','range',
-    'if-match','if-none-match','x-client-info'
+    'if-match','if-none-match','range-unit','x-client-info'
   ];
   for (const name of allowedHeaders) {
     const value = req.headers[name];
