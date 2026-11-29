@@ -1250,3 +1250,14 @@ body.glass-off .request-account-id{
 .addon-lifetime-badge { color:#f4d9a0; background:rgba(184,133,49,.16); border:1px solid rgba(221,175,92,.28); }
 .addon-premium-badge { color:#d9ccff; background:rgba(143,112,230,.15); border:1px solid rgba(143,112,230,.26); }
 .owner-tabs { display:flex; flex-wrap:wrap; gap:8px; }
+
+ 
+/* Live progress for addon downloads */
+.download-progress{margin-top:12px;padding:12px;border:1px solid rgba(155,218,168,.16);border-radius:11px;background:rgba(255,255,255,.025)}
+.download-progress-label{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px;color:var(--muted);font-size:10px;line-height:1.4}
+.download-progress-label strong{flex:none;color:var(--green);font-size:11px;font-variant-numeric:tabular-nums}
+.download-progress-track{height:7px;overflow:hidden;border-radius:99px;background:#26332a}
+.download-progress-track span{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#83c994,#b3e8bd);transition:width .15s linear}
+.download-progress-track.is-indeterminate span{width:35%!important;animation:minecyber-download-indeterminate 1.25s ease-in-out infinite}
+@keyframes minecyber-download-indeterminate{0%{transform:translateX(-120%)}100%{transform:translateX(350%)}}
+@media(prefers-reduced-motion:reduce){.download-progress-track span{transition:none}.download-progress-track.is-indeterminate span{animation:none;width:100%!important}}
