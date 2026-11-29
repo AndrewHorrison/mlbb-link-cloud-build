@@ -181,6 +181,22 @@
     </section>
   </div>
 
+
+  <div class="modal-backdrop" id="lifetimeModal" hidden>
+    <section class="modal glass-surface" role="dialog" aria-modal="true" aria-labelledby="lifetimeTitle">
+      <button class="modal-close" data-close="lifetimeModal" aria-label="Close">×</button>
+      <div class="modal-kicker" data-i18n="membership">MEMBERSHIP</div><h2 id="lifetimeTitle">Lifetime access</h2>
+      <div class="price-line"><strong id="lifetimePriceText">—</strong><span>MMK · <span data-i18n="purchased">Lifetime access</span></span></div>
+      <p class="modal-description" data-i18n="lifetimeNote">Send the exact amount and attach your proof. The Owner will approve it manually.</p>
+      <form id="lifetimeForm">
+        <label class="field-label" for="lifetimeReference" data-i18n="transactionReference">Transaction reference (optional)</label><input class="field" id="lifetimeReference">
+        <label class="field-label" for="lifetimeProof" data-i18n="chooseProof">Choose payment screenshot</label><input class="field file-field" id="lifetimeProof" type="file" accept="image/png,image/jpeg,image/webp" required>
+        <button class="primary-btn full-width" id="submitLifetime" type="submit" data-i18n="sendProof">Send payment proof</button>
+      </form>
+      <div class="form-message" id="lifetimeMessage" role="status"></div>
+    </section>
+  </div>
+
   <div class="modal-backdrop" id="ownerModal" hidden>
     <section class="modal modal-wide glass-surface" role="dialog" aria-modal="true" aria-labelledby="ownerTitle">
       <button class="modal-close" data-close="ownerModal" aria-label="Close">×</button>
@@ -189,6 +205,7 @@
         <button class="tab active" data-owner-tab="users" data-i18n="users">Users</button>
         <button class="tab" data-owner-tab="payments" data-i18n="payments">Payments</button>
         <button class="tab" data-owner-tab="addons" data-i18n="addons">Addons</button>
+        <button class="tab" data-owner-tab="lifetime" data-i18n="lifetimeRequest">Lifetime requests</button>
       </div>
       <div id="ownerPanelContent" class="owner-content"><p data-i18n="loading">Loading…</p></div>
     </section>
