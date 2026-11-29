@@ -20,10 +20,13 @@
 
   <header class="topbar">
     <div class="topbar-inner">
+      <div class="brand-group">
       <a class="brand" href="#home" aria-label="MineCyber home">
         <span class="brand-mark"><span></span><span></span><span></span><span></span></span>
         <span>Mine<span class="brand-accent">Cyber</span></span>
       </a>
+      <span class="premium-active-indicator" id="navPremiumBadge" hidden><span aria-hidden="true">✦</span> PREMIUM ACTIVE</span>
+      </div>
 
       <label class="searchbox" for="searchInput">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.5 4.5"></path></svg>
@@ -47,6 +50,14 @@
       <div class="profile-menu-head">
         <span class="avatar avatar-large" id="menuAvatar">G</span>
         <div class="profile-menu-identity"><strong id="menuName">Guest</strong><span id="menuEmail">Browsing as guest</span></div>
+      </div>
+      <div class="profile-photo-tools" id="profilePhotoTools" hidden>
+        <div class="profile-photo-actions">
+          <button type="button" id="changeAvatarButton">Change photo</button>
+          <button type="button" id="removeAvatarButton" hidden>Remove</button>
+        </div>
+        <span class="profile-photo-note">Saved only on this device</span>
+        <input id="avatarFileInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
       </div>
       <div class="profile-status" id="profileStatus">Guest · Browse only</div>
       <div class="account-id-menu" id="accountIdMenu" hidden>
