@@ -79,7 +79,7 @@
       libraryErrorTitle:'We could not load the library.', libraryErrorHelp:'Your addons are safe in the database. Check the connection and try again.',
       uploadFormHelp:'Required fields are marked. The archive itself stays in Google Drive.',
       pending:'Pending', approved:'Approved', rejected:'Rejected', refresh:'Refresh',
-      userUpdated:'Account updated.', globalGlass:'Use Liquid Glass', noImage:'No cover image',
+      userUpdated:'Account updated.', confirmSuspend:'Suspend this account?', globalGlass:'Use Liquid Glass', noImage:'No cover image',
       overview:'Overview', analytics:'Analytics', activity:'Activity', refreshDashboard:'Refresh dashboard',
       members:'Members', premiumMembers:'Premium members', activeAccounts:'Active accounts', pendingRequests:'Pending requests',
       publishedAddons:'Published addons', uniqueViews:'Unique views', downloads:'Downloads', downloadRate:'Downloads / views',
@@ -168,7 +168,7 @@
       libraryErrorTitle:'စာကြည့်တိုက်ကို ဖွင့်မရပါ။', libraryErrorHelp:'သင့် Addon များကို Database ထဲတွင် လုံခြုံစွာ သိမ်းထားသည်။ ချိတ်ဆက်မှုစစ်ဆေးပြီး ပြန်ကြိုးစားပါ။',
       uploadFormHelp:'လိုအပ်သော အချက်အလက်များကို ထည့်ပါ။ Archive ဖိုင်ကို Google Drive တွင်သာ ထားပါ။',
       pending:'စောင့်ဆိုင်းဆဲ', approved:'အတည်ပြုပြီး', rejected:'ပယ်ချပြီး', refresh:'ပြန်လည်ဖွင့်ရန်',
-      userUpdated:'အကောင့်အချက်အလက် ပြောင်းလဲပြီးပါပြီ။', globalGlass:'Liquid Glass အသုံးပြုရန်', noImage:'Cover ပုံ မရှိပါ။',
+      userUpdated:'အကောင့်အချက်အလက် ပြောင်းလဲပြီးပါပြီ။', confirmSuspend:'ဒီအကောင့်ကို ဆိုင်းငံ့ထားမလား။', globalGlass:'Liquid Glass အသုံးပြုရန်', noImage:'Cover ပုံ မရှိပါ။',
       overview:'အကျဉ်းချုပ်', analytics:'စာရင်းအင်း', activity:'လုပ်ဆောင်ချက်မှတ်တမ်း', refreshDashboard:'ပြန်လည်စစ်ဆေးရန်',
       members:'အသုံးပြုသူများ', premiumMembers:'Premium အဖွဲ့ဝင်', activeAccounts:'အသုံးပြုနေသောအကောင့်', pendingRequests:'စောင့်ဆိုင်းနေသောတောင်းဆိုမှု',
       publishedAddons:'ထုတ်ဝေထားသော Addon', uniqueViews:'ထူးခြားသောကြည့်ရှုမှု', downloads:'Download အကြိမ်', downloadRate:'Download / ကြည့်ရှုမှု',
@@ -862,8 +862,9 @@
   }
 
   function ownerMetricCard(label,value,note,icon) {
+    const displayValue = typeof value === 'string' ? value : Number(value || 0).toLocaleString();
     return '<article class="owner-metric"><span class="owner-metric-icon">' + icon + '</span><small>' + escapeHTML(label) +
-      '</small><strong>' + escapeHTML(Number(value || 0).toLocaleString()) + '</strong>' +
+      '</small><strong>' + escapeHTML(displayValue) + '</strong>' +
       (note ? '<span class="owner-metric-note">' + escapeHTML(note) + '</span>' : '') + '</article>';
   }
 
@@ -1037,7 +1038,7 @@
         }));
         host.querySelectorAll('[data-suspend-user]').forEach(button => button.addEventListener('click',async () => {
           const suspend = button.dataset.suspended !== 'true';
-          if (!window.confirm(suspend ? t('confirmSuspend') || t('suspend') : t('restore'))) return;
+          if (!window.confirm(suspend ? t('confirmSuspend') : t('restore'))) return;
           const {error} = await state.client.rpc('set_user_suspension',{p_user_id:button.dataset.suspendUser,p_suspended:suspend});
           if (error) notify(t('actionFailed') + error.message,true); else await renderOwnerPanel();
         }));
@@ -1131,7 +1132,7 @@
       wireLifetimeActions();
     } else {
       const {data,error} = await state.client.from('addons')
-        .select('id,title,category,creator_name,view_count,download_count,status')
+        .select('id,title,category,creator_name,cover_path,view_count,download_count,status')
         .order('created_at',{ascending:false}).limit(500);
       if (error) { host.textContent = error.message; return; }
       const addons = data || [];
@@ -1154,11 +1155,13 @@
       host.querySelectorAll('[data-delete-addon]').forEach(button => button.addEventListener('click',async () => {
         const item = addons.find(addon => addon.id === button.dataset.deleteAddon);
         if (!item || !window.confirm(t('deleteConfirm'))) return;
-        const {error:coverError} = item.cover_path ? await state.client.storage.from('addon-covers').remove([item.cover_path]) : {error:null};
         const {error} = await state.client.from('addons').delete().eq('id',item.id);
         if (error) { notify(t('actionFailed') + error.message,true); return; }
-        if (coverError) notify(t('actionFailed') + coverError.message,true);
-        else notify(t('deleted'));
+        if (item.cover_path) {
+          const {error:coverError} = await state.client.storage.from('addon-covers').remove([item.cover_path]);
+          if (coverError) notify(t('actionFailed') + coverError.message,true);
+          else notify(t('deleted'));
+        } else notify(t('deleted'));
         state.selectedAddon = null;
         $('detailPage').hidden = true;
         $('homePage').hidden = false;
