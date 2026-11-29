@@ -175,7 +175,7 @@
       <form id="addonPurchaseForm" class="addon-purchase-form">
         <label class="form-label" for="addonPurchaseMethod">Which app did you use?</label><select class="form-input" id="addonPurchaseMethod" required><option value="KBZPay">KBZPay</option><option value="WavePay">WavePay</option></select>
         <label class="form-label" for="addonPurchaseReference">Transaction ID (optional)</label><input class="form-input" id="addonPurchaseReference" placeholder="Enter your transaction ID">
-        <label class="form-label" for="addonPurchaseProof">Payment screenshot</label><input class="form-input file-input" id="addonPurchaseProof" type="file" accept="image/png,image/jpeg,image/webp" required>
+        <label class="form-label" for="addonPurchaseProof">Payment screenshot</label><input class="form-input file-input" id="addonPurchaseProof" type="file" accept="image/png,image/jpeg,image/webp" required><p class="payment-retention-note">Your screenshot is private and automatically deleted 2 days after upload. Please allow the Owner time to review your purchase.</p>
         <button class="primary-button full-button" id="submitAddonPurchase" type="submit">Submit lifetime purchase</button><p class="form-message" id="addonPurchaseMessage" role="status" aria-live="polite"></p>
       </form><p class="modal-footnote">The Owner checks your screenshot. Your purchase is not activated until it is approved.</p>
     </section>
@@ -244,6 +244,7 @@
           <input class="form-input" id="paymentReference" placeholder="Enter your transaction ID">
           <label class="form-label" for="paymentProof">Payment screenshot</label>
           <input class="form-input file-input" id="paymentProof" type="file" accept="image/png,image/jpeg,image/webp" required>
+          <p class="payment-retention-note">Your screenshot is private and automatically deleted 2 days after upload. Please allow the Owner time to review your payment.</p>
           <button class="primary-button full-button payment-submit" id="sendPaymentRequest" type="button">Submit payment for review</button>
           <p class="form-message" id="paymentMessage" role="status" aria-live="polite"></p>
         </div>
