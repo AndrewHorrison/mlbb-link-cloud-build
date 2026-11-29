@@ -349,18 +349,25 @@
       return;
     }
 
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('id,account_id,username,email,role,plan,premium_until,avatar_url,is_suspended')
-      .eq('id', userAtStart.id)
-      .maybeSingle();
-
+    let data = null;
+    let profileError = null;
+    try {
+      const result = await supabase
+        .from('profiles')
+        .select('id,account_id,username,email,role,plan,premium_until,avatar_url,is_suspended')
+        .eq('id', userAtStart.id)
+        .maybeSingle();
+      data = result.data || null;
+      profileError = result.error || null;
+    } catch (error) {
+      profileError = error;
+    }
     if (currentUser?.id !== userAtStart.id) return;
-    profile = data || null;
-    if (error) console.error('MineCyber profile lookup failed:', error);
+    profile = data;
+    if (profileError) console.error('MineCyber profile lookup failed:', profileError);
 
-    // Always ask Supabase to verify ownership. maybeSingle() can return no row
-    // without an error; this must not silently downgrade an actual owner.
+    // Verify owner status separately so a profile-query failure cannot hide
+    // the management controls or block the public addon library from loading.
     let verifiedOwner = false;
     try {
       const { data: ownerStatus, error: ownerError } = await supabase.rpc('is_owner');
@@ -372,13 +379,21 @@
     }
 
     if (verifiedOwner) currentRole = 'owner';
-    else if (!error && data) currentRole = data.role || 'user';
+    else if (data?.role) currentRole = data.role;
     else currentRole = 'user';
 
+    // Usage is an optional dashboard detail; its failure must never prevent
+    // the account identity, role, and navigation from rendering.
+    try {
+      const { data: usage, error: usageError } = await supabase.rpc('get_daily_download_usage');
+      if (currentUser?.id !== userAtStart.id) return;
+      if (!usageError && usage) dailyUsage = Number(usage.used || 0);
+      else if (usageError) console.warn('MineCyber daily usage could not load:', usageError);
+    } catch (usageError) {
+      console.warn('MineCyber daily usage could not load:', usageError);
+    }
+
     if (currentUser?.id !== userAtStart.id) return;
-    const { data: usage, error: usageError } = await supabase.rpc('get_daily_download_usage');
-    if (currentUser?.id !== userAtStart.id) return;
-    if (!usageError && usage) dailyUsage = Number(usage.used || 0);
     renderAccount();
   }
 
@@ -391,28 +406,26 @@
       return;
     }
 
-    const queryPublished = (columns) => supabase
-      .from('addons')
-      .select(columns)
-      .eq('status', 'published')
-      .order('created_at', { ascending: false });
     const columns = 'id,slug,title,short_description,description,category,cover_path,creator_name,minecraft_versions,latest_version,file_path,drive_file_id,file_name,file_size,instructions,is_premium,lifetime_access_enabled,lifetime_price_mmk,download_count,view_count,created_at,updated_at,creator_id,status';
-    const { data, error } = await queryPublished(columns);
+    try {
+      const { data, error } = await supabase
+        .from('addons')
+        .select(columns)
+        .eq('status', 'published')
+        .order('created_at', { ascending: false });
 
-    if (error) {
+      if (error) throw error;
+      addonList = data || [];
+      addonLoadState = 'ready';
+      $('libraryFootnote').textContent = 'New worlds start here.';
+      renderAddons();
+    } catch (error) {
       console.error('MineCyber online addon library could not load:', error);
       addonList = [];
       addonLoadState = 'error';
       $('libraryFootnote').innerHTML = 'The addon library could not connect. <button type="button" class="owner-action" id="retryAddonLoad">Try again</button>';
-      showToast('Could not load the addon library. Check your connection and try again.', 'error');
       renderAddons();
-      return;
     }
-
-    addonList = data || [];
-    addonLoadState = 'ready';
-    $('libraryFootnote').textContent = 'New worlds start here.';
-    renderAddons();
   }
 
   let guestViewerKey = null;
@@ -1255,18 +1268,26 @@
       });isConnected=true;
       startOnlinePresence();
       loadGlassPreference();
-      supabase.auth.getSession().then(async({data})=>{currentUser=data.session?.user||null;await loadProfile();await loadAddons();});
-      // Keep the Auth listener synchronous. Do not await Supabase queries while
-      // Supabase Auth is notifying subscribers; defer follow-up work until after
-      // the auth event has finished so sign-in cannot get stuck on the auth lock.
+      // Start the addon library independently from account hydration. A slow or
+      // blocked profile request must not leave the whole desktop page empty.
+      supabase.auth.getSession().then(async({data,error})=>{
+        if (error) console.warn('MineCyber session lookup:', error);
+        currentUser=data?.session?.user||null;
+        await Promise.allSettled([loadProfile(),loadAddons()]);
+      }).catch(error=>{
+        console.error('MineCyber session startup failed:',error);
+        currentUser=null;
+        currentRole='guest';
+        renderAccount();
+        loadAddons();
+      });
+      // Keep the Auth listener synchronous. Defer follow-up work until the auth
+      // event has finished to avoid Supabase auth-lock deadlocks.
       supabase.auth.onAuthStateChange((event, session) => {
         currentUser = session?.user || null;
         if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') {
           window.setTimeout(() => {
-            Promise.resolve().then(async () => {
-              await loadProfile();
-              await loadAddons();
-            }).catch(error => {
+            Promise.allSettled([loadProfile(),loadAddons()]).catch(error => {
               console.error('Could not refresh MineCyber after an auth change:', error);
             });
           }, 0);
