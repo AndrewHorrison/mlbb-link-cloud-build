@@ -79,7 +79,17 @@
       libraryErrorTitle:'We could not load the library.', libraryErrorHelp:'Your addons are safe in the database. Check the connection and try again.',
       uploadFormHelp:'Required fields are marked. The archive itself stays in Google Drive.',
       pending:'Pending', approved:'Approved', rejected:'Rejected', refresh:'Refresh',
-      userUpdated:'Account updated.', globalGlass:'Use Liquid Glass', noImage:'No cover image'
+      userUpdated:'Account updated.', globalGlass:'Use Liquid Glass', noImage:'No cover image',
+      overview:'Overview', analytics:'Analytics', activity:'Activity', refreshDashboard:'Refresh dashboard',
+      members:'Members', premiumMembers:'Premium members', activeAccounts:'Active accounts', pendingRequests:'Pending requests',
+      publishedAddons:'Published addons', uniqueViews:'Unique views', downloads:'Downloads', downloadRate:'Downloads / views',
+      lastSevenDays:'Downloads · last 7 days', topAddons:'Top addons', addonPerformance:'Addon performance',
+      viewsShort:'Views', downloadsShort:'Downloads', rateShort:'Rate', noAnalytics:'Analytics will appear as people view and download addons.',
+      noActivity:'No recent activity yet.', recentActivity:'Recent owner activity',
+      downloadsPerViewNote:'Downloads per unique addon view. This can exceed 100% when someone downloads more than once.',
+      performanceNote:'A view is counted once per browser per addon. Downloads count successful downloads.',
+      paymentHistory:'Payment history', allStatuses:'All statuses', searchUsers:'Search by name, email or account ID…',
+      accountProtected:'Protected owner', activeStatus:'Active', viewDetails:'View details'
     },
     my: {
       searchPlaceholder:'Addon များကို ရှာရန်…', premium:'ပရီမီယံ', signIn:'အကောင့်ဝင်ရန်', signOut:'အကောင့်ထွက်ရန်',
@@ -159,6 +169,16 @@
       uploadFormHelp:'လိုအပ်သော အချက်အလက်များကို ထည့်ပါ။ Archive ဖိုင်ကို Google Drive တွင်သာ ထားပါ။',
       pending:'စောင့်ဆိုင်းဆဲ', approved:'အတည်ပြုပြီး', rejected:'ပယ်ချပြီး', refresh:'ပြန်လည်ဖွင့်ရန်',
       userUpdated:'အကောင့်အချက်အလက် ပြောင်းလဲပြီးပါပြီ။', globalGlass:'Liquid Glass အသုံးပြုရန်', noImage:'Cover ပုံ မရှိပါ။',
+      overview:'အကျဉ်းချုပ်', analytics:'စာရင်းအင်း', activity:'လုပ်ဆောင်ချက်မှတ်တမ်း', refreshDashboard:'ပြန်လည်စစ်ဆေးရန်',
+      members:'အသုံးပြုသူများ', premiumMembers:'Premium အဖွဲ့ဝင်', activeAccounts:'အသုံးပြုနေသောအကောင့်', pendingRequests:'စောင့်ဆိုင်းနေသောတောင်းဆိုမှု',
+      publishedAddons:'ထုတ်ဝေထားသော Addon', uniqueViews:'ထူးခြားသောကြည့်ရှုမှု', downloads:'Download အကြိမ်', downloadRate:'Download / ကြည့်ရှုမှု',
+      lastSevenDays:'နောက်ဆုံး ၇ ရက် Download', topAddons:'လူကြိုက်များသော Addon', addonPerformance:'Addon စွမ်းဆောင်ရည်',
+      viewsShort:'ကြည့်ရှုမှု', downloadsShort:'Download', rateShort:'နှုန်း', noAnalytics:'လူများ Addon များကို ကြည့်ရှု၊ Download လုပ်လာသောအခါ စာရင်းပေါ်လာပါမည်။',
+      noActivity:'လတ်တလော လုပ်ဆောင်ချက် မရှိသေးပါ။', recentActivity:'Owner ၏ လတ်တလောလုပ်ဆောင်ချက်',
+      downloadsPerViewNote:'Addon တစ်ခုချင်းစီအတွက် ထူးခြားသောကြည့်ရှုမှုအပေါ် မူတည်သော Download နှုန်းဖြစ်သည်။ တစ်ဦးတည်း Download အကြိမ်များလျှင် ၁၀၀% ကျော်နိုင်သည်။',
+      performanceNote:'Browser တစ်ခုမှ Addon တစ်ခုကို ပထမဆုံးကြည့်ရှုသည့်အကြိမ်ကိုသာ ရေတွက်သည်။ အောင်မြင်သော Download များကို ရေတွက်သည်။',
+      paymentHistory:'ငွေပေးချေမှုမှတ်တမ်း', allStatuses:'အခြေအနေအားလုံး', searchUsers:'အမည်၊ အီးမေးလ် သို့မဟုတ် Account ID ဖြင့်ရှာရန်…',
+      accountProtected:'Owner အကောင့်ကို ကာကွယ်ထားသည်', activeStatus:'အသုံးပြုနေသည်', viewDetails:'အသေးစိတ်ကြည့်ရန်',
       enableLifetimeAccess:'တစ်သက်တာ အသုံးပြုခွင့် ပေးရန်', lifetimePrice:'တစ်သက်တာ စျေးနှုန်း (ကျပ်)'
     }
   };
@@ -353,14 +373,56 @@
         '<div class="addon-body"><div class="card-meta"><span class="category-tag">' + escapeHTML(addon.category || 'Addon') + '</span>' +
         (addon.is_premium ? '<span class="premium-tag">' + escapeHTML(t('premiumTag')) + '</span>' : '<span>' + escapeHTML(date) + '</span>') +
         '</div><h3>' + escapeHTML(addon.title) + '</h3><p>' + escapeHTML(description) + '</p>' +
-        '<div class="card-bottom"><span>' + escapeHTML(addon.creator_name || 'MineCyber') + '</span><strong>' + Number(addon.view_count || 0).toLocaleString() + ' ' + escapeHTML(t('views')) + ' →</strong></div></div>';
+        '<div class="card-bottom"><span>' + escapeHTML(addon.creator_name || 'MineCyber') + '</span><span class="card-stats"><small>◉ ' + Number(addon.view_count || 0).toLocaleString() + ' ' + escapeHTML(t('views')) + '</small><small>↓ ' + Number(addon.download_count || 0).toLocaleString() + ' ' + escapeHTML(t('downloads')) + '</small></span></div></div>';
       fragment.appendChild(card);
     });
     $('addonGrid').appendChild(fragment);
   }
 
+  function getAddonViewerKey() {
+    const keyName = 'minecyber-addon-viewer-key';
+    const makeKey = () => {
+      if (window.crypto?.randomUUID) return window.crypto.randomUUID();
+      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,character => {
+        const random = Math.random() * 16 | 0;
+        return (character === 'x' ? random : (random & 3 | 8)).toString(16);
+      });
+    };
+    try {
+      let key = localStorage.getItem(keyName);
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(key || '')) {
+        key = makeKey();
+        localStorage.setItem(keyName,key);
+      }
+      return key;
+    } catch (_) { return makeKey(); }
+  }
+
+  async function recordAddonView(addonId) {
+    if (!state.client || !addonId) return;
+    try {
+      const {data,error} = await state.client.rpc('record_addon_view',{
+        p_addon_id:addonId,
+        p_viewer_key:getAddonViewerKey()
+      });
+      if (error) throw error;
+      const count = Number(data || 0);
+      const addon = state.addons.find(item => item.id === addonId);
+      if (addon) addon.view_count = count;
+      if (state.selectedAddon?.id === addonId) {
+        state.selectedAddon.view_count = count;
+        const counter = $('detailViewCount');
+        if (counter) counter.textContent = count.toLocaleString();
+      }
+      renderAddons();
+    } catch (error) {
+      console.warn('MineCyber view tracking failed:',error?.message || error);
+    }
+  }
+
   function openDetail(addon) {
     state.selectedAddon = addon;
+    void recordAddonView(addon.id);
     $('homePage').hidden = true;
     $('detailPage').hidden = false;
     history.replaceState(null,'','#addon/' + encodeURIComponent(addon.slug || addon.id));
@@ -387,6 +449,7 @@
       '<div class="card-meta"><span>' + escapeHTML(t('file')) + '</span><strong>' + escapeHTML(addon.file_name || '—') + '</strong></div>' +
       '<div class="card-meta"><span>' + escapeHTML(t('size')) + '</span><strong>' + escapeHTML(formatBytes(addon.file_size)) + '</strong></div>' +
       '<div class="card-meta"><span>' + escapeHTML(t('creator')) + '</span><strong>' + escapeHTML(addon.creator_name || '—') + '</strong></div>' +
+      '<div class="detail-metrics"><div><strong id="detailViewCount">' + Number(addon.view_count || 0).toLocaleString() + '</strong><small>◉ ' + escapeHTML(t('views')) + '</small></div><div><strong>' + Number(addon.download_count || 0).toLocaleString() + '</strong><small>↓ ' + escapeHTML(t('downloads')) + '</small></div></div>' +
       '<button class="primary-btn" id="downloadAddonButton" type="button">' + escapeHTML(t('download')) + ' ↓</button>' +
       (life ? '<button class="outline-btn full-width" id="buyLifetimeButton" type="button">' + escapeHTML(t('buyLifetime')) + ' · ' + Number(addon.lifetime_price_mmk).toLocaleString() + ' MMK</button>' : '') +
       panelActions + '<small>' + escapeHTML(t('downloadLimit')) + '</small></aside></div>';
@@ -784,7 +847,7 @@
     ).join('');
   }
 
-  async function openOwnerPanel(tab = 'users') {
+  async function openOwnerPanel(tab = 'overview') {
     if (!isOwner()) return;
     state.ownerTab = tab;
     document.querySelectorAll('[data-owner-tab]').forEach(button => button.classList.toggle('active',button.dataset.ownerTab === tab));
@@ -792,101 +855,314 @@
     await renderOwnerPanel();
   }
 
+  function ownerDownloadRate(views,downloads) {
+    const safeViews = Math.max(0,Number(views || 0));
+    const safeDownloads = Math.max(0,Number(downloads || 0));
+    return safeViews > 0 ? safeDownloads / safeViews * 100 : 0;
+  }
+
+  function ownerMetricCard(label,value,note,icon) {
+    return '<article class="owner-metric"><span class="owner-metric-icon">' + icon + '</span><small>' + escapeHTML(label) +
+      '</small><strong>' + escapeHTML(Number(value || 0).toLocaleString()) + '</strong>' +
+      (note ? '<span class="owner-metric-note">' + escapeHTML(note) + '</span>' : '') + '</article>';
+  }
+
+  async function renderOwnerOverview(host) {
+    const since = new Date();
+    since.setDate(since.getDate() - 6);
+    since.setHours(0,0,0,0);
+    const [usersResult,paymentsResult,lifetimeResult,addonsResult,downloadsResult] = await Promise.all([
+      state.client.from('profiles').select('id,role,plan,is_suspended,premium_until').limit(1000),
+      state.client.from('premium_payment_requests').select('id,status').limit(1000),
+      state.client.from('addon_purchase_requests').select('id,status').limit(1000),
+      state.client.from('addons').select('id,title,category,status,view_count,download_count').limit(500),
+      state.client.from('downloads').select('id,downloaded_at').gte('downloaded_at',since.toISOString()).order('downloaded_at',{ascending:true}).limit(1000)
+    ]);
+    const failed = [usersResult,paymentsResult,lifetimeResult,addonsResult,downloadsResult].find(result => result.error);
+    if (failed) { host.textContent = failed.error.message; return; }
+
+    const users = usersResult.data || [];
+    const payments = paymentsResult.data || [];
+    const lifetime = lifetimeResult.data || [];
+    const addons = (addonsResult.data || []).filter(item => item.status === 'published');
+    const recentDownloads = downloadsResult.data || [];
+    const activeUsers = users.filter(user => !user.is_suspended);
+    const premiumUsers = activeUsers.filter(user => user.plan === 'premium' && (!user.premium_until || new Date(user.premium_until) > new Date()));
+    const pendingPayments = payments.filter(item => item.status === 'pending').length + lifetime.filter(item => item.status === 'pending').length;
+    const views = addons.reduce((sum,item) => sum + Number(item.view_count || 0),0);
+    const downloads = addons.reduce((sum,item) => sum + Number(item.download_count || 0),0);
+    const rate = ownerDownloadRate(views,downloads);
+    const buckets = [];
+    for (let offset=6;offset>=0;offset--) {
+      const day = new Date();
+      day.setDate(day.getDate()-offset);
+      const key = day.getFullYear() + '-' + String(day.getMonth()+1).padStart(2,'0') + '-' + String(day.getDate()).padStart(2,'0');
+      const count = recentDownloads.filter(item => {
+        const date = new Date(item.downloaded_at);
+        return date.getFullYear() + '-' + String(date.getMonth()+1).padStart(2,'0') + '-' + String(date.getDate()).padStart(2,'0') === key;
+      }).length;
+      buckets.push({label:day.toLocaleDateString(state.lang === 'my' ? 'my-MM' : 'en-US',{weekday:'short'}),count});
+    }
+    const maxDaily = Math.max(1,...buckets.map(item => item.count));
+    const top = addons.slice().sort((a,b) => Number(b.view_count || 0)-Number(a.view_count || 0)).slice(0,4);
+    host.innerHTML =
+      '<div class="owner-metric-grid">' +
+        ownerMetricCard(t('members'),users.length,'', '♙') +
+        ownerMetricCard(t('activeAccounts'),activeUsers.length,'', '●') +
+        ownerMetricCard(t('premiumMembers'),premiumUsers.length,'', '✦') +
+        ownerMetricCard(t('pendingRequests'),pendingPayments,'', '◷') +
+      '</div>' +
+      '<div class="owner-metric-grid owner-metric-grid-secondary">' +
+        ownerMetricCard(t('publishedAddons'),addons.length,'', '▧') +
+        ownerMetricCard(t('uniqueViews'),views,t('performanceNote'), '◉') +
+        ownerMetricCard(t('downloads'),downloads,'', '↓') +
+        ownerMetricCard(t('downloadRate'),rate.toFixed(1) + '%',t('downloadsPerViewNote'), '%') +
+      '</div>' +
+      '<section class="owner-dashboard-card"><div class="owner-section-head"><div><h3>' + t('lastSevenDays') + '</h3><p>' + t('performanceNote') + '</p></div></div>' +
+        '<div class="owner-week-chart">' + buckets.map(item =>
+          '<div class="owner-week-column" title="' + item.count + ' ' + escapeHTML(t('downloadsShort')) + '">' +
+            '<strong>' + item.count + '</strong><div class="owner-week-track"><span style="height:' + Math.max(5,item.count/maxDaily*100) + '%"></span></div><small>' +
+            escapeHTML(item.label) + '</small></div>'
+        ).join('') + '</div></section>' +
+      '<section class="owner-dashboard-card"><div class="owner-section-head"><div><h3>' + t('topAddons') + '</h3><p>' + t('downloadsPerViewNote') + '</p></div>' +
+        '<button type="button" class="owner-action" data-owner-go="analytics">' + t('analytics') + ' →</button></div>' +
+        (top.length ? '<div class="owner-top-list">' + top.map(item => {
+          const itemViews=Number(item.view_count || 0), itemDownloads=Number(item.download_count || 0), itemRate=ownerDownloadRate(itemViews,itemDownloads);
+          return '<div class="owner-top-row"><div class="owner-top-title"><strong>' + escapeHTML(item.title) + '</strong><small>' +
+            escapeHTML(item.category || 'Addon') + '</small></div><div class="owner-top-stats"><strong>' + itemViews.toLocaleString() + '</strong><small>' +
+            escapeHTML(t('viewsShort')) + '</small></div><div class="owner-top-stats"><strong>' + itemDownloads.toLocaleString() + '</strong><small>' +
+            escapeHTML(t('downloadsShort')) + '</small></div><div class="owner-rate"><strong>' + itemRate.toFixed(1) + '%</strong><span><i style="width:' +
+            Math.min(100,itemRate) + '%"></i></span></div></div>';
+        }).join('') + '</div>' : '<p class="owner-empty-note">' + t('noAnalytics') + '</p>') +
+      '</section>';
+    host.querySelectorAll('[data-owner-go]').forEach(button => button.addEventListener('click',() => {
+      state.ownerTab='analytics';
+      document.querySelectorAll('[data-owner-tab]').forEach(item => item.classList.toggle('active',item.dataset.ownerTab === 'analytics'));
+      renderOwnerPanel();
+    }));
+  }
+
+  async function renderOwnerAnalytics(host) {
+    const {data,error} = await state.client.from('addons')
+      .select('id,title,category,status,view_count,download_count')
+      .order('view_count',{ascending:false}).limit(500);
+    if (error) { host.textContent = error.message; return; }
+    const addons = (data || []).filter(item => item.status === 'published');
+    const totalViews = addons.reduce((sum,item) => sum + Number(item.view_count || 0),0);
+    const totalDownloads = addons.reduce((sum,item) => sum + Number(item.download_count || 0),0);
+    const totalRate = ownerDownloadRate(totalViews,totalDownloads);
+    host.innerHTML =
+      '<div class="owner-analytics-summary">' +
+        '<div><small>' + t('uniqueViews') + '</small><strong>' + totalViews.toLocaleString() + '</strong></div>' +
+        '<div><small>' + t('downloads') + '</small><strong>' + totalDownloads.toLocaleString() + '</strong></div>' +
+        '<div><small>' + t('downloadRate') + '</small><strong>' + totalRate.toFixed(1) + '%</strong></div>' +
+      '</div>' +
+      '<section class="owner-dashboard-card"><div class="owner-section-head"><div><h3>' + t('addonPerformance') + '</h3><p>' + t('downloadsPerViewNote') + '</p></div></div>' +
+      (addons.length ? '<div class="owner-performance-list">' + addons.map(item => {
+        const views=Number(item.view_count || 0), downloads=Number(item.download_count || 0), rate=ownerDownloadRate(views,downloads);
+        return '<article class="owner-performance-row"><div class="owner-performance-title"><strong>' + escapeHTML(item.title) +
+          '</strong><small>' + escapeHTML(item.category || 'Addon') + '</small></div><div class="owner-performance-numbers">' +
+          '<span><strong>' + views.toLocaleString() + '</strong><small>' + t('viewsShort') + '</small></span>' +
+          '<span><strong>' + downloads.toLocaleString() + '</strong><small>' + t('downloadsShort') + '</small></span>' +
+          '<span><strong>' + rate.toFixed(1) + '%</strong><small>' + t('rateShort') + '</small></span></div>' +
+          '<div class="owner-rate-track"><i style="width:' + Math.min(100,rate) + '%"></i></div></article>';
+      }).join('') + '</div>' : '<p class="owner-empty-note">' + t('noAnalytics') + '</p>') + '</section>';
+  }
+
+  async function renderOwnerActivity(host) {
+    const {data,error} = await state.client.from('audit_logs')
+      .select('id,action,details,created_at').order('created_at',{ascending:false}).limit(40);
+    if (error) { host.textContent = error.message; return; }
+    if (!data?.length) { host.innerHTML = '<p class="owner-empty-note">' + t('noActivity') + '</p>'; return; }
+    host.innerHTML = '<section class="owner-dashboard-card"><div class="owner-section-head"><div><h3>' + t('recentActivity') +
+      '</h3><p>' + t('activity') + '</p></div></div><div class="owner-activity-list">' + data.map(item => {
+        const details = item.details && typeof item.details === 'object' ? Object.entries(item.details).map(([key,value]) => key + ': ' + String(value)).join(' · ') : '';
+        return '<article class="owner-activity-row"><span class="owner-activity-dot"></span><div><strong>' + escapeHTML(String(item.action || 'Update').replace(/_/g,' ')) +
+          '</strong><small>' + escapeHTML(details) + '</small><time>' + escapeHTML(formatDate(item.created_at)) + '</time></div></article>';
+      }).join('') + '</div></section>';
+  }
+
   async function renderOwnerPanel() {
     const host = $('ownerPanelContent');
     host.textContent = t('loading');
-    if (state.ownerTab === 'users') {
+    if (state.ownerTab === 'overview') {
+      await renderOwnerOverview(host);
+    } else if (state.ownerTab === 'analytics') {
+      await renderOwnerAnalytics(host);
+    } else if (state.ownerTab === 'activity') {
+      await renderOwnerActivity(host);
+    } else if (state.ownerTab === 'users') {
       const {data,error} = await state.client.from('profiles')
         .select('id,account_id,username,email,role,plan,premium_until,is_suspended')
         .order('created_at',{ascending:false}).limit(100);
       if (error) { host.textContent = error.message; return; }
       if (!data?.length) { host.textContent = t('noUsers'); return; }
-      host.innerHTML = '<div class="owner-table-wrap"><table class="owner-table"><thead><tr><th>' + t('account') + '</th><th>' +
-        t('plan') + '</th><th>' + t('role') + '</th><th>' + t('access') + '</th></tr></thead><tbody>' +
-        data.map(user => {
-          const activePremium = user.plan === 'premium' && (!user.premium_until || new Date(user.premium_until) > new Date());
-          return '<tr><td><strong>' + escapeHTML(user.username || user.email) + '</strong><br><small>' + escapeHTML(user.email || '') + '</small><br><small>' + escapeHTML(user.account_id || '') + '</small></td>' +
-            '<td>' + (activePremium ? 'Premium' : 'Free') + '<br><button class="owner-action" data-premium-user="' + escapeHTML(user.id) + '" data-active="' + activePremium + '">' +
-            (activePremium ? t('removePremium') : t('addMonth')) + '</button></td>' +
-            '<td><select data-role-user="' + escapeHTML(user.id) + '" ' + (user.role === 'owner' ? 'disabled' : '') + '><option value="user" ' + (user.role === 'user' ? 'selected' : '') + '>User</option><option value="admin" ' + (user.role === 'admin' ? 'selected' : '') + '>Admin</option><option value="owner" ' + (user.role === 'owner' ? 'selected' : '') + '>Owner</option></select></td>' +
-            '<td>' + (user.role === 'owner' ? 'Protected' : '<button class="owner-action" data-suspend-user="' + escapeHTML(user.id) + '" data-suspended="' + !!user.is_suspended + '">' + (user.is_suspended ? t('restore') : t('suspend')) + '</button>') + '</td></tr>';
-        }).join('') + '</tbody></table></div>';
-      host.querySelectorAll('[data-role-user]').forEach(select => select.addEventListener('change',async () => {
-        const {error} = await state.client.rpc('set_user_role',{p_user_id:select.dataset.roleUser,p_role:select.value});
-        if (error) notify(t('actionFailed') + error.message,true); else notify(t('userUpdated'));
-      }));
-      host.querySelectorAll('[data-suspend-user]').forEach(button => button.addEventListener('click',async () => {
-        const suspend = button.dataset.suspended !== 'true';
-        const {error} = await state.client.rpc('set_user_suspension',{p_user_id:button.dataset.suspendUser,p_suspended:suspend});
-        if (error) notify(t('actionFailed') + error.message,true); else await renderOwnerPanel();
-      }));
-      host.querySelectorAll('[data-premium-user]').forEach(button => button.addEventListener('click',async () => {
-        const active = button.dataset.active !== 'true';
-        const {error} = await state.client.rpc('set_user_premium',{p_user_id:button.dataset.premiumUser,p_active:active});
-        if (error) notify(t('actionFailed') + error.message,true); else await renderOwnerPanel();
-      }));
+
+      const renderRows = query => {
+        const q = query.trim().toLocaleLowerCase();
+        const users = data.filter(user => [user.username,user.email,user.account_id].some(value => String(value || '').toLocaleLowerCase().includes(q)));
+        return users.map(user => {
+          const premium = user.plan === 'premium' && (!user.premium_until || new Date(user.premium_until) > new Date());
+          const premiumLabel = premium ? 'Premium' : 'Free';
+          const accountStatus = user.is_suspended ? t('suspended') : t('activeStatus');
+          const roleEditor = user.role === 'owner'
+            ? '<span class="owner-protected">' + t('accountProtected') + '</span>'
+            : '<select data-role-user="' + escapeHTML(user.id) + '"><option value="user" ' + (user.role === 'user' ? 'selected' : '') + '>User</option><option value="admin" ' + (user.role === 'admin' ? 'selected' : '') + '>Admin</option></select>';
+          return '<tr><td><strong>' + escapeHTML(user.username || user.email || 'Player') + '</strong><br><small>' + escapeHTML(user.email || '') +
+            '</small><br><small>' + escapeHTML(user.account_id || '') + '</small></td><td><span class="owner-status-pill ' +
+            (premium ? 'premium' : 'free') + '">' + premiumLabel + '</span>' + (premium && user.premium_until ? '<small class="owner-subtext">' + escapeHTML(formatDate(user.premium_until)) + '</small>' : '') +
+            '<button class="owner-action" data-premium-user="' + escapeHTML(user.id) + '" data-active="' + premium + '">' +
+            (premium ? t('removePremium') : t('addMonth')) + '</button></td><td>' + roleEditor + '</td><td><span class="owner-status-pill ' +
+            (user.is_suspended ? 'suspended' : 'active') + '">' + escapeHTML(accountStatus) + '</span>' +
+            (user.role === 'owner' ? '' : '<button class="owner-action" data-suspend-user="' + escapeHTML(user.id) + '" data-suspended="' + !!user.is_suspended + '">' +
+              (user.is_suspended ? t('restore') : t('suspend')) + '</button>') + '</td></tr>';
+        }).join('');
+      };
+      host.innerHTML = '<div class="owner-user-tools"><input class="owner-user-search" id="ownerUserSearch" type="search" placeholder="' + escapeHTML(t('searchUsers')) +
+        '" aria-label="' + escapeHTML(t('searchUsers')) + '"><span>' + data.length.toLocaleString() + ' ' + t('members') + '</span></div>' +
+        '<div class="owner-table-wrap"><table class="owner-table"><thead><tr><th>' + t('account') + '</th><th>' + t('plan') + '</th><th>' +
+        t('role') + '</th><th>' + t('access') + '</th></tr></thead><tbody id="ownerUsersRows">' + renderRows('') + '</tbody></table></div>' +
+        '<p class="owner-empty-note" id="ownerUsersEmpty" hidden>' + t('noUsers') + '</p>';
+      $('ownerUserSearch').addEventListener('input',event => {
+        const rows = $('ownerUsersRows');
+        rows.innerHTML = renderRows(event.target.value);
+        $('ownerUsersEmpty').hidden = rows.children.length > 0;
+        wireUserActions();
+      });
+      const wireUserActions = () => {
+        host.querySelectorAll('[data-role-user]').forEach(select => select.addEventListener('change',async () => {
+          const {error} = await state.client.rpc('set_user_role',{p_user_id:select.dataset.roleUser,p_role:select.value});
+          if (error) notify(t('actionFailed') + error.message,true);
+          else { notify(t('userUpdated')); await renderOwnerPanel(); }
+        }));
+        host.querySelectorAll('[data-suspend-user]').forEach(button => button.addEventListener('click',async () => {
+          const suspend = button.dataset.suspended !== 'true';
+          if (!window.confirm(suspend ? t('confirmSuspend') || t('suspend') : t('restore'))) return;
+          const {error} = await state.client.rpc('set_user_suspension',{p_user_id:button.dataset.suspendUser,p_suspended:suspend});
+          if (error) notify(t('actionFailed') + error.message,true); else await renderOwnerPanel();
+        }));
+        host.querySelectorAll('[data-premium-user]').forEach(button => button.addEventListener('click',async () => {
+          const active = button.dataset.active !== 'true';
+          const {error} = await state.client.rpc('set_user_premium',{p_user_id:button.dataset.premiumUser,p_active:active});
+          if (error) notify(t('actionFailed') + error.message,true); else await renderOwnerPanel();
+        }));
+      };
+      wireUserActions();
     } else if (state.ownerTab === 'payments') {
       const {data,error} = await state.client.from('premium_payment_requests')
         .select('id,user_id,account_id,proof_path,reference,amount_mmk,status,created_at,profiles!premium_payment_requests_user_id_fkey(username,email)')
-        .eq('status','pending').order('created_at',{ascending:true}).limit(50);
+        .order('created_at',{ascending:false}).limit(100);
       if (error) { host.textContent = error.message; return; }
-      if (!data?.length) { host.textContent = t('noPendingPayments'); return; }
-      const cards = await Promise.all(data.map(async item => {
+      const rows = await Promise.all((data || []).map(async item => {
         const {data:signed} = await state.client.storage.from('payment-proofs').createSignedUrl(item.proof_path,3600);
-        return '<article class="request-card"><div class="request-card-head"><strong>' + escapeHTML(item.account_id || '—') + '</strong><strong>' +
-          Number(item.amount_mmk || 5000).toLocaleString() + ' MMK</strong></div><p>' +
-          escapeHTML(item.profiles?.username || item.profiles?.email || 'User') + ' · ' + escapeHTML(formatDate(item.created_at)) + '</p>' +
-          '<p>' + escapeHTML(item.reference || '') + '</p>' +
-          (signed?.signedUrl ? '<a href="' + escapeHTML(signed.signedUrl) + '" target="_blank" rel="noopener"><img src="' + escapeHTML(signed.signedUrl) + '" alt="Payment proof"></a>' : '<p>Proof image is not available.</p>') +
-          '<div class="request-actions"><button class="primary-btn" data-review="approve" data-id="' + escapeHTML(item.id) + '">' + t('approve') + '</button><button class="owner-action" data-review="reject" data-id="' + escapeHTML(item.id) + '">' + t('reject') + '</button></div></article>';
+        return {item,url:signed?.signedUrl || ''};
       }));
-      host.innerHTML = cards.join('');
-      host.querySelectorAll('[data-review]').forEach(button => button.addEventListener('click',async () => {
-        const approve = button.dataset.review === 'approve';
-        if (!window.confirm(approve ? t('confirmApprove') : t('confirmReject'))) return;
-        const {error} = await state.client.rpc('review_premium_request',{p_request_id:button.dataset.id,p_approve:approve});
-        if (error) notify(t('actionFailed') + error.message,true);
-        else { notify(t(approve ? 'approved' : 'rejected')); await renderOwnerPanel(); }
-      }));
+      const cardMarkup = (filter='pending') => {
+        const visible = rows.filter(({item}) => filter === 'all' || item.status === filter);
+        if (!visible.length) return '<p class="owner-empty-note">' + t('noPendingPayments') + '</p>';
+        return visible.map(({item,url}) => '<article class="request-card"><div class="request-card-head"><strong>' +
+          escapeHTML(item.account_id || '—') + '</strong><strong>' + Number(item.amount_mmk || 5000).toLocaleString() + ' MMK</strong></div><p>' +
+          escapeHTML(item.profiles?.username || item.profiles?.email || 'User') + ' · ' + escapeHTML(formatDate(item.created_at)) + '</p><p>' +
+          escapeHTML(item.reference || '') + '</p>' + (url ? '<a href="' + escapeHTML(url) + '" target="_blank" rel="noopener"><img src="' + escapeHTML(url) +
+          '" alt="Payment proof" loading="lazy"></a>' : '<p>Proof image is not available.</p>') + '<span class="owner-status-pill ' + escapeHTML(item.status) + '">' +
+          escapeHTML(t(item.status) || item.status) + '</span>' + (item.status === 'pending' ? '<div class="request-actions"><button class="primary-btn" data-review="approve" data-id="' +
+          escapeHTML(item.id) + '">' + t('approve') + '</button><button class="owner-action" data-review="reject" data-id="' + escapeHTML(item.id) +
+          '">' + t('reject') + '</button></div>' : '') + '</article>').join('');
+      };
+      host.innerHTML = '<div class="owner-user-tools"><strong>' + t('paymentHistory') + '</strong><select id="paymentStatusFilter" aria-label="' +
+        escapeHTML(t('allStatuses')) + '"><option value="pending">' + t('pending') + '</option><option value="all">' + t('allStatuses') +
+        '</option><option value="approved">' + t('approved') + '</option><option value="rejected">' + t('rejected') +
+        '</option></select></div><div id="paymentRequestList">' + cardMarkup('pending') + '</div>';
+      const list = $('paymentRequestList');
+      $('paymentStatusFilter').addEventListener('change',event => {
+        list.innerHTML = cardMarkup(event.target.value);
+        wirePaymentActions();
+      });
+      const wirePaymentActions = () => {
+        list.querySelectorAll('[data-review]').forEach(button => button.addEventListener('click',async () => {
+          const approve = button.dataset.review === 'approve';
+          if (!window.confirm(approve ? t('confirmApprove') : t('confirmReject'))) return;
+          const {error} = await state.client.rpc('review_premium_request',{p_request_id:button.dataset.id,p_approve:approve});
+          if (error) notify(t('actionFailed') + error.message,true);
+          else { notify(t(approve ? 'approved' : 'rejected')); await renderOwnerPanel(); }
+        }));
+      };
+      wirePaymentActions();
     } else if (state.ownerTab === 'lifetime') {
       const {data,error} = await state.client.from('addon_purchase_requests')
         .select('id,user_id,addon_id,account_id,proof_path,reference,amount_mmk,status,created_at,profiles!addon_purchase_requests_user_id_fkey(username,email),addons(title)')
-        .eq('status','pending').order('created_at',{ascending:true}).limit(50);
+        .order('created_at',{ascending:false}).limit(100);
       if (error) { host.textContent = error.message; return; }
-      if (!data?.length) { host.textContent = t('noPendingPayments'); return; }
-      const cards = await Promise.all(data.map(async item => {
+      const rows = await Promise.all((data || []).map(async item => {
         const {data:signed} = await state.client.storage.from('payment-proofs').createSignedUrl(item.proof_path,3600);
-        return '<article class="request-card"><div class="request-card-head"><strong>' + escapeHTML(item.account_id || '—') +
+        return {item,url:signed?.signedUrl || ''};
+      }));
+      const cards = (filter='pending') => {
+        const visible=rows.filter(({item}) => filter === 'all' || item.status === filter);
+        if (!visible.length) return '<p class="owner-empty-note">' + t('noPendingPayments') + '</p>';
+        return visible.map(({item,url}) => '<article class="request-card"><div class="request-card-head"><strong>' + escapeHTML(item.account_id || '—') +
           '</strong><strong>' + Number(item.amount_mmk || 0).toLocaleString() + ' MMK</strong></div><p>' +
           escapeHTML(item.profiles?.username || item.profiles?.email || 'User') + ' · ' + escapeHTML(item.addons?.title || 'Addon') +
           ' · ' + escapeHTML(formatDate(item.created_at)) + '</p><p>' + escapeHTML(item.reference || '') + '</p>' +
-          (signed?.signedUrl ? '<a href="' + escapeHTML(signed.signedUrl) + '" target="_blank" rel="noopener"><img src="' + escapeHTML(signed.signedUrl) + '" alt="Lifetime payment proof"></a>' : '<p>Proof image is not available.</p>') +
-          '<div class="request-actions"><button class="primary-btn" data-lifetime-review="approve" data-id="' + escapeHTML(item.id) + '">' + t('approve') +
-          '</button><button class="owner-action" data-lifetime-review="reject" data-id="' + escapeHTML(item.id) + '">' + t('reject') + '</button></div></article>';
-      }));
-      host.innerHTML = cards.join('');
-      host.querySelectorAll('[data-lifetime-review]').forEach(button => button.addEventListener('click',async () => {
-        const approve = button.dataset.lifetimeReview === 'approve';
-        const {error:reviewError} = await state.client.rpc('review_addon_purchase_request',{p_request_id:button.dataset.id,p_approve:approve});
-        if (reviewError) notify(t('actionFailed') + reviewError.message,true);
-        else { notify(t(approve ? 'approved' : 'rejected')); await renderOwnerPanel(); }
-      }));
+          (url ? '<a href="' + escapeHTML(url) + '" target="_blank" rel="noopener"><img src="' + escapeHTML(url) + '" alt="Lifetime payment proof" loading="lazy"></a>' : '<p>Proof image is not available.</p>') +
+          '<span class="owner-status-pill ' + escapeHTML(item.status) + '">' + escapeHTML(t(item.status) || item.status) + '</span>' +
+          (item.status === 'pending' ? '<div class="request-actions"><button class="primary-btn" data-lifetime-review="approve" data-id="' +
+            escapeHTML(item.id) + '">' + t('approve') + '</button><button class="owner-action" data-lifetime-review="reject" data-id="' +
+            escapeHTML(item.id) + '">' + t('reject') + '</button></div>' : '') + '</article>').join('');
+      };
+      host.innerHTML = '<div class="owner-user-tools"><strong>' + t('lifetimeRequest') + '</strong><select id="lifetimeStatusFilter" aria-label="' +
+        escapeHTML(t('allStatuses')) + '"><option value="pending">' + t('pending') + '</option><option value="all">' + t('allStatuses') +
+        '</option><option value="approved">' + t('approved') + '</option><option value="rejected">' + t('rejected') +
+        '</option></select></div><div id="lifetimeRequestList">' + cards('pending') + '</div>';
+      const list = $('lifetimeRequestList');
+      const wireLifetimeActions = () => {
+        list.querySelectorAll('[data-lifetime-review]').forEach(button => button.addEventListener('click',async () => {
+          const approve=button.dataset.lifetimeReview === 'approve';
+          if (!window.confirm(approve ? t('confirmApprove') : t('confirmReject'))) return;
+          const {error} = await state.client.rpc('review_addon_purchase_request',{p_request_id:button.dataset.id,p_approve:approve});
+          if (error) notify(t('actionFailed') + error.message,true);
+          else { notify(t(approve ? 'approved' : 'rejected')); await renderOwnerPanel(); }
+        }));
+      };
+      $('lifetimeStatusFilter').addEventListener('change',event => {
+        list.innerHTML = cards(event.target.value);
+        wireLifetimeActions();
+      });
+      wireLifetimeActions();
     } else {
-      if (!state.addons.length) await loadAddons();
-      if (!state.addons.length) { host.textContent = t('noAddons'); return; }
-      host.innerHTML = '<div class="owner-table-wrap"><table class="owner-table"><thead><tr><th>' + t('addons') + '</th><th>' + t('category') + '</th><th></th></tr></thead><tbody>' +
-        state.addons.map(item => '<tr><td><strong>' + escapeHTML(item.title) + '</strong><br><small>' + escapeHTML(item.creator_name || '') + '</small></td><td>' +
-          escapeHTML(item.category) + '</td><td><button class="owner-action" data-edit-addon="' + escapeHTML(item.id) + '">' + t('edit') + '</button> <button class="owner-action" data-delete-addon="' + escapeHTML(item.id) + '">' + t('delete') + '</button></td></tr>'
-        ).join('') + '</tbody></table></div>';
+      const {data,error} = await state.client.from('addons')
+        .select('id,title,category,creator_name,view_count,download_count,status')
+        .order('created_at',{ascending:false}).limit(500);
+      if (error) { host.textContent = error.message; return; }
+      const addons = data || [];
+      if (!addons.length) { host.textContent = t('noAddons'); return; }
+      host.innerHTML = '<div class="owner-table-wrap"><table class="owner-table"><thead><tr><th>' + t('addons') + '</th><th>' + t('category') +
+        '</th><th>' + t('viewsShort') + '</th><th>' + t('downloadsShort') + '</th><th>' + t('rateShort') + '</th><th></th></tr></thead><tbody>' +
+        addons.map(item => {
+          const rate=ownerDownloadRate(item.view_count,item.download_count);
+          return '<tr><td><strong>' + escapeHTML(item.title) + '</strong><br><small>' + escapeHTML(item.creator_name || '') + '</small>' +
+            '<br><small>' + escapeHTML(item.status || '') + '</small></td><td>' + escapeHTML(item.category || '') + '</td><td>' +
+            Number(item.view_count || 0).toLocaleString() + '</td><td>' + Number(item.download_count || 0).toLocaleString() + '</td><td>' +
+            rate.toFixed(1) + '%</td><td><button class="owner-action" data-edit-addon="' + escapeHTML(item.id) + '">' + t('edit') +
+            '</button> <button class="owner-action" data-delete-addon="' + escapeHTML(item.id) + '">' + t('delete') + '</button></td></tr>';
+        }).join('') + '</tbody></table></div>';
       host.querySelectorAll('[data-edit-addon]').forEach(button => button.addEventListener('click',() => {
         const item = state.addons.find(addon => addon.id === button.dataset.editAddon);
         closeModal('ownerModal');
         openUploadModal(item);
       }));
       host.querySelectorAll('[data-delete-addon]').forEach(button => button.addEventListener('click',async () => {
-        const item = state.addons.find(addon => addon.id === button.dataset.deleteAddon);
-        state.selectedAddon = item;
-        await deleteSelectedAddon();
+        const item = addons.find(addon => addon.id === button.dataset.deleteAddon);
+        if (!item || !window.confirm(t('deleteConfirm'))) return;
+        const {error:coverError} = item.cover_path ? await state.client.storage.from('addon-covers').remove([item.cover_path]) : {error:null};
+        const {error} = await state.client.from('addons').delete().eq('id',item.id);
+        if (error) { notify(t('actionFailed') + error.message,true); return; }
+        if (coverError) notify(t('actionFailed') + coverError.message,true);
+        else notify(t('deleted'));
+        state.selectedAddon = null;
+        $('detailPage').hidden = true;
+        $('homePage').hidden = false;
+        await loadAddons();
         await renderOwnerPanel();
       }));
     }
@@ -953,6 +1229,7 @@
     });
     $('menuPremium').addEventListener('click',() => { if (state.profile?.account_id) $('paymentAccountId').textContent = state.profile.account_id; });
     $('lifetimeForm').addEventListener('submit',submitLifetimePayment);
+    $('ownerRefreshButton').addEventListener('click',() => renderOwnerPanel());
     document.querySelectorAll('[data-owner-tab]').forEach(button => button.addEventListener('click',() => {
       state.ownerTab = button.dataset.ownerTab;
       document.querySelectorAll('[data-owner-tab]').forEach(item => item.classList.toggle('active',item === button));
