@@ -2,7 +2,9 @@ const SUPABASE_URL = 'https://bojzhfriqqwougzncint.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_feJITfglgs4TB_T9hVETiw_tN9htfRy';
 
 const ALLOWED_ORIGINS = new Set([
+  'https://minecyber-website.vercel.app',
   'https://minecyper-website.vercel.app',
+  'https://minecyber-dragon-x4.vercel.app',
   'https://minecyper-dragon-x4.vercel.app',
   'http://localhost:3000'
 ]);
@@ -14,7 +16,7 @@ function setCors(req, res) {
     try {
       const url = new URL(origin);
       allowed = allowed || (url.protocol === 'https:' &&
-        url.hostname.startsWith('minecyper-') &&
+        (url.hostname.startsWith('minecyper-') || url.hostname.startsWith('minecyber-')) &&
         url.hostname.endsWith('.vercel.app'));
     } catch (_) {}
     if (!allowed) return false;
@@ -58,7 +60,9 @@ module.exports = async function handler(req, res) {
     try {
       const candidate = new URL(redirectTo);
       const sameOrigin = origin && candidate.origin === origin;
-      const productionOrigin = candidate.origin === 'https://minecyper-website.vercel.app' ||
+      const productionOrigin = candidate.origin === 'https://minecyber-website.vercel.app' ||
+        candidate.origin === 'https://minecyper-website.vercel.app' ||
+        candidate.origin === 'https://minecyber-dragon-x4.vercel.app' ||
         candidate.origin === 'https://minecyper-dragon-x4.vercel.app';
       if (sameOrigin || productionOrigin) redirectUrl = candidate.toString();
     } catch (_) {}
