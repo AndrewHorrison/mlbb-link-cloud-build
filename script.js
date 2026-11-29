@@ -896,10 +896,38 @@
     }
   }
 
+  function createSameOriginAuthFetch(supabaseUrl) {
+    const supabaseOrigin = new URL(supabaseUrl).origin;
+    return async (input, init) => {
+      const requestUrl = input instanceof Request ? input.url : String(input);
+      let parsed;
+      try { parsed = new URL(requestUrl, window.location.href); }
+      catch { return fetch(input, init); }
+
+      if (parsed.origin !== supabaseOrigin || !parsed.pathname.startsWith('/auth/v1/')) {
+        return fetch(input, init);
+      }
+
+      const authPath = parsed.pathname.slice('/auth/v1/'.length);
+      const proxyUrl = new URL('/api/auth-proxy', window.location.origin);
+      proxyUrl.searchParams.set('path', authPath);
+      parsed.searchParams.forEach((value, key) => proxyUrl.searchParams.append(key, value));
+
+      // Keep the original Auth request method, headers and body, but send it to
+      // this site's server so users do not need direct browser access to Supabase Auth.
+      const proxiedInput = input instanceof Request
+        ? new Request(proxyUrl.toString(), input)
+        : proxyUrl.toString();
+      return fetch(proxiedInput, init);
+    };
+  }
+
   function setConnectedClient() {
     const config=window.MINECYBER_CONFIG||{};
     if(window.supabase?.createClient&&config.supabaseUrl&&config.supabaseAnonKey) {
-      supabase=window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey);isConnected=true;
+      supabase=window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey,{
+        auth:{fetch:createSameOriginAuthFetch(config.supabaseUrl)}
+      });isConnected=true;
       loadGlassPreference();
       supabase.auth.getSession().then(async({data})=>{currentUser=data.session?.user||null;await loadProfile();await loadAddons();});
       supabase.auth.onAuthStateChange(async(_event,session)=>{currentUser=session?.user||null;await loadProfile();if(_event==='SIGNED_IN'||_event==='SIGNED_OUT')await loadAddons();});
