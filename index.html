@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="my">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -35,7 +35,7 @@
       </label>
 
       <div class="top-actions">
-        <button class="text-link premium-link" id="premiumButton">Premium</button>
+        <button class="text-link premium-link" id="premiumButton">Premium</button>\n        <select class="language-select" id="languageSelect" aria-label="Website language"><option value="my">မြန်မာ</option><option value="en">English</option></select>
         <button class="icon-button upload-button" id="uploadButton" aria-label="Upload addon" title="Upload addon" hidden>+</button>
         <button class="icon-button glass-quick-toggle" id="glassQuickToggle" type="button" aria-label="Turn Liquid Glass off" title="Liquid Glass: On" aria-pressed="true">◐</button>
         <button class="account-button" id="accountButton" aria-label="Account menu">
@@ -142,8 +142,8 @@
         <div><label class="form-label" for="addonCategory">Category</label><select class="form-input" id="addonCategory"><option>Mods</option><option>Texture Packs</option><option>Maps</option><option>Skins</option><option>Shaders</option></select></div>
         <div><label class="form-label" for="addonVersion">Minecraft version</label><input class="form-input" id="addonVersion" required placeholder="e.g. 1.21.x"></div>
         <div><label class="form-label" for="addonReleaseVersion">Addon version</label><input class="form-input" id="addonReleaseVersion" required value="1.0.0" placeholder="e.g. 1.0.0"></div>
-        <div class="form-span"><label class="form-label" for="addonShort">Short description</label><input class="form-input" id="addonShort" maxlength="150" required placeholder="A quick description of your addon"></div>
-        <div class="form-span"><label class="form-label" for="addonDescription">Full description</label><textarea class="form-input textarea" id="addonDescription" rows="4" required placeholder="What does this addon add to Minecraft?"></textarea></div>
+        <div class="form-span"><label class="form-label" for="addonShort">English short description</label><input class="form-input" id="addonShort" maxlength="150" required placeholder="Write the short description in English"></div>\n        <div class="form-span"><label class="form-label" for="addonShortMy">Myanmar short description (မြန်မာ)</label><input class="form-input" id="addonShortMy" maxlength="150" required placeholder="မြန်မာဘာသာဖြင့် အကျဉ်းဖော်ပြချက် ရေးပါ"></div>
+        <div class="form-span"><label class="form-label" for="addonDescription">English full description</label><textarea class="form-input textarea" id="addonDescription" rows="4" required placeholder="Write the full description in English"></textarea></div>\n        <div class="form-span"><label class="form-label" for="addonDescriptionMy">Myanmar full description (မြန်မာ)</label><textarea class="form-input textarea" id="addonDescriptionMy" rows="4" required placeholder="Addon အကြောင်းကို မြန်မာဘာသာဖြင့် အသေးစိတ်ရေးပါ"></textarea></div>
         <div class="form-span cover-preview-wrap" id="coverPreviewWrap" hidden><img id="coverPreviewImage" alt="Cover preview"><span>Cover preview · 16:9 recommended</span></div>
         <div><label class="form-label" for="addonCover">Cover image (16:9)</label><input class="form-input file-input" id="addonCover" type="file" accept="image/png,image/jpeg,image/webp" required></div>
         <div><label class="form-label" for="addonScreenshots">Extra screenshots (optional)</label><input class="form-input file-input" id="addonScreenshots" type="file" accept="image/png,image/jpeg,image/webp" multiple></div>
