@@ -1273,3 +1273,7 @@ body.glass-off .request-account-id{
 .online-status-number strong{color:var(--green);font:600 25px/1 var(--display);font-variant-numeric:tabular-nums}
 .online-status-number small{color:var(--muted-2);font-size:9px;text-align:right}
 @media(max-width:420px){.online-status-card{padding:12px;gap:8px}.online-status-info p{max-width:155px}}
+
+
+/* Payment proof retention notice */
+.payment-retention-note{margin:7px 0 12px;color:var(--muted-2);font-size:10px;line-height:1.55}
