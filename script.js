@@ -1091,12 +1091,93 @@
     };
   }
 
+  // Supabase Realtime Presence counts one active browser profile per random key.
+  // No account IDs, emails, usernames, or other personal details are broadcast.
+  let onlinePresenceChannel = null;
+  let onlinePresenceStatus = 'connecting';
+  let onlinePresenceCount = 0;
+  let fallbackPresenceKey = null;
+
+  function getOnlinePresenceKey() {
+    const storageKey = 'minecyber-online-presence-key';
+    try {
+      let key = localStorage.getItem(storageKey);
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(key || '')) {
+        key = makeViewerUuid();
+        localStorage.setItem(storageKey, key);
+      }
+      return key;
+    } catch (_) {
+      if (!fallbackPresenceKey) fallbackPresenceKey = makeViewerUuid();
+      return fallbackPresenceKey;
+    }
+  }
+
+  function renderOnlinePresence() {
+    const countNode = $('onlineUsersCount');
+    const captionNode = $('onlineUsersCaption');
+    if (!countNode || !captionNode) return;
+
+    if (onlinePresenceStatus === 'connected') {
+      countNode.textContent = onlinePresenceCount.toLocaleString('en-US');
+      captionNode.textContent = 'Active browser profiles · live';
+    } else if (onlinePresenceStatus === 'error') {
+      countNode.textContent = '—';
+      captionNode.textContent = 'Live count unavailable';
+    } else {
+      countNode.textContent = '…';
+      captionNode.textContent = 'Connecting to live status…';
+    }
+  }
+
+  function refreshOnlinePresenceCount() {
+    if (!onlinePresenceChannel || onlinePresenceStatus !== 'connected') return;
+    const state = onlinePresenceChannel.presenceState() || {};
+    // Count distinct random browser keys, not presence payloads or account identities.
+    onlinePresenceCount = Object.keys(state).length;
+    renderOnlinePresence();
+  }
+
+  function startOnlinePresence() {
+    if (!isConnected || !supabase || onlinePresenceChannel) return;
+    onlinePresenceStatus = 'connecting';
+    renderOnlinePresence();
+
+    const channel = supabase.channel('minecyber:online-users', {
+      config: { presence: { key: getOnlinePresenceKey() } }
+    });
+    onlinePresenceChannel = channel;
+
+    channel
+      .on('presence', { event: 'sync' }, refreshOnlinePresenceCount)
+      .on('presence', { event: 'join' }, refreshOnlinePresenceCount)
+      .on('presence', { event: 'leave' }, refreshOnlinePresenceCount)
+      .subscribe(async status => {
+        if (status === 'SUBSCRIBED') {
+          onlinePresenceStatus = 'connected';
+          try {
+            await channel.track({ online: true });
+            refreshOnlinePresenceCount();
+          } catch (error) {
+            console.warn('MineCyber online presence could not be tracked:', error?.message || error);
+            onlinePresenceStatus = 'error';
+            renderOnlinePresence();
+          }
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          onlinePresenceStatus = 'error';
+          renderOnlinePresence();
+          console.warn('MineCyber online presence channel status:', status);
+        }
+      });
+  }
+
   function setConnectedClient() {
     const config=window.MINECYBER_CONFIG||{};
     if(window.supabase?.createClient&&config.supabaseUrl&&config.supabaseAnonKey) {
       supabase=window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey,{
         global:{fetch:createSameOriginAuthFetch(config.supabaseUrl)}
       });isConnected=true;
+      startOnlinePresence();
       loadGlassPreference();
       supabase.auth.getSession().then(async({data})=>{currentUser=data.session?.user||null;await loadProfile();await loadAddons();});
       // Keep the Auth listener synchronous. Do not await Supabase queries while
