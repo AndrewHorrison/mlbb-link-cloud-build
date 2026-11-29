@@ -9,10 +9,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=minecyber-v2-6">
+  <link rel="stylesheet" href="style.css?v=minecyber-v2-7">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2" defer></script>
-  <script src="config.js?v=minecyber-v2-6" defer></script>
-  <script src="app.js?v=minecyber-v2-6" defer></script>
+  <script src="config.js?v=minecyber-v2-7" defer></script>
+  <script src="app.js?v=minecyber-v2-7" defer></script>
 </head>
 <body>
   <div class="glow glow-a" aria-hidden="true"></div>
@@ -55,6 +55,10 @@
         <button class="glass-switch" id="glassMenuToggle" type="button" role="switch" aria-checked="true" aria-label="Liquid Glass on"><span></span></button>
       </div>
       <div class="account-id" id="accountIdWrap" hidden><small>ACCOUNT ID</small><strong id="accountIdText">MC-000000</strong></div>
+      <div class="account-id user-id-block" id="userIdWrap" hidden>
+        <small data-i18n="userIdLabel">USER ID</small>
+        <div class="user-id-row"><strong id="userIdText">—</strong><button class="copy-btn" id="copyUserId" type="button" data-i18n="copy">Copy</button></div>
+      </div>
       <button class="menu-action" id="menuPremium" type="button" data-i18n="premiumMembership">Premium membership</button>
       <button class="menu-action" id="menuHistory" type="button" hidden data-i18n="downloadHistory">Download history</button>
       <button class="menu-action" id="menuOwner" type="button" hidden data-i18n="ownerPanel">Owner panel</button>
