@@ -431,6 +431,7 @@
     $('downloadHistoryButton').hidden = guest;
     $('signOutButton').hidden = guest;
     $('ownerPanelButton').hidden = !isOwner();
+    $('ownerDashboardButton').hidden = !isOwner();
     $('uploadButton').hidden = !isAdmin();
     $('downloadMeter').hidden = guest;
     if (!guest) {
@@ -441,23 +442,82 @@
   }
 
   async function loadProfile() {
-    profile = null; dailyUsage = 0;
-    if (!isConnected || !currentUser) { currentRole='guest'; renderAccount(); return; }
-    const {data, error} = await supabase.from('profiles').select('id,account_id,username,email,role,plan,premium_until,avatar_url,is_suspended').eq('id',currentUser.id).maybeSingle();
-    if (error) { console.error(error); showToast('Could not load your profile.', 'error'); currentRole='user'; }
-    else { profile = data; currentRole = data?.role || 'user'; }
-    if (currentUser) {
-      const {data: usage, error: usageError} = await supabase.rpc('get_daily_download_usage');
-      if (!usageError && usage) dailyUsage = Number(usage.used || 0);
+    const userAtStart = currentUser;
+    profile = null;
+    dailyUsage = 0;
+    if (!isConnected || !userAtStart) {
+      currentRole = 'guest';
+      renderAccount();
+      return;
     }
+
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('id,account_id,username,email,role,plan,premium_until,avatar_url,is_suspended')
+      .eq('id', userAtStart.id)
+      .maybeSingle();
+
+    if (currentUser?.id !== userAtStart.id) return;
+
+    profile = data || null;
+    if (!error && data) {
+      currentRole = data.role || 'user';
+    } else {
+      if (error) console.error('MineCyber profile lookup failed:', error);
+      // Owner status is decided by Supabase, not by client-side account metadata.
+      try {
+        const { data: ownerStatus, error: ownerError } = await supabase.rpc('is_owner');
+        if (currentUser?.id !== userAtStart.id) return;
+        currentRole = !ownerError && ownerStatus === true ? 'owner' : (data?.role || 'user');
+      } catch (ownerError) {
+        console.error('MineCyber secure owner check failed:', ownerError);
+        currentRole = data?.role || 'user';
+      }
+      if (error) showToast('Your account details could not fully load. Owner access was checked securely.', 'error');
+    }
+
+    if (currentUser?.id !== userAtStart.id) return;
+    const { data: usage, error: usageError } = await supabase.rpc('get_daily_download_usage');
+    if (currentUser?.id !== userAtStart.id) return;
+    if (!usageError && usage) dailyUsage = Number(usage.used || 0);
     renderAccount();
   }
 
   async function loadAddons() {
-    if (!isConnected) { addonList=[...demoAddons]; renderAddons(); return; }
-    const {data,error} = await supabase.from('addons').select('id,slug,title,short_description,short_description_my,description,description_my,category,cover_path,creator_name,minecraft_versions,latest_version,file_path,drive_file_id,file_name,file_size,instructions,is_premium,lifetime_access_enabled,lifetime_price_mmk,download_count,view_count,created_at,updated_at,creator_id,status').eq('status','published').order('created_at',{ascending:false});
-    if (error) { console.error(error); addonList=[...demoAddons]; showToast('Could not load the online addon list. Showing preview content.', 'error'); }
-    else addonList = data || [];
+    if (!isConnected) {
+      addonList = [...demoAddons];
+      $('libraryFootnote').textContent = 'Preview mode · Add Supabase settings to enable real accounts and shared uploads.';
+      renderAddons();
+      return;
+    }
+
+    const queryPublished = (columns) => supabase
+      .from('addons')
+      .select(columns)
+      .eq('status', 'published')
+      .order('created_at', { ascending: false });
+    const fullColumns = 'id,slug,title,short_description,short_description_my,description,description_my,category,cover_path,creator_name,minecraft_versions,latest_version,file_path,drive_file_id,file_name,file_size,instructions,is_premium,lifetime_access_enabled,lifetime_price_mmk,download_count,view_count,created_at,updated_at,creator_id,status';
+    let { data, error } = await queryPublished(fullColumns);
+
+    if (error) {
+      console.warn('MineCyber full addon query failed; trying compatible columns:', error);
+      const compatibleColumns = 'id,slug,title,short_description,description,category,cover_path,creator_name,minecraft_versions,latest_version,file_path,drive_file_id,file_name,file_size,instructions,is_premium,download_count,view_count,created_at,updated_at,creator_id,status';
+      const fallback = await queryPublished(compatibleColumns);
+      data = fallback.data;
+      error = fallback.error;
+    }
+
+    if (error) {
+      console.error('MineCyber online addon library could not load:', error);
+      addonList = [];
+      $('libraryFootnote').innerHTML = 'The addon library could not connect. <button type="button" class="owner-action" id="retryAddonLoad">Try again</button>';
+      showToast('Could not load the addon library. Check your connection and try again.', 'error');
+      renderAddons();
+      return;
+    }
+
+    addonList = data || [];
+    $('libraryFootnote').textContent = 'New worlds start here.';
     renderAddons();
   }
 
@@ -606,13 +666,9 @@
     closeModal('authModal');
     showToast(successMessage);
 
-    // Hydrate the user's role, MineCyber ID, download allowance and shared
-    // appearance after the Auth lock has been released.
+    // The deferred Auth listener reloads the profile and owner role after
+    // Supabase releases its internal Auth lock. Load appearance separately.
     window.setTimeout(() => {
-      loadProfile().catch(error => {
-        console.error('MineCyber profile hydration failed after sign-in:', error);
-        renderAccount();
-      });
       loadGlassPreference().catch(error => {
         console.error('MineCyber appearance hydration failed after sign-in:', error);
         applyGlassPreference();
@@ -1318,7 +1374,7 @@
         if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') {
           window.setTimeout(() => {
             Promise.resolve().then(async () => {
-              if (event === 'SIGNED_OUT') await loadProfile();
+              await loadProfile();
               await loadAddons();
             }).catch(error => {
               console.error('Could not refresh MineCyber after an auth change:', error);
@@ -1333,6 +1389,9 @@
     }
   }
 
+  $('libraryFootnote').addEventListener('click',event=>{
+    if(event.target.closest('#retryAddonLoad')) loadAddons();
+  });
   $('languageSelect').addEventListener('change',event=>setLanguage(event.target.value));
   $('searchInput').addEventListener('input',renderAddons);
   $('sortSelect').addEventListener('change',renderAddons);
@@ -1354,6 +1413,7 @@
   $('downloadHistoryButton').addEventListener('click',openDownloadHistory);
   $('menuPremium').addEventListener('click',()=>{$('profileMenu').hidden=true;$('premiumPaymentArea').hidden=false;if(isPremium())setMessage('paymentMessage',`Premium is active until ${formatDate(profile.premium_until)}. A verified renewal adds one month after that date.`);openModal('premiumModal');});
   $('ownerPanelButton').addEventListener('click',()=>{$('profileMenu').hidden=true;openOwnerPanel();});
+  $('ownerDashboardButton').addEventListener('click',()=>{openOwnerPanel();});
   $('authForm').addEventListener('submit',handleAuth);$('forgotPasswordButton').addEventListener('click',passwordReset);
   document.querySelectorAll('[data-auth-mode]').forEach(button=>button.addEventListener('click',()=>setAuthMode(button.dataset.authMode)));
   $('uploadForm').addEventListener('submit',saveAddon);$('updateForm').addEventListener('submit',publishVersion);
