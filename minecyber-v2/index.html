@@ -9,10 +9,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=minecyber-v2-5">
+  <link rel="stylesheet" href="style.css?v=minecyber-v2-6">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2" defer></script>
-  <script src="config.js?v=minecyber-v2-5" defer></script>
-  <script src="app.js?v=minecyber-v2-5" defer></script>
+  <script src="config.js?v=minecyber-v2-6" defer></script>
+  <script src="app.js?v=minecyber-v2-6" defer></script>
 </head>
 <body>
   <div class="glow glow-a" aria-hidden="true"></div>
@@ -32,7 +32,7 @@
         <button class="ghost-btn premium-nav" id="premiumButton" data-i18n="premium">Premium</button>
         <button class="icon-btn" id="glassToggle" type="button" aria-label="Toggle glass" title="Liquid Glass">◐</button>
         <button class="lang-btn" id="languageToggle" type="button" aria-label="Change language">မြန်မာ</button>
-        <button class="account-btn" id="accountButton" type="button">
+        <button class="account-btn" id="accountButton" type="button" aria-controls="accountMenu" aria-expanded="false">
           <span class="avatar" id="navAvatar">G</span>
           <span id="navAccountLabel" data-i18n="signIn">Sign in</span>
           <span class="chevron">⌄</span>
@@ -124,6 +124,8 @@
     <div class="footer-inner"><a class="brand footer-brand" href="#home"><span class="brand-icon"><i></i><i></i><i></i><i></i></span><span>Mine<span class="brand-accent">Cyber</span></span></a><span data-i18n="footerTagline">A friendly home for Minecraft Bedrock addons.</span><small>Unofficial community project · Not affiliated with Mojang</small></div>
   </footer>
 
+  <button class="upload-fab" id="uploadFab" type="button" hidden aria-label="Upload an addon" title="Upload an addon"><span aria-hidden="true">＋</span><small data-i18n="uploadAddon">Upload an addon</small></button>
+
   <div class="toast-region" id="toastRegion" aria-live="polite"></div>
 
   <div class="modal-backdrop" id="authModal" hidden>
@@ -180,10 +182,35 @@
       <div class="modal-kicker" data-i18n="membership">MEMBERSHIP</div><h2 id="premiumTitle" data-i18n="premiumTitle">Go Premium</h2>
       <div class="price-line"><strong>5,000</strong><span>MMK / <span data-i18n="month">month</span></span></div>
       <ul class="benefit-list"><li data-i18n="unlimitedDownloads">Unlimited addon downloads</li><li data-i18n="supportCreators">Support addon creators</li><li data-i18n="accountBenefits">Your Premium status on your profile</li></ul>
-      <div class="payment-instructions"><strong data-i18n="payWith">Pay with KBZPay or WavePay</strong><div class="payment-number">09 770 212 232 <button type="button" id="copyPaymentNumber" class="copy-btn" data-i18n="copy">Copy</button></div><small data-i18n="paymentNote">Send 5,000 MMK, then upload your payment screenshot below. The Owner will verify it manually.</small></div>
+      <div class="payment-instructions">
+        <div class="payment-instructions-head"><strong data-i18n="payWith">Choose your payment app</strong><span data-i18n="manualReview">Manual review</span></div>
+        <div class="payment-method-grid" aria-label="Choose payment method">
+          <label class="payment-method-card">
+            <input type="radio" name="paymentChoice" value="KBZPay" checked>
+            <img class="payment-logo" src="https://www.kbzpay.com/wp-content/uploads/sites/9/2020/04/blue-L.png" alt="KBZPay logo" loading="lazy">
+            <span class="payment-method-copy"><strong>KBZPay</strong><small data-i18n="kbzPayHint">KBZPay mobile wallet</small></span>
+          </label>
+          <label class="payment-method-card">
+            <input type="radio" name="paymentChoice" value="WavePay">
+            <img class="payment-logo wave-logo" src="https://is2-ssl.mzstatic.com/image/thumb/Purple112/v4/60/94/11/609411d7-e9a8-d3fc-c89c-c1108f2f54d3/AppIcon-prod-0-0-1x_U007emarketing-0-0-0-10-0-0-sRGB-0-0-0-GLES2_U002c0-512MB-85-220-0-0.png/1200x630wa.png" alt="WavePay logo" loading="lazy">
+            <span class="payment-method-copy"><strong>WavePay</strong><small data-i18n="wavePayHint">WavePay mobile wallet</small></span>
+          </label>
+        </div>
+        <select class="field" id="paymentMethod" hidden aria-hidden="true" tabindex="-1"><option>KBZPay</option><option>WavePay</option></select>
+        <div class="payment-recipient">
+          <div><small data-i18n="transferToNumber">Transfer to this phone number</small><strong>09 770 212 232</strong></div>
+          <button type="button" id="copyPaymentNumber" class="copy-btn" data-i18n="copyNumber">Copy number</button>
+        </div>
+        <ol class="payment-steps">
+          <li data-i18n="paymentStepOne">Choose the wallet you will use.</li>
+          <li data-i18n="paymentStepTwo">Send exactly 5,000 MMK to the number above.</li>
+          <li data-i18n="paymentStepThree">Save a screenshot of the successful transfer.</li>
+          <li data-i18n="paymentStepFour">Attach the screenshot and transaction reference, then send for review.</li>
+        </ol>
+        <small class="payment-note" data-i18n="paymentNote">Confirm the recipient name in your wallet app before paying. Premium starts after Owner approval.</small>
+      </div>
       <div class="account-id-payment" id="paymentAccountIdWrap" hidden><small data-i18n="yourAccountId">YOUR ACCOUNT ID</small><strong id="paymentAccountId">MC-000000</strong></div>
       <form id="paymentForm">
-        <label class="field-label" for="paymentMethod" data-i18n="paymentMethod">Payment method</label><select class="field" id="paymentMethod"><option>KBZPay</option><option>WavePay</option></select>
         <label class="field-label" for="paymentReference" data-i18n="transactionReference">Transaction reference (optional)</label><input class="field" id="paymentReference">
         <label class="field-label" for="paymentProof" data-i18n="paymentScreenshot">Payment screenshot</label><input class="field file-field" id="paymentProof" type="file" accept="image/png,image/jpeg,image/webp" required>
         <button class="primary-btn full-width" type="submit" id="sendPaymentRequest" data-i18n="sendForReview">Send for review</button>
@@ -199,6 +226,26 @@
       <div class="modal-kicker" data-i18n="membership">MEMBERSHIP</div><h2 id="lifetimeTitle">Lifetime access</h2>
       <div class="price-line"><strong id="lifetimePriceText">—</strong><span>MMK · <span data-i18n="purchased">Lifetime access</span></span></div>
       <p class="modal-description" data-i18n="lifetimeNote">Send the exact amount and attach your proof. The Owner will approve it manually.</p>
+      <div class="payment-instructions payment-instructions-compact">
+        <div class="payment-instructions-head"><strong data-i18n="payWith">Choose your payment app</strong><span data-i18n="manualReview">Manual review</span></div>
+        <div class="payment-method-grid" aria-label="Choose payment method">
+          <label class="payment-method-card">
+            <input type="radio" name="lifetimePaymentChoice" value="KBZPay" checked>
+            <img class="payment-logo" src="https://www.kbzpay.com/wp-content/uploads/sites/9/2020/04/blue-L.png" alt="KBZPay logo" loading="lazy">
+            <span class="payment-method-copy"><strong>KBZPay</strong><small data-i18n="kbzPayHint">KBZPay mobile wallet</small></span>
+          </label>
+          <label class="payment-method-card">
+            <input type="radio" name="lifetimePaymentChoice" value="WavePay">
+            <img class="payment-logo wave-logo" src="https://is2-ssl.mzstatic.com/image/thumb/Purple112/v4/60/94/11/609411d7-e9a8-d3fc-c89c-c1108f2f54d3/AppIcon-prod-0-0-1x_U007emarketing-0-0-0-10-0-0-sRGB-0-0-0-GLES2_U002c0-512MB-85-220-0-0.png/1200x630wa.png" alt="WavePay logo" loading="lazy">
+            <span class="payment-method-copy"><strong>WavePay</strong><small data-i18n="wavePayHint">WavePay mobile wallet</small></span>
+          </label>
+        </div>
+        <select id="lifetimePaymentMethod" hidden aria-hidden="true" tabindex="-1"><option>KBZPay</option><option>WavePay</option></select>
+        <div class="payment-recipient">
+          <div><small data-i18n="transferToNumber">Transfer to this phone number</small><strong>09 770 212 232</strong></div>
+          <button type="button" id="copyLifetimePaymentNumber" class="copy-btn" data-i18n="copyNumber">Copy number</button>
+        </div>
+      </div>
       <form id="lifetimeForm">
         <label class="field-label" for="lifetimeReference" data-i18n="transactionReference">Transaction reference (optional)</label><input class="field" id="lifetimeReference">
         <label class="field-label" for="lifetimeProof" data-i18n="chooseProof">Choose payment screenshot</label><input class="field file-field" id="lifetimeProof" type="file" accept="image/png,image/jpeg,image/webp" required>
