@@ -163,12 +163,12 @@
     const raw = String(value || '').trim();
     if (!raw) return '';
     // Older addon rows may already contain a complete URL instead of a Storage object path.
-    if (/^https?:\\/\\//i.test(raw)) return raw;
+    if (/^https?:\/\//i.test(raw)) return raw;
     const prefix = bucket + '/';
-    const path = raw.replace(/^\\/+/, '').startsWith(prefix)
-      ? raw.replace(/^\\/+/, '').slice(prefix.length)
-      : raw.replace(/^\\/+/, '');
-    const base = String(window.MINECYBER_CONFIG?.supabaseUrl || '').replace(/\\/+$/, '');
+    const path = raw.replace(/^\/+/, '').startsWith(prefix)
+      ? raw.replace(/^\/+/, '').slice(prefix.length)
+      : raw.replace(/^\/+/, '');
+    const base = String(window.MINECYBER_CONFIG?.supabaseUrl || '').replace(/\/+$/, '');
     if (!base || !path) return '';
     const encodedPath = path.split('/').map(part => encodeURIComponent(part)).join('/');
     return base + '/storage/v1/object/public/' + encodeURIComponent(bucket) + '/' + encodedPath;
