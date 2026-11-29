@@ -62,7 +62,7 @@ If you have not connected Supabase yet, the public website can still show its pr
 
 ## Premium
 
-Premium costs 5,000 MMK for one month. Payment uses an owner-reviewed payment proof flow, not automatic checkout. The Owner activates Premium after verifying payment. Renewals extend the existing expiration date.
+Premium costs 5,000 MMK for one month. Payment uses an owner-reviewed payment proof flow, not automatic checkout. The Owner activates Premium after verifying payment. Renewals extend the existing expiration date. Every account receives a permanent MineCyber ID (for example, MC-100001). The ID is shown in the account menu and Premium checkout, and is attached automatically to each payment request so the Owner can match the receipt to the correct account.
 
 ## Security
 
