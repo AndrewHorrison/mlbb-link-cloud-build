@@ -1306,6 +1306,12 @@
         global:{fetch:createSameOriginAuthFetch(config.supabaseUrl)}
       });isConnected=true;
 
+      // Keep public browsing independent from account restoration. On slow
+      // mobile networks getUser() can take a while; guests must still see the
+      // addon library immediately while authentication recovers in parallel.
+      renderAccount();
+      void loadAddons();
+
       // IMPORTANT: finish Supabase's initial auth recovery BEFORE registering
       // onAuthStateChange. Registering the listener in the same tick as
       // getSession/getUser can deadlock the Web Locks auth mutex when a stored
