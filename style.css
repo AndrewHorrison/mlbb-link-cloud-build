@@ -903,7 +903,7 @@ body{overflow-x:hidden}
 }
 .addon-card:hover .addon-cover{transform:none}
 .modal-backdrop{
-  display:flex!important;align-items:flex-start;justify-content:center;
+  display:flex;align-items:flex-start;justify-content:center;
   overflow-x:hidden;overflow-y:auto;
   padding:clamp(14px,3vh,28px) 14px max(18px,env(safe-area-inset-bottom));
   overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;
