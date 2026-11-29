@@ -49,6 +49,10 @@
         <div class="profile-menu-identity"><strong id="menuName">Guest</strong><span id="menuEmail">Browsing as guest</span></div>
       </div>
       <div class="profile-status" id="profileStatus">Guest · Browse only</div>
+      <div class="account-id-menu" id="accountIdMenu" hidden>
+        <span>MINECYBER ACCOUNT ID</span>
+        <strong id="menuAccountId">—</strong>
+      </div>
       <div class="appearance-setting">
         <div class="appearance-copy"><strong>Site Liquid Glass</strong><small id="glassValue">On for everyone</small></div>
         <button class="glass-switch" id="glassToggle" type="button" role="switch" aria-checked="true" aria-label="Turn liquid glass off"><span></span></button>
@@ -166,6 +170,14 @@
       <div class="price-card">
         <div><span class="price-label">One month</span><strong>5,000 <small>MMK</small></strong></div>
         <span class="premium-pill">PREMIUM</span>
+      </div>
+      <div class="payment-account-card">
+        <div class="payment-account-copy">
+          <span class="payment-account-label">YOUR MINECYBER ACCOUNT ID</span>
+          <strong id="paymentAccountId">Sign in to see your ID</strong>
+          <small id="paymentAccountHint">This ID is attached automatically to your payment request.</small>
+        </div>
+        <button class="copy-account-id-button" id="copyPaymentAccountId" type="button" disabled>Copy ID</button>
       </div>
       <div id="premiumPaymentArea">
         <div class="payment-section-heading">1. Choose your payment app</div>
