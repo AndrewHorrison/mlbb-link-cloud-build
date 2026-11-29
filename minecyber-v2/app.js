@@ -1456,6 +1456,9 @@
       return;
     }
     state.client = window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey,{
+      // Keep database failures bounded by the request timeout above instead of
+      // stacking automatic PostgREST retries and leaving publish pending.
+      db:{retry:false},
       auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true,flowType:'pkce'},
       global:{fetch:createSameOriginAuthFetch(config.supabaseUrl)}
     });
