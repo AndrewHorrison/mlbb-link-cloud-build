@@ -156,6 +156,10 @@
         <div class="field-span"><label class="field-label" for="addonInstructions" data-i18n="installInstructions">Installation instructions</label><textarea class="field textarea" id="addonInstructions" rows="3"></textarea></div>
         <div class="field-span"><label class="field-label" for="addonCover" data-i18n="coverImage">Cover image</label><input class="field file-field" id="addonCover" type="file" accept="image/png,image/jpeg,image/webp" required><div class="cover-preview" id="coverPreview" hidden><img id="coverPreviewImage" alt=""><span data-i18n="coverPreview">Cover preview</span></div></div>
         <label class="checkbox-line"><input id="addonPremiumOnly" type="checkbox"><span data-i18n="premiumOnly">Premium members only</span></label>
+        <div class="field-span" id="addonLifetimeSettings" hidden>
+          <label class="checkbox-line"><input id="addonLifetimeEnabled" type="checkbox"><span data-i18n="enableLifetimeAccess">Offer lifetime access</span></label>
+          <div id="addonLifetimePriceField" hidden><label class="field-label" for="addonLifetimePrice" data-i18n="lifetimePrice">Lifetime price (MMK)</label><input class="field" id="addonLifetimePrice" type="number" min="1" step="1" placeholder="2500"></div>
+        </div>
         <button class="primary-btn full-width field-span" id="publishAddonButton" type="submit" data-i18n="publishAddon">Publish addon</button>
       </form>
       <div class="form-message" id="uploadMessage" role="status"></div>
