@@ -153,22 +153,30 @@
   </div>
 
   <div class="modal-backdrop" id="premiumModal" hidden>
-    <section class="modal glass-panel" role="dialog" aria-modal="true" aria-labelledby="premiumTitle"><button class="modal-close" data-close="premiumModal" aria-label="Close">×</button><div class="premium-symbol">✦</div><div class="modal-kicker">MINECYBER PREMIUM</div><h2 id="premiumTitle">More worlds. No limits.</h2><p class="modal-copy">Unlimited downloads and a little extra shine on your profile.</p><div class="price-card"><div><span class="price-label">1 month</span><strong>5,000 <small>MMK</small></strong></div><span class="premium-pill">PREMIUM</span></div><ul class="benefit-list"><li>Unlimited addon downloads</li><li>Premium profile badge</li><li>Premium-only addons, where available</li></ul><div id="premiumPaymentArea">
+    <section class="modal glass-panel" role="dialog" aria-modal="true" aria-labelledby="premiumTitle"><button class="modal-close" data-close="premiumModal" aria-label="Close">×</button><div class="premium-symbol">✦</div><div class="modal-kicker">MINECYBER PREMIUM</div><h2 id="premiumTitle">More worlds. No limits.</h2><p class="modal-copy">Unlimited downloads and a little extra shine on your profile.</p><div class="price-card"><div><span class="price-label">1 month</span><strong>5,000 <small>MMK</small></strong></div><span class="premium-pill">PREMIUM</span></div>
+      <div class="payment-highlight" aria-label="Accepted payment methods and payment number">
+        <div class="payment-highlight-heading"><span class="payment-live-dot"></span> PAY WITH KBZPAY OR WAVEPAY</div>
+        <div class="payment-brand-grid">
+          <div class="payment-brand-card kpay-card">
+            <span class="payment-logo-mark kbz-logo" aria-hidden="true"><span>KBZ</span><small>PAY</small></span>
+            <div><strong>KBZPay</strong><small>KBZ mobile wallet</small></div>
+          </div>
+          <div class="payment-brand-card wave-card">
+            <span class="payment-logo-mark wave-logo" aria-hidden="true"><span>W</span></span>
+            <div><strong>WavePay</strong><small>Wave Money wallet</small></div>
+          </div>
+        </div>
+        <div class="payment-number-card">
+          <div class="payment-number-copy">
+            <span class="payment-overline">SEND 5,000 MMK TO THIS NUMBER</span>
+            <strong class="payment-phone" id="paymentPhoneNumber" data-copy-value="09770212232">09 770 212 232</strong>
+            <span class="payment-number-hint">Use this same number for KBZPay or WavePay</span>
+          </div>
+          <button class="copy-payment-button" id="copyPaymentNumber" type="button">Copy number</button>
+        </div>
+      </div>
+      <ul class="benefit-list"><li>Unlimited addon downloads</li><li>Premium profile badge</li><li>Premium-only addons, where available</li></ul><div id="premiumPaymentArea">
           <p class="payment-note">Pay <strong>5,000 MMK</strong> using either wallet below. After transferring, upload the transaction screenshot. The Owner checks each payment before Premium is activated.</p>
-          <div class="payment-brand-grid">
-            <div class="payment-brand-card kpay-card">
-              <img src="https://www.kbzpay.com/wp-content/uploads/sites/9/2020/04/blue-L.png" alt="KBZPay logo" loading="lazy">
-              <div><strong>KBZPay</strong><small>KPay accepted</small></div>
-            </div>
-            <div class="payment-brand-card wave-card">
-              <img src="https://is2-ssl.mzstatic.com/image/thumb/Purple112/v4/60/94/11/609411d7-e9a8-d3fc-c89c-c1108f2f54d3/AppIcon-prod-0-0-1x_U007emarketing-0-0-0-10-0-0-sRGB-0-0-0-GLES2_U002c0-512MB-85-220-0-0.png/1200x630wa.png" alt="WavePay app logo" loading="lazy">
-              <div><strong>WavePay</strong><small>Wave Money accepted</small></div>
-            </div>
-          </div>
-          <div class="payment-number-card">
-            <div><span class="payment-overline">SEND PAYMENT TO THIS NUMBER</span><strong class="payment-phone" id="paymentPhoneNumber">09770212232</strong></div>
-            <button class="copy-payment-button" id="copyPaymentNumber" type="button">Copy number</button>
-          </div>
           <label class="form-label" for="paymentMethod">Payment method</label>
           <select class="form-input" id="paymentMethod" required><option value="KBZPay">KBZPay</option><option value="WavePay">WavePay</option></select>
           <label class="form-label" for="paymentReference">Transaction reference (optional)</label><input class="form-input" id="paymentReference" placeholder="Transaction ID">
