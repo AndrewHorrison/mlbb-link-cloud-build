@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101713">
+  <meta name="description" content="Discover and share Minecraft Bedrock addons on MineCyber.">
+  <title>MineCyber — Minecraft Addons</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=minecyber-v2-1">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2" defer></script>
+  <script src="config.js?v=minecyber-v2-1" defer></script>
+  <script src="app.js?v=minecyber-v2-1" defer></script>
+</head>
+<body>
+  <div class="glow glow-a" aria-hidden="true"></div>
+  <div class="glow glow-b" aria-hidden="true"></div>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#home" aria-label="MineCyber home">
+        <span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span>Mine<span class="brand-accent">Cyber</span></span>
+      </a>
+      <label class="search-box">
+        <span aria-hidden="true">⌕</span>
+        <input id="searchInput" type="search" data-i18n-placeholder="searchPlaceholder" placeholder="Search addons…">
+        <kbd>/</kbd>
+      </label>
+      <nav class="header-actions" aria-label="Main navigation">
+        <button class="ghost-btn premium-nav" id="premiumButton" data-i18n="premium">Premium</button>
+        <button class="icon-btn" id="glassToggle" type="button" aria-label="Toggle glass" title="Liquid Glass">◐</button>
+        <button class="lang-btn" id="languageToggle" type="button" aria-label="Change language">မြန်မာ</button>
+        <button class="account-btn" id="accountButton" type="button">
+          <span class="avatar" id="navAvatar">G</span>
+          <span id="navAccountLabel" data-i18n="signIn">Sign in</span>
+          <span class="chevron">⌄</span>
+        </button>
+        <button class="primary-btn upload-nav" id="uploadButton" type="button" hidden><span>＋</span><span data-i18n="upload">Upload</span></button>
+        <button class="ghost-btn owner-nav" id="ownerDashboardButton" type="button" hidden data-i18n="ownerPanel">Owner panel</button>
+      </nav>
+    </div>
+    <div class="account-menu glass-surface" id="accountMenu" hidden>
+      <div class="account-menu-head">
+        <span class="avatar avatar-large" id="menuAvatar">G</span>
+        <div><strong id="menuName">Guest</strong><small id="menuEmail">Browsing as guest</small></div>
+      </div>
+      <div class="account-status" id="profileStatus">Guest · Browse only</div>
+      <div class="account-id" id="accountIdWrap" hidden><small>ACCOUNT ID</small><strong id="accountIdText">MC-000000</strong></div>
+      <button class="menu-action" id="menuPremium" type="button" data-i18n="premiumMembership">Premium membership</button>
+      <button class="menu-action" id="menuHistory" type="button" hidden data-i18n="downloadHistory">Download history</button>
+      <button class="menu-action" id="menuOwner" type="button" hidden data-i18n="ownerPanel">Owner panel</button>
+      <button class="menu-action danger" id="signOutButton" type="button" hidden data-i18n="signOut">Sign out</button>
+      <button class="menu-action" id="menuSignIn" type="button" data-i18n="signIn">Sign in</button>
+    </div>
+  </header>
+
+  <main id="homePage" class="page-shell">
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="live-dot"></span><span data-i18n="eyebrow">MINECRAFT BEDROCK COMMUNITY</span></div>
+        <h1 data-i18n="heroTitle">Make your next world <em>amazing.</em></h1>
+        <p class="hero-description" data-i18n="heroDescription">Find useful addons, creative maps and fresh textures — all in one friendly place.</p>
+        <div class="hero-actions">
+          <a href="#library" class="primary-btn" data-i18n="exploreAddons">Explore addons <span>↓</span></a>
+          <button class="soft-btn" id="heroUploadButton" type="button" data-i18n="shareAddon">Share an addon</button>
+        </div>
+        <div class="hero-note" data-i18n="heroNote">Browse freely. Sign in when you're ready to download.</div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="art-card art-card-back"><span class="pixel-cube">▧</span><small>MINECRAFT</small></div>
+        <div class="art-card art-card-front"><span class="art-spark">✦</span><strong>CREATE<br>YOUR WORLD</strong><small>ADDONS · MAPS · TEXTURES</small></div>
+        <div class="art-orbit"></div>
+      </div>
+    </section>
+
+    <section class="quick-stats" aria-label="Community features">
+      <div><strong id="addonCount">—</strong><span data-i18n="addonsAvailable">Addons available</span></div>
+      <div><strong data-i18n="freeBrowse">Free</strong><span data-i18n="browseAnytime">Browse anytime</span></div>
+      <div><strong data-i18n="twoLanguages">2 languages</strong><span data-i18n="builtForEveryone">Built for everyone</span></div>
+    </section>
+
+    <section class="library-section" id="library">
+      <div class="section-heading">
+        <div><div class="eyebrow muted-eyebrow" data-i18n="theLibrary">THE LIBRARY</div><h2 data-i18n="exploreHeading">Explore addons</h2><p id="resultsLabel" data-i18n="loadingAddons">Loading addons…</p></div>
+        <label class="sort-control"><span data-i18n="sortBy">Sort by</span><select id="sortSelect"><option value="newest" data-i18n="newest">Newest</option><option value="popular" data-i18n="popular">Most viewed</option><option value="name" data-i18n="alphabetical">A–Z</option></select></label>
+      </div>
+      <div class="filter-row" id="categoryRow" role="group" aria-label="Addon categories">
+        <button class="filter-chip active" data-category="All" data-i18n="all">All</button>
+        <button class="filter-chip" data-category="Mods" data-i18n="mods">Mods</button>
+        <button class="filter-chip" data-category="Texture Packs" data-i18n="texturePacks">Texture packs</button>
+        <button class="filter-chip" data-category="Maps" data-i18n="maps">Maps</button>
+        <button class="filter-chip" data-category="Skins" data-i18n="skins">Skins</button>
+        <button class="filter-chip" data-category="Shaders" data-i18n="shaders">Shaders</button>
+      </div>
+      <div id="libraryError" class="notice error-notice" hidden></div>
+      <div id="addonGrid" class="addon-grid" aria-live="polite">
+        <div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div>
+      </div>
+      <div id="emptyState" class="empty-state" hidden><div class="empty-icon">⌕</div><strong data-i18n="nothingFound">No addons found</strong><p data-i18n="tryAnotherSearch">Try another search or category.</p></div>
+      <button class="outline-btn retry-btn" id="retryButton" type="button" hidden data-i18n="tryAgain">Try again</button>
+    </section>
+
+    <section class="community-strip">
+      <div><div class="eyebrow" data-i18n="joinCommunity">JOIN THE COMMUNITY</div><h2 data-i18n="communityTitle">Got something cool to share?</h2><p data-i18n="communityDescription">Help other players discover your favourite Minecraft creations.</p></div>
+      <button class="primary-btn" id="communityUploadButton" type="button" data-i18n="uploadAddon">Upload an addon <span>↗</span></button>
+    </section>
+  </main>
+
+  <main id="detailPage" class="page-shell detail-page" hidden>
+    <button class="back-btn" id="backButton" type="button">← <span data-i18n="backToLibrary">Back to library</span></button>
+    <div id="detailContent"></div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner"><a class="brand footer-brand" href="#home"><span class="brand-icon"><i></i><i></i><i></i><i></i></span><span>Mine<span class="brand-accent">Cyber</span></span></a><span data-i18n="footerTagline">A friendly home for Minecraft Bedrock addons.</span><small>Unofficial community project · Not affiliated with Mojang</small></div>
+  </footer>
+
+  <div class="toast-region" id="toastRegion" aria-live="polite"></div>
+
+  <div class="modal-backdrop" id="authModal" hidden>
+    <section class="modal glass-surface" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+      <button class="modal-close" data-close="authModal" aria-label="Close">×</button>
+      <div class="modal-kicker" data-i18n="welcome">WELCOME TO MINECYBER</div><h2 id="authTitle" data-i18n="welcomeBack">Welcome back</h2>
+      <p class="modal-description" data-i18n="authDescription">Sign in to download addons, or create a free account.</p>
+      <div class="tabs"><button class="tab active" data-auth-mode="signin" data-i18n="signIn">Sign in</button><button class="tab" data-auth-mode="signup" data-i18n="createAccount">Create account</button></div>
+      <form id="authForm">
+        <label class="field-label" for="authEmail" data-i18n="email">Email</label><input class="field" id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com">
+        <div id="usernameField" hidden><label class="field-label" for="authUsername" data-i18n="username">Username</label><input class="field" id="authUsername" maxlength="24" autocomplete="nickname"></div>
+        <label class="field-label" for="authPassword" data-i18n="password">Password</label><input class="field" id="authPassword" type="password" minlength="8" autocomplete="current-password" required>
+        <div id="confirmPasswordField" hidden><label class="field-label" for="authConfirmPassword" data-i18n="confirmPassword">Confirm password</label><input class="field" id="authConfirmPassword" type="password" minlength="8" autocomplete="new-password"></div>
+        <button class="primary-btn full-width" id="authSubmit" type="submit" data-i18n="signIn">Sign in</button>
+      </form>
+      <button class="text-btn" id="forgotPasswordButton" type="button" data-i18n="forgotPassword">Forgot password?</button>
+      <div class="form-message" id="authMessage" role="status"></div>
+      <p class="modal-footnote" data-i18n="guestFootnote">Guests can browse. An account is required to download.</p>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="uploadModal" hidden>
+    <section class="modal modal-wide glass-surface" role="dialog" aria-modal="true" aria-labelledby="uploadTitle">
+      <button class="modal-close" data-close="uploadModal" aria-label="Close">×</button>
+      <div class="modal-kicker" data-i18n="shareWithPlayers">SHARE WITH PLAYERS</div><h2 id="uploadTitle" data-i18n="uploadAddon">Upload an addon</h2>
+      <p class="modal-description" data-i18n="uploadDescription">Add the information and cover image. Keep your addon archive in Google Drive and paste its share link.</p>
+      <form id="uploadForm" class="form-grid">
+        <div class="field-span"><label class="field-label" for="addonTitle" data-i18n="addonName">Addon name</label><input class="field" id="addonTitle" required maxlength="90"></div>
+        <div><label class="field-label" for="addonCategory" data-i18n="category">Category</label><select class="field" id="addonCategory"><option>Mods</option><option>Texture Packs</option><option>Maps</option><option>Skins</option><option>Shaders</option></select></div>
+        <div><label class="field-label" for="addonVersion" data-i18n="minecraftVersion">Minecraft version</label><input class="field" id="addonVersion" required value="1.21.x"></div>
+        <div><label class="field-label" for="addonReleaseVersion" data-i18n="addonVersionLabel">Addon version</label><input class="field" id="addonReleaseVersion" required value="1.0.0"></div>
+        <div><label class="field-label" for="addonDriveFileName" data-i18n="fileName">Archive filename</label><input class="field" id="addonDriveFileName" required placeholder="My-Addon.mcaddon"></div>
+        <div><label class="field-label" for="addonFileSize" data-i18n="fileSizeMb">File size (MB)</label><input class="field" id="addonFileSize" type="number" min="0" max="100" step="0.01" value="0"></div>
+        <div class="field-span"><label class="field-label" for="addonDriveFile" data-i18n="googleDriveLink">Google Drive link or file ID</label><input class="field" id="addonDriveFile" required placeholder="https://drive.google.com/file/d/..."></div>
+        <div class="field-span"><label class="field-label" for="addonShort" data-i18n="shortDescription">Short description</label><input class="field" id="addonShort" maxlength="150" required></div>
+        <div class="field-span"><label class="field-label" for="addonDescription" data-i18n="fullDescription">Full description</label><textarea class="field textarea" id="addonDescription" rows="4" required></textarea></div>
+        <div class="field-span"><label class="field-label" for="addonInstructions" data-i18n="installInstructions">Installation instructions</label><textarea class="field textarea" id="addonInstructions" rows="3"></textarea></div>
+        <div class="field-span"><label class="field-label" for="addonCover" data-i18n="coverImage">Cover image</label><input class="field file-field" id="addonCover" type="file" accept="image/png,image/jpeg,image/webp" required><div class="cover-preview" id="coverPreview" hidden><img id="coverPreviewImage" alt=""><span data-i18n="coverPreview">Cover preview</span></div></div>
+        <label class="checkbox-line"><input id="addonPremiumOnly" type="checkbox"><span data-i18n="premiumOnly">Premium members only</span></label>
+        <button class="primary-btn full-width field-span" id="publishAddonButton" type="submit" data-i18n="publishAddon">Publish addon</button>
+      </form>
+      <div class="form-message" id="uploadMessage" role="status"></div>
+      <p class="modal-footnote" data-i18n="driveFootnote">The Google Drive archive must be shared with the MineCyber service account as Viewer.</p>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="premiumModal" hidden>
+    <section class="modal glass-surface" role="dialog" aria-modal="true" aria-labelledby="premiumTitle">
+      <button class="modal-close" data-close="premiumModal" aria-label="Close">×</button>
+      <div class="modal-kicker" data-i18n="membership">MEMBERSHIP</div><h2 id="premiumTitle" data-i18n="premiumTitle">Go Premium</h2>
+      <div class="price-line"><strong>5,000</strong><span>MMK / <span data-i18n="month">month</span></span></div>
+      <ul class="benefit-list"><li data-i18n="unlimitedDownloads">Unlimited addon downloads</li><li data-i18n="supportCreators">Support addon creators</li><li data-i18n="accountBenefits">Your Premium status on your profile</li></ul>
+      <div class="payment-instructions"><strong data-i18n="payWith">Pay with KBZPay or WavePay</strong><div class="payment-number">09 770 212 232 <button type="button" id="copyPaymentNumber" class="copy-btn" data-i18n="copy">Copy</button></div><small data-i18n="paymentNote">Send 5,000 MMK, then upload your payment screenshot below. The Owner will verify it manually.</small></div>
+      <div class="account-id-payment" id="paymentAccountIdWrap" hidden><small data-i18n="yourAccountId">YOUR ACCOUNT ID</small><strong id="paymentAccountId">MC-000000</strong></div>
+      <form id="paymentForm">
+        <label class="field-label" for="paymentMethod" data-i18n="paymentMethod">Payment method</label><select class="field" id="paymentMethod"><option>KBZPay</option><option>WavePay</option></select>
+        <label class="field-label" for="paymentReference" data-i18n="transactionReference">Transaction reference (optional)</label><input class="field" id="paymentReference">
+        <label class="field-label" for="paymentProof" data-i18n="paymentScreenshot">Payment screenshot</label><input class="field file-field" id="paymentProof" type="file" accept="image/png,image/jpeg,image/webp" required>
+        <button class="primary-btn full-width" type="submit" id="sendPaymentRequest" data-i18n="sendForReview">Send for review</button>
+      </form>
+      <div class="form-message" id="paymentMessage" role="status"></div>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="ownerModal" hidden>
+    <section class="modal modal-wide glass-surface" role="dialog" aria-modal="true" aria-labelledby="ownerTitle">
+      <button class="modal-close" data-close="ownerModal" aria-label="Close">×</button>
+      <div class="modal-kicker" data-i18n="management">MANAGEMENT</div><h2 id="ownerTitle" data-i18n="ownerPanel">Owner panel</h2>
+      <div class="tabs owner-tabs">
+        <button class="tab active" data-owner-tab="users" data-i18n="users">Users</button>
+        <button class="tab" data-owner-tab="payments" data-i18n="payments">Payments</button>
+        <button class="tab" data-owner-tab="addons" data-i18n="addons">Addons</button>
+      </div>
+      <div id="ownerPanelContent" class="owner-content"><p data-i18n="loading">Loading…</p></div>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="historyModal" hidden>
+    <section class="modal glass-surface" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
+      <button class="modal-close" data-close="historyModal" aria-label="Close">×</button>
+      <div class="modal-kicker" data-i18n="yourLibrary">YOUR LIBRARY</div><h2 id="historyTitle" data-i18n="downloadHistory">Download history</h2>
+      <div id="historyList"></div>
+    </section>
+  </div>
+
+  <script>
+    // No site code runs inline; this tiny fallback keeps hash navigation predictable.
+    document.documentElement.classList.add('js');
+  </script>
+</body>
+</html>
