@@ -211,12 +211,18 @@
   <div class="modal-backdrop" id="ownerModal" hidden>
     <section class="modal modal-wide glass-surface" role="dialog" aria-modal="true" aria-labelledby="ownerTitle">
       <button class="modal-close" data-close="ownerModal" aria-label="Close">×</button>
-      <div class="modal-kicker" data-i18n="management">MANAGEMENT</div><h2 id="ownerTitle" data-i18n="ownerPanel">Owner panel</h2>
+      <div class="owner-modal-heading">
+        <div><div class="modal-kicker" data-i18n="management">MANAGEMENT</div><h2 id="ownerTitle" data-i18n="ownerPanel">Owner panel</h2></div>
+        <button class="owner-refresh-button" id="ownerRefreshButton" type="button" title="Refresh dashboard" aria-label="Refresh dashboard">↻ <span data-i18n="refreshDashboard">Refresh dashboard</span></button>
+      </div>
       <div class="tabs owner-tabs">
-        <button class="tab active" data-owner-tab="users" data-i18n="users">Users</button>
+        <button class="tab active" data-owner-tab="overview" data-i18n="overview">Overview</button>
+        <button class="tab" data-owner-tab="users" data-i18n="users">Users</button>
         <button class="tab" data-owner-tab="payments" data-i18n="payments">Payments</button>
-        <button class="tab" data-owner-tab="addons" data-i18n="addons">Addons</button>
         <button class="tab" data-owner-tab="lifetime" data-i18n="lifetimeRequest">Lifetime requests</button>
+        <button class="tab" data-owner-tab="addons" data-i18n="addons">Addons</button>
+        <button class="tab" data-owner-tab="analytics" data-i18n="analytics">Analytics</button>
+        <button class="tab" data-owner-tab="activity" data-i18n="activity">Activity</button>
       </div>
       <div id="ownerPanelContent" class="owner-content"><p data-i18n="loading">Loading…</p></div>
     </section>
