@@ -3,7 +3,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const state = {
-    client: null, connected: false, user: null, profile: null, addons: [],
+    client: null, connected: false, user: null, profile: null, profileLoading: false, profileError: '', addons: [],
     category: 'All', search: '', sort: 'newest', lang: 'en', glass: true,
     selectedAddon: null, editingAddon: null, authMode: 'signin', ownerTab: 'users'
   };
@@ -43,7 +43,7 @@
       yourAccountId:'YOUR ACCOUNT ID', paymentMethod:'Payment method', transactionReference:'Transaction reference (optional)',
       paymentScreenshot:'Payment screenshot', sendForReview:'Send for review', management:'MANAGEMENT',
       users:'Users', payments:'Payments', addons:'Addons', loading:'Loading…', yourLibrary:'YOUR LIBRARY',
-      guest:'Guest', browseOnly:'Guest · Browse only', freeAccount:'Free account',
+      guest:'Guest', browseOnly:'Guest · Browse only', freeAccount:'Free account', userIdLabel:'USER ID', loadingAccount:'Checking account access…', profileUnavailable:'Account role could not be loaded. Refresh to retry.',
       premiumUntil:'Premium active', owner:'Owner · Full access', admin:'Admin · Addon uploader',
       signInRequired:'Please sign in first.', accountUnavailable:'Account service is not available. Try again later.',
       noConnection:'Could not connect to the addon library.', published:'Published', premiumTag:'PREMIUM',
@@ -132,7 +132,7 @@
       paymentScreenshot:'ငွေလွှဲအထောက်အထားပုံ', sendForReview:'စစ်ဆေးရန် ပို့မည်', management:'စီမံခန့်ခွဲမှု',
       users:'အသုံးပြုသူများ', payments:'ငွေပေးချေမှုများ', addons:'Addon များ', loading:'ဖွင့်နေသည်…',
       yourLibrary:'သင့်စာကြည့်တိုက်', guest:'ဧည့်သည်', browseOnly:'ဧည့်သည် · ကြည့်ရှုရန်သာ',
-      freeAccount:'အခမဲ့အကောင့်', premiumUntil:'Premium အသုံးပြုနေသည်', owner:'Owner · အပြည့်အဝထိန်းချုပ်ခွင့်',
+      freeAccount:'အခမဲ့အကောင့်', userIdLabel:'အသုံးပြုသူ ID', loadingAccount:'အကောင့်ခွင့်ပြုချက် စစ်ဆေးနေသည်…', profileUnavailable:'အကောင့် Role ဖတ်မရပါ။ Refresh ပြန်လုပ်ပါ။', premiumUntil:'Premium အသုံးပြုနေသည်', owner:'Owner · အပြည့်အဝထိန်းချုပ်ခွင့်',
       admin:'Admin · Addon တင်ခွင့်', signInRequired:'အရင်ဆုံး အကောင့်ဝင်ပါ။',
       accountUnavailable:'အကောင့်ဝန်ဆောင်မှုကို ချိတ်ဆက်မရပါ။ နောက်မှ ပြန်ကြိုးစားပါ။',
       noConnection:'Addon စာကြည့်တိုက်ကို ချိတ်ဆက်မရပါ။', published:'ထုတ်ဝေပြီး', premiumTag:'ပရီမီယံ',
@@ -212,9 +212,10 @@
     node.classList.toggle('error', !!error);
   };
   const slugify = (value) => String(value).toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,65);
-  const isOwner = () => state.profile?.role === 'owner' && !state.profile?.is_suspended;
-  const isAdmin = () => ['owner','admin'].includes(state.profile?.role) && !state.profile?.is_suspended;
-  const isPremium = () => state.profile?.plan === 'premium' && (!state.profile?.premium_until || new Date(state.profile.premium_until) > new Date());
+  const currentRole = () => String(state.profile?.role || '').trim().toLowerCase();
+  const isOwner = () => currentRole() === 'owner' && state.profile?.is_suspended !== true;
+  const isAdmin = () => ['owner','admin'].includes(currentRole()) && state.profile?.is_suspended !== true;
+  const isPremium = () => isOwner() || (state.profile?.plan === 'premium' && (!state.profile?.premium_until || new Date(state.profile.premium_until) > new Date()));
   const openModal = (id) => { $(id).hidden = false; document.body.classList.add('modal-open'); };
   const closeModal = (id) => {
     $(id).hidden = true;
@@ -291,9 +292,18 @@
     $('navAccountLabel').textContent = guest ? t('signIn') : name;
     $('menuName').textContent = guest ? t('guest') : name;
     $('menuEmail').textContent = guest ? t('guestBadge') : (state.user.email || '');
-    $('profileStatus').textContent = guest ? t('browseOnly') : state.profile?.is_suspended ? t('suspended') : isOwner() ? t('owner') : state.profile?.role === 'admin' ? t('admin') : isPremium() ? t('premiumActive') : t('freeAccount');
+    const profileStatus = guest ? t('browseOnly')
+      : state.profileError ? t('profileUnavailable')
+      : state.profileLoading || !state.profile ? t('loadingAccount')
+      : state.profile.is_suspended ? t('suspended')
+      : isOwner() ? t('owner')
+      : currentRole() === 'admin' ? t('admin')
+      : isPremium() ? t('premiumActive') : t('freeAccount');
+    $('profileStatus').textContent = profileStatus;
     $('accountIdWrap').hidden = guest || !state.profile?.account_id;
     $('accountIdText').textContent = state.profile?.account_id || '—';
+    $('userIdWrap').hidden = guest || !state.user?.id;
+    $('userIdText').textContent = state.user?.id || '—';
     $('uploadButton').hidden = !isAdmin();
     $('uploadFab').hidden = !isAdmin();
     $('uploadFab').setAttribute('aria-label',t('uploadAddon'));
@@ -317,13 +327,45 @@
   }
 
   async function loadProfile() {
-    if (!state.client || !state.user) { state.profile = null; renderAccount(); return; }
-    const {data,error} = await state.client.from('profiles')
-      .select('id,username,email,role,plan,premium_until,is_suspended,account_id')
-      .eq('id',state.user.id).maybeSingle();
-    if (error) throw error;
-    state.profile = data || null;
+    if (!state.client || !state.user) {
+      state.profile = null;
+      state.profileLoading = false;
+      state.profileError = '';
+      renderAccount();
+      return;
+    }
+    const requestedUserId = state.user.id;
+    state.profileLoading = true;
+    state.profileError = '';
     renderAccount();
+    try {
+      // This authenticated RPC returns only the currently signed-in user's profile.
+      // Fall back to the direct own-row query if the RPC is temporarily unavailable.
+      let {data,error} = await state.client.rpc('get_my_profile');
+      if (error) {
+        console.warn('MineCyber profile RPC failed; trying own-row lookup:',error.message);
+        const fallback = await state.client.from('profiles')
+          .select('id,username,email,role,plan,premium_until,is_suspended,account_id')
+          .eq('id',requestedUserId).maybeSingle();
+        data = fallback.data;
+        error = fallback.error;
+      }
+      if (error) throw error;
+      const profile = Array.isArray(data) ? (data[0] || null) : data;
+      if (state.user?.id !== requestedUserId) return;
+      if (!profile || profile.id !== requestedUserId) throw new Error('Your MineCyber profile could not be matched to this login.');
+      state.profile = profile;
+      state.profileLoading = false;
+      state.profileError = '';
+      renderAccount();
+    } catch (error) {
+      if (state.user?.id !== requestedUserId) return;
+      console.error('MineCyber profile lookup failed:',error);
+      state.profile = null;
+      state.profileLoading = false;
+      state.profileError = error.message || t('profileUnavailable');
+      renderAccount();
+    }
   }
 
   function publicCover(path) {
@@ -706,6 +748,8 @@
         if (data?.session?.user || data?.user && data?.session) {
           state.user = data.session.user || data.user;
           state.profile = null;
+          state.profileLoading = true;
+          state.profileError = '';
           renderAccount();
           closeModal('authModal');
           notify(t('signupSuccess'));
@@ -730,6 +774,8 @@
         // solely on onAuthStateChange, which may not be attached yet on slow loads.
         state.user = signedInUser;
         state.profile = null;
+        state.profileLoading = true;
+        state.profileError = '';
         renderAccount();
         closeModal('authModal');
         notify(t('loginSuccess'));
@@ -1194,12 +1240,18 @@
     document.addEventListener('click',event => {
       if (!$('accountMenu').contains(event.target) && !$('accountButton').contains(event.target)) setAccountMenuOpen(false);
     });
-    $('menuSignIn').addEventListener('click',() => { $('accountMenu').hidden = true; setAuthMode('signin'); openModal('authModal'); });
-    $('menuPremium').addEventListener('click',() => { $('accountMenu').hidden = true; openPremium(); });
+    $('menuSignIn').addEventListener('click',() => { setAccountMenuOpen(false); setAuthMode('signin'); openModal('authModal'); });
+    $('menuPremium').addEventListener('click',() => { setAccountMenuOpen(false); openPremium(); });
     $('premiumButton').addEventListener('click',openPremium);
-    $('menuHistory').addEventListener('click',() => { $('accountMenu').hidden = true; openHistory(); });
-    $('menuOwner').addEventListener('click',() => { $('accountMenu').hidden = true; openOwnerPanel(); });
+    $('menuHistory').addEventListener('click',() => { setAccountMenuOpen(false); openHistory(); });
+    $('menuOwner').addEventListener('click',() => { setAccountMenuOpen(false); openOwnerPanel(); });
     $('ownerDashboardButton').addEventListener('click',() => openOwnerPanel());
+    $('copyUserId').addEventListener('click',async () => {
+      const userId = state.user?.id;
+      if (!userId) return;
+      try { await navigator.clipboard.writeText(userId); notify(t('copySuccess')); }
+      catch (_) { notify(userId); }
+    });
     $('signOutButton').addEventListener('click',async () => { await state.client.auth.signOut(); $('accountMenu').hidden = true; notify(t('signOutSuccess')); });
     ['uploadButton','uploadFab','heroUploadButton','communityUploadButton'].forEach(id => $(id).addEventListener('click',() => openUploadModal()));
     $('searchInput').addEventListener('input',event => { state.search = event.target.value; renderAddons(); });
@@ -1301,14 +1353,27 @@
       const {data,error} = await state.client.auth.getSession();
       if (error) console.warn('MineCyber initial session restore:',error.message);
       state.user = data?.session?.user || null;
+      state.profile = null;
+      state.profileLoading = !!state.user;
+      state.profileError = '';
     } catch (error) { console.warn('MineCyber session restore failed:',error); state.user = null; }
     renderAccount();
 
     // Subscribe before waiting for database reads. The auth modal is available
     // while the addon library loads, so a fast sign-in must never be missed.
     state.client.auth.onAuthStateChange((event,session) => {
-      state.user = session?.user || null;
-      if (event === 'SIGNED_OUT') state.profile = null;
+      const nextUser = session?.user || null;
+      const identityChanged = (nextUser?.id || null) !== (state.user?.id || null);
+      state.user = nextUser;
+      if (event === 'SIGNED_OUT' || (identityChanged && !nextUser)) {
+        state.profile = null;
+        state.profileLoading = false;
+        state.profileError = '';
+      } else if (identityChanged) {
+        state.profile = null;
+        state.profileLoading = true;
+        state.profileError = '';
+      }
       renderAccount();
 
       if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED' || event === 'TOKEN_REFRESHED') {
