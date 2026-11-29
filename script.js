@@ -1029,7 +1029,7 @@
                 </div>
                 <p class="request-reference">${escapeHtml(req.reference||'No transaction reference')} <span>· ${formatDate(req.created_at)}</span></p>
                 <div class="payment-proof-block">
-                  <div class="payment-proof-heading"><strong>Payment screenshot</strong><span>Private file</span></div>
+                  <div class="payment-proof-heading"><strong>Payment screenshot</strong><span>Private · auto-deletes after 2 days</span></div>
                   ${req.proofUrl ? `
                     <a class="payment-proof-image-link" href="${escapeHtml(req.proofUrl)}" target="_blank" rel="noopener noreferrer">
                       <img class="payment-proof-image" src="${escapeHtml(req.proofUrl)}" alt="Payment proof for ${escapeHtml(req.profiles?.username||'MineCyber user')}" loading="lazy">
