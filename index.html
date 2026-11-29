@@ -152,38 +152,58 @@
     <section class="modal glass-panel" role="dialog" aria-modal="true" aria-labelledby="historyTitle"><button class="modal-close" data-close="historyModal" aria-label="Close">×</button><div class="modal-kicker">YOUR MINECYBER ACCOUNT</div><h2 id="historyTitle">Download history</h2><div id="historyList"><p class="modal-copy">Loading downloads…</p></div></section>
   </div>
 
-  <div class="modal-backdrop" id="premiumModal" hidden>
-    <section class="modal glass-panel" role="dialog" aria-modal="true" aria-labelledby="premiumTitle"><button class="modal-close" data-close="premiumModal" aria-label="Close">×</button><div class="premium-symbol">✦</div><div class="modal-kicker">MINECYBER PREMIUM</div><h2 id="premiumTitle">More worlds. No limits.</h2><p class="modal-copy">Unlimited downloads and a little extra shine on your profile.</p><div class="price-card"><div><span class="price-label">1 month</span><strong>5,000 <small>MMK</small></strong></div><span class="premium-pill">PREMIUM</span></div>
-      <div class="payment-highlight" aria-label="Accepted payment methods and payment number">
-        <div class="payment-highlight-heading"><span class="payment-live-dot"></span> PAY WITH KBZPAY OR WAVEPAY</div>
-        <div class="payment-brand-grid">
-          <div class="payment-brand-card kpay-card">
-            <span class="payment-logo-mark kbz-logo" aria-hidden="true"><span>KBZ</span><small>PAY</small></span>
-            <div><strong>KBZPay</strong><small>KBZ mobile wallet</small></div>
-          </div>
-          <div class="payment-brand-card wave-card">
-            <span class="payment-logo-mark wave-logo" aria-hidden="true"><span>W</span></span>
-            <div><strong>WavePay</strong><small>Wave Money wallet</small></div>
-          </div>
-        </div>
-        <div class="payment-number-card">
-          <div class="payment-number-copy">
-            <span class="payment-overline">SEND 5,000 MMK TO THIS NUMBER</span>
-            <strong class="payment-phone" id="paymentPhoneNumber" data-copy-value="09770212232">09 770 212 232</strong>
-            <span class="payment-number-hint">Use this same number for KBZPay or WavePay</span>
-          </div>
-          <button class="copy-payment-button" id="copyPaymentNumber" type="button">Copy number</button>
+  <div class="modal-backdrop premium-backdrop" id="premiumModal" hidden>
+    <section class="modal glass-panel premium-modal" role="dialog" aria-modal="true" aria-labelledby="premiumTitle">
+      <button class="modal-close" data-close="premiumModal" aria-label="Close">×</button>
+      <div class="premium-heading">
+        <span class="premium-symbol">✦</span>
+        <div>
+          <div class="modal-kicker">MINECYBER PREMIUM</div>
+          <h2 id="premiumTitle">More worlds. No limits.</h2>
+          <p class="modal-copy">Unlimited downloads and a premium profile badge.</p>
         </div>
       </div>
-      <ul class="benefit-list"><li>Unlimited addon downloads</li><li>Premium profile badge</li><li>Premium-only addons, where available</li></ul><div id="premiumPaymentArea">
-          <p class="payment-note">Pay <strong>5,000 MMK</strong> using either wallet below. After transferring, upload the transaction screenshot. The Owner checks each payment before Premium is activated.</p>
-          <label class="form-label" for="paymentMethod">Payment method</label>
+      <div class="price-card">
+        <div><span class="price-label">One month</span><strong>5,000 <small>MMK</small></strong></div>
+        <span class="premium-pill">PREMIUM</span>
+      </div>
+      <div id="premiumPaymentArea">
+        <div class="payment-section-heading">1. Choose your payment app</div>
+        <p class="payment-note">Send <strong>5,000 MMK</strong> to the phone number below using either wallet. Then choose the wallet you used and upload your payment screenshot.</p>
+        <div class="payment-highlight" aria-label="Accepted payment methods and payment number">
+          <div class="payment-brand-grid">
+            <a class="payment-brand-card kpay-card" href="https://play.google.com/store/apps/details?id=com.kbzbank.kpaycustomer" target="_blank" rel="noopener noreferrer" aria-label="Open KBZPay on Google Play">
+              <img class="payment-app-icon" src="https://play-lh.googleusercontent.com/cnKJYzzHFAE5ZRepCsGVhv7ZnoDfK8Wu5z6lMefeT-45fTNfUblK_gF3JyW5VZsjFc4=w240-h480" alt="KBZPay app icon" loading="eager" decoding="async">
+              <span class="payment-brand-copy"><strong>KBZPay</strong><small>Open Google Play ↗</small></span>
+            </a>
+            <a class="payment-brand-card wave-card" href="https://play.google.com/store/apps/details?id=mm.com.wavemoney.wavepay" target="_blank" rel="noopener noreferrer" aria-label="Open WavePay on Google Play">
+              <img class="payment-app-icon" src="https://play-lh.googleusercontent.com/uxB0rAW_ij7_WrhnBp2HGjE9h0sX10ZPTi9CNyxKMfUoiSzNO2vjwubGShVRWozYfGuJc_4g5ZN5weYOeUiSQOM=w240-h480" alt="WavePay app icon" loading="eager" decoding="async">
+              <span class="payment-brand-copy"><strong>WavePay</strong><small>Open Google Play ↗</small></span>
+            </a>
+          </div>
+          <div class="payment-number-card">
+            <div class="payment-number-copy">
+              <span class="payment-overline">2. SEND PAYMENT TO THIS NUMBER</span>
+              <strong class="payment-phone" id="paymentPhoneNumber" data-copy-value="09770212232">09 770 212 232</strong>
+              <span class="payment-number-hint">Same number for KBZPay and WavePay</span>
+            </div>
+            <button class="copy-payment-button" id="copyPaymentNumber" type="button">Copy number</button>
+          </div>
+        </div>
+        <div class="payment-form-section">
+          <div class="payment-section-heading">3. Send your payment proof</div>
+          <label class="form-label" for="paymentMethod">Which app did you pay with?</label>
           <select class="form-input" id="paymentMethod" required><option value="KBZPay">KBZPay</option><option value="WavePay">WavePay</option></select>
-          <label class="form-label" for="paymentReference">Transaction reference (optional)</label><input class="form-input" id="paymentReference" placeholder="Transaction ID">
-          <label class="form-label" for="paymentProof">Payment screenshot</label><input class="form-input file-input" id="paymentProof" type="file" accept="image/png,image/jpeg,image/webp" required>
-          <button class="primary-button full-button" id="sendPaymentRequest" type="button">Send payment for review</button>
+          <label class="form-label" for="paymentReference">Transaction ID (optional)</label>
+          <input class="form-input" id="paymentReference" placeholder="Enter your transaction ID">
+          <label class="form-label" for="paymentProof">Payment screenshot</label>
+          <input class="form-input file-input" id="paymentProof" type="file" accept="image/png,image/jpeg,image/webp" required>
+          <button class="primary-button full-button payment-submit" id="sendPaymentRequest" type="button">Submit payment for review</button>
           <p class="form-message" id="paymentMessage" role="status" aria-live="polite"></p>
-        </div><p class="modal-footnote">Renewals add one month to your current expiry date. Premium activates after payment is verified.</p></section>
+        </div>
+      </div>
+      <p class="modal-footnote">The Owner verifies each payment before activating Premium. Renewals add one month to your current expiry date.</p>
+    </section>
   </div>
 
   <div class="modal-backdrop" id="ownerModal" hidden>
