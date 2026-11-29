@@ -170,13 +170,13 @@
     const accessBadge = addon.lifetime_access_enabled
       ? `<span class="addon-access-badge addon-lifetime-badge">Optional lifetime · ${Number(addon.lifetime_price_mmk||0).toLocaleString('en-US')} MMK</span>`
       : addon.is_premium ? '<span class="addon-access-badge addon-premium-badge">Premium label · free download</span>' : '';
-    return `<article class="addon-card" data-addon="${escapeHtml(addon.id)}" tabindex="0" role="button" aria-label="View ${escapeHtml(addon.title)}"><div class="addon-cover">${image}</div><span class="addon-name">${escapeHtml(addon.title)}</span>${accessBadge}</article>`;
+    return `<article class="addon-card" data-addon="${escapeHtml(addon.id)}" tabindex="0" role="button" aria-label="View ${escapeHtml(addon.title)}"><div class="addon-cover">${image}</div><span class="addon-name">${escapeHtml(addon.title)}</span><span class="addon-stats">${Number(addon.view_count||0).toLocaleString('en-US')} views · ${Number(addon.download_count||0).toLocaleString('en-US')} downloads</span>${accessBadge}</article>`;
   }
   function renderAddons() {
     const term = $('searchInput').value.trim().toLowerCase();
     let items = addonList.filter((addon) => (currentCategory === 'All' || addon.category === currentCategory) && `${addon.title} ${addon.short_description || ''} ${addon.category || ''}`.toLowerCase().includes(term));
     const sort = $('sortSelect').value;
-    if (sort === 'popular') items.sort((a,b) => (b.download_count||0)-(a.download_count||0));
+    if (sort === 'popular') items.sort((a,b) => (b.view_count||0)-(a.view_count||0) || (b.download_count||0)-(a.download_count||0));
     else if (sort === 'name') items.sort((a,b) => a.title.localeCompare(b.title));
     else items.sort((a,b) => new Date(b.created_at||0)-new Date(a.created_at||0));
     $('addonGrid').innerHTML = items.map(cardMarkup).join('');
@@ -343,9 +343,46 @@
 
   async function loadAddons() {
     if (!isConnected) { addonList=[...demoAddons]; renderAddons(); return; }
-    const {data,error} = await supabase.from('addons').select('id,slug,title,short_description,description,category,cover_path,creator_name,minecraft_versions,latest_version,file_path,drive_file_id,file_name,file_size,instructions,is_premium,lifetime_access_enabled,lifetime_price_mmk,download_count,created_at,updated_at,creator_id,status').eq('status','published').order('created_at',{ascending:false});
+    const {data,error} = await supabase.from('addons').select('id,slug,title,short_description,description,category,cover_path,creator_name,minecraft_versions,latest_version,file_path,drive_file_id,file_name,file_size,instructions,is_premium,lifetime_access_enabled,lifetime_price_mmk,download_count,view_count,created_at,updated_at,creator_id,status').eq('status','published').order('created_at',{ascending:false});
     if (error) { console.error(error); addonList=[...demoAddons]; showToast('Could not load the online addon list. Showing preview content.', 'error'); }
     else addonList = data || [];
+    renderAddons();
+  }
+
+  let guestViewerKey = null;
+  function makeViewerUuid() {
+    if (window.crypto?.randomUUID) return window.crypto.randomUUID();
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, char => {
+      const random = Math.random() * 16 | 0;
+      return (char === 'x' ? random : (random & 0x3 | 0x8)).toString(16);
+    });
+  }
+  function getAddonViewerKey() {
+    if (currentUser?.id) return currentUser.id;
+    const storageKey = 'minecyber-addon-viewer-id';
+    try {
+      let key = localStorage.getItem(storageKey);
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(key || '')) {
+        key = makeViewerUuid();
+        localStorage.setItem(storageKey, key);
+      }
+      return key;
+    } catch (_) {
+      if (!guestViewerKey) guestViewerKey = makeViewerUuid();
+      return guestViewerKey;
+    }
+  }
+  async function recordAddonView(addon) {
+    if (!isConnected || !addon || isDemoAddon(addon) || (currentUser?.id && addon.creator_id === currentUser.id)) return;
+    const {data,error} = await supabase.rpc('record_addon_view', {
+      p_addon_id: addon.id,
+      p_viewer_key: getAddonViewerKey()
+    });
+    if (error) {
+      console.warn('Could not record addon view:', error.message);
+      return;
+    }
+    addon.view_count = Number(data ?? addon.view_count ?? 0);
     renderAddons();
   }
 
@@ -354,6 +391,7 @@
     if (!selectedAddon) return;
     $('homePage').hidden = true; $('detailPage').hidden = false;
     window.location.hash = `addon/${encodeURIComponent(selectedAddon.slug || selectedAddon.id)}`;
+    await recordAddonView(selectedAddon);
     await renderDetail();
     window.scrollTo({top:0,behavior:'smooth'});
   }
@@ -394,7 +432,7 @@
         <article class="detail-copy">
           <div class="detail-cover-large">${art}</div>
           <h1>${escapeHtml(addon.title)}</h1>
-          <p class="detail-sub">${escapeHtml(addon.category||'Addon')} · by ${escapeHtml(addon.creator_name||'Community')} · ${Number(addon.download_count||0).toLocaleString()} downloads</p>
+          <p class="detail-sub">${escapeHtml(addon.category||'Addon')} · by ${escapeHtml(addon.creator_name||'Community')} · ${Number(addon.view_count||0).toLocaleString()} views · ${Number(addon.download_count||0).toLocaleString()} downloads</p>
           <p class="detail-description">${escapeHtml(addon.description||addon.short_description||'No description has been added yet.')}</p>
           ${screenshots.length?`<section class="detail-block"><h3>Screenshots</h3><div class="screenshot-grid">${screenshots.map(item=>{const url=supabase.storage.from('addon-covers').getPublicUrl(item.image_path).data.publicUrl;return `<img loading="lazy" src="${escapeHtml(url)}" alt="${escapeHtml(addon.title)} screenshot">`;}).join('')}</div></section>`:''}
           <section class="detail-block"><h3>Installation</h3><p>${escapeHtml(addon.instructions||'Download the addon file and open it with Minecraft. Then enable the pack in your world settings.')}</p></section>
@@ -653,8 +691,18 @@
       window.setTimeout(()=>URL.revokeObjectURL(objectUrl),60000);showToast('Your Google Drive download is starting.');
     }catch(error){
       const message=error.message||'Download failed.';
-      if(message.includes('DAILY_LIMIT_REACHED')||message.includes('5 downloads')){showToast('You have used all 5 downloads for today. Come back tomorrow or upgrade to Premium for unlimited downloads.');}
-      else{console.error(error);showToast(message,'error');}
+      if(message.includes('DAILY_LIMIT_REACHED')||message.includes('5 downloads')) {
+        showToast('You have used all 5 downloads for today. Come back tomorrow or upgrade to Premium for unlimited downloads.');
+      } else if(message.includes('GOOGLE_DRIVE_API_DISABLED')) {
+        showToast('Downloads are paused: the Google Drive API must be enabled in the connected Google Cloud project.', 'error');
+      } else if(message.includes('GOOGLE_DRIVE_FILE_NOT_ACCESSIBLE')) {
+        showToast('The addon file is not shared with MineCyber’s Google service account. Share it as Viewer and try again.', 'error');
+      } else if(message.includes('GOOGLE_DRIVE_NOT_CONFIGURED')) {
+        showToast('Google Drive is not configured yet. The Owner must add the service-account credentials in Supabase Function Secrets.', 'error');
+      } else {
+        console.error(error);
+        showToast(message,'error');
+      }
     }finally{button.disabled=false;button.textContent='Download addon ↓';}
   }
   async function openDownloadHistory() {
