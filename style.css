@@ -806,3 +806,64 @@ body.glass-off .copy-payment-button{background:#222b38!important;box-shadow:none
 @media(prefers-reduced-transparency:reduce){
   body:not(.glass-off) .payment-brand-card,body:not(.glass-off) .payment-number-card{backdrop-filter:none;-webkit-backdrop-filter:none;background:#171d26}
 }
+
+
+/* Prominent, self-contained payment information */
+.payment-highlight{
+  margin:18px 0 16px;padding:15px;border:1px solid rgba(155,218,168,.30);
+  border-radius:18px;background:linear-gradient(145deg,rgba(44,83,58,.30),rgba(17,25,31,.94));
+  box-shadow:0 12px 30px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.10);
+}
+.payment-highlight-heading{
+  display:flex;align-items:center;gap:8px;margin-bottom:10px;
+  color:#d9f5df;font-size:10px;font-weight:800;letter-spacing:.13em;
+}
+.payment-live-dot{width:7px;height:7px;border-radius:50%;background:#83e39a;box-shadow:0 0 12px rgba(131,227,154,.7)}
+.payment-brand-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:0 0 11px}
+.payment-brand-card{
+  min-width:0;display:flex;align-items:center;gap:10px;padding:10px;
+  border:1px solid rgba(255,255,255,.13);border-radius:14px;
+  background:rgba(255,255,255,.065);
+}
+.payment-logo-mark{
+  width:44px;height:44px;flex:0 0 44px;display:flex;align-items:center;justify-content:center;
+  border-radius:12px;color:#fff;font-weight:900;box-shadow:0 5px 14px rgba(0,0,0,.22);
+}
+.kbz-logo{flex-direction:column;gap:0;background:linear-gradient(145deg,#2389f4,#0756b7);font-size:13px;letter-spacing:-.04em}
+.kbz-logo small{font-size:8px;letter-spacing:.19em;line-height:1}
+.wave-logo{background:linear-gradient(145deg,#ff8a35,#ed4b24);font-size:29px;font-style:italic;letter-spacing:-.12em}
+.payment-brand-card div{display:grid;gap:3px;min-width:0}
+.payment-brand-card strong{font-size:12px;color:#fff}
+.payment-brand-card small{font-size:9px;color:#bac8c0;line-height:1.35}
+.payment-number-card{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:14px;border:1px solid rgba(174,227,186,.24);border-radius:14px;
+  background:rgba(5,12,8,.48);margin:0;
+}
+.payment-number-copy{display:grid;gap:5px;min-width:0}
+.payment-overline{display:block;color:#b8d7c0;font-size:9px;font-weight:800;letter-spacing:.10em}
+.payment-phone{
+  display:block;font-size:clamp(22px,5vw,27px);font-weight:900;letter-spacing:.04em;
+  line-height:1.1;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+.payment-number-hint{color:#9eafa4;font-size:9px;line-height:1.35}
+.copy-payment-button{
+  flex:0 0 auto;padding:10px 12px;border:1px solid rgba(255,255,255,.22);
+  border-radius:10px;background:rgba(255,255,255,.12);color:#fff;
+  font-size:10px;font-weight:800;cursor:pointer;
+}
+.copy-payment-button:hover{background:rgba(255,255,255,.19)}
+.payment-note{margin:10px 0 7px;color:#b7c6bc;font-size:10px;line-height:1.55}
+body.glass-off .payment-highlight{background:#151e19!important;border-color:rgba(155,218,168,.25)!important;box-shadow:none!important}
+body.glass-off .payment-brand-card{background:#202a23!important}
+body.glass-off .payment-number-card{background:#0e1511!important}
+@media(max-width:520px){
+  .payment-highlight{padding:12px}
+  .payment-brand-grid{gap:7px}
+  .payment-brand-card{gap:7px;padding:8px}
+  .payment-logo-mark{width:38px;height:38px;flex-basis:38px;border-radius:10px}
+  .payment-brand-card strong{font-size:11px}
+  .payment-number-card{align-items:flex-start;flex-direction:column;gap:10px}
+  .payment-phone{font-size:24px}
+  .copy-payment-button{width:100%}
+}
