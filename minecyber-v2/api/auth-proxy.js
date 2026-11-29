@@ -1,6 +1,6 @@
 const SUPABASE_URL = 'https://bojzhfriqqwougzncint.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_feJITfglgs4TB_T9hVETiw_tN9htfRy';
-const ALLOWED_AUTH_PATHS = new Set(['token','user','logout','recover','verify','resend','otp','settings','health','.well-known/jwks.json']);
+const ALLOWED_AUTH_PATHS = new Set(['token','signup','user','logout','recover','verify','resend','otp','settings','health','.well-known/jwks.json']);
 const ALLOWED_METHODS = new Set(['GET','POST','PUT','PATCH','DELETE']);
 
 function isAllowedOrigin(origin) {
