@@ -22,23 +22,13 @@
     return /\.(mcaddon|mcpack|mcworld|zip)$/i.test(String(name).trim());
   }
 
-  const demoAddons = [
-    {id:'demo-better-survival',slug:'better-survival',title:'Better Survival',short_description:'Small survival improvements for your next world.',description:'Make your survival world feel fresh with useful quality-of-life changes, new crafting options and little details that make exploring more fun.\n\nDesigned to keep the familiar Minecraft feeling while adding a few useful extras.',category:'Mods',minecraft_versions:['1.21.x'],latest_version:'1.4.0',creator_name:'MineCyber Team',download_count:1842,is_premium:false,created_at:'2026-11-20T00:00:00Z',updated_at:'2026-11-23T00:00:00Z',cover_style:'cover-moss',icon:'🌿',file_size:0,instructions:'Download the .mcaddon file and open it with Minecraft. Activate the behavior pack and resource pack in your world settings.'},
-    {id:'demo-soft-textures',slug:'soft-textures',title:'Soft Textures',short_description:'A calm, softer look for blocks and items.',description:'A gentle texture refresh with a clean palette and softer visual details. A good fit for builders who want a quieter look without changing the feeling of the game.',category:'Texture Packs',minecraft_versions:['1.20.x','1.21.x'],latest_version:'2.0.1',creator_name:'GreenPixel',download_count:1210,is_premium:false,created_at:'2026-11-18T00:00:00Z',updated_at:'2026-11-22T00:00:00Z',cover_style:'cover-sky',icon:'🌱',file_size:0,instructions:'Open the .mcpack file with Minecraft, then enable it under Global Resources or your world resource packs.'},
-    {id:'demo-mountain-home',slug:'mountain-home',title:'Mountain Home',short_description:'A quiet mountain starter world.',description:'A small starter base tucked into a mountain valley. Explore the surrounding hills, build your own village and make the landscape your home.',category:'Maps',minecraft_versions:['1.21.x'],latest_version:'1.0.0',creator_name:'CloudBuilds',download_count:936,is_premium:false,created_at:'2026-11-15T00:00:00Z',updated_at:'2026-11-15T00:00:00Z',cover_style:'cover-gold',icon:'🏡',file_size:0,instructions:'Open the .mcworld file with Minecraft. The world will appear in your world list.'},
-    {id:'demo-ember-tools',slug:'ember-tools',title:'Ember Tools',short_description:'A warm-toned set of tools and equipment.',description:'A compact equipment pack with a warm, copper-inspired style. Made for players who like a little extra character in their survival gear.',category:'Mods',minecraft_versions:['1.21.x'],latest_version:'1.2.2',creator_name:'BlockForge',download_count:802,is_premium:true,created_at:'2026-11-12T00:00:00Z',updated_at:'2026-11-21T00:00:00Z',cover_style:'cover-ember',icon:'⚒️',file_size:0,instructions:'Open the addon file with Minecraft and activate both packs in your world settings.'},
-    {id:'demo-night-sky',slug:'night-sky',title:'Night Sky',short_description:'A darker sky and a calmer night atmosphere.',description:'An atmospheric visual pack for players who enjoy a darker sky and a more peaceful nighttime look.',category:'Shaders',minecraft_versions:['1.20.x','1.21.x'],latest_version:'1.1.0',creator_name:'LumaCraft',download_count:671,is_premium:false,created_at:'2026-11-10T00:00:00Z',updated_at:'2026-11-19T00:00:00Z',cover_style:'cover-violet',icon:'🌙',file_size:0,instructions:'Open the .mcpack file with Minecraft and enable the resource pack.'},
-    {id:'demo-frozen-peaks',slug:'frozen-peaks',title:'Frozen Peaks',short_description:'A small icy exploration map.',description:'Explore a quiet frozen landscape with icy ridges, hidden paths and a small cabin to get you started.',category:'Maps',minecraft_versions:['1.21.x'],latest_version:'1.0.2',creator_name:'NorthCraft',download_count:529,is_premium:false,created_at:'2026-11-08T00:00:00Z',updated_at:'2026-11-18T00:00:00Z',cover_style:'cover-ice',icon:'❄️',file_size:0,instructions:'Open the .mcworld file with Minecraft to import the map.'},
-    {id:'demo-golden-hour',slug:'golden-hour',title:'Golden Hour',short_description:'Warm colours for cozy building sessions.',description:'A warm, golden visual refresh that gives your builds a cozy atmosphere. Designed for everyday play and creative worlds.',category:'Texture Packs',minecraft_versions:['1.21.x'],latest_version:'1.0.0',creator_name:'SoftBlocks',download_count:412,is_premium:false,created_at:'2026-11-05T00:00:00Z',updated_at:'2026-11-05T00:00:00Z',cover_style:'cover-gold',icon:'☀️',file_size:0,instructions:'Open the .mcpack file and activate it in your resource pack settings.'}
-  ];
-
   let supabase = null;
   let isConnected = false;
   let currentUser = null;
   let profile = null;
   let currentRole = 'guest';
   let currentCategory = 'All';
-  let addonList = [...demoAddons];
+  let addonList = [];
   let selectedAddon = null;
   let selectedAddonLifetimeOwned = false;
   let currentPurchaseAddon = null;
@@ -60,7 +50,6 @@
   const isOwner = () => currentRole === 'owner' && !profile?.is_suspended;
   const isAdmin = () => !profile?.is_suspended && (currentRole === 'admin' || currentRole === 'owner');
   const isPremium = () => isOwner() || (!!profile && profile.plan === 'premium' && profile.premium_until && new Date(profile.premium_until).getTime() > Date.now());
-  const isDemoAddon = (addon) => String(addon?.id || '').startsWith('demo-');
 
   function showToast(message, kind = 'normal') {
     const toast = $('toast');
@@ -172,6 +161,8 @@
       : addon.is_premium ? '<span class="addon-access-badge addon-premium-badge">Premium label · free download</span>' : '';
     return `<article class="addon-card" data-addon="${escapeHtml(addon.id)}" tabindex="0" role="button" aria-label="View ${escapeHtml(addon.title)}"><div class="addon-cover">${image}</div><span class="addon-name">${escapeHtml(addon.title)}</span><span class="addon-stats">${Number(addon.view_count||0).toLocaleString('en-US')} views · ${Number(addon.download_count||0).toLocaleString('en-US')} downloads</span>${accessBadge}</article>`;
   }
+  let addonLoadState = 'loading';
+
   function renderAddons() {
     const term = $('searchInput').value.trim().toLowerCase();
     let items = addonList.filter((addon) => (currentCategory === 'All' || addon.category === currentCategory) && `${addon.title} ${addon.short_description || ''} ${addon.category || ''}`.toLowerCase().includes(term));
@@ -180,8 +171,27 @@
     else if (sort === 'name') items.sort((a,b) => a.title.localeCompare(b.title));
     else items.sort((a,b) => new Date(b.created_at||0)-new Date(a.created_at||0));
     $('addonGrid').innerHTML = items.map(cardMarkup).join('');
-    $('emptyState').hidden = items.length > 0;
-    $('resultsLabel').textContent = term || currentCategory !== 'All' ? `${items.length} addon${items.length===1?'':'s'} found` : 'Browse the community library';
+
+    const empty = $('emptyState');
+    empty.hidden = items.length > 0;
+    if (items.length === 0) {
+      const title = empty.querySelector('strong');
+      const description = empty.querySelector('p');
+      if (addonList.length === 0) {
+        title.textContent = addonLoadState === 'offline' ? 'Addon database unavailable' : addonLoadState === 'error' ? 'Could not load addons' : 'No addons published yet';
+        description.textContent = addonLoadState === 'offline'
+          ? 'MineCyber could not connect to its addon database.'
+          : addonLoadState === 'error'
+            ? 'Check your connection and try again.'
+            : 'Published uploads will appear here.';
+      } else {
+        title.textContent = 'No addons found';
+        description.textContent = 'Try another name or category.';
+      }
+    }
+    $('resultsLabel').textContent = term || currentCategory !== 'All'
+      ? `${items.length} addon${items.length===1?'':'s'} found`
+      : 'Browse the community library';
   }
 
   // Profile photos are intentionally local to this browser/device; they never upload to Supabase.
@@ -319,6 +329,7 @@
     $('downloadHistoryButton').hidden = guest;
     $('signOutButton').hidden = guest;
     $('ownerPanelButton').hidden = !isOwner();
+    $('ownerDashboardButton').hidden = !isOwner();
     $('uploadButton').hidden = !isAdmin();
     $('downloadMeter').hidden = guest;
     if (!guest) {
@@ -344,25 +355,25 @@
       .eq('id', userAtStart.id)
       .maybeSingle();
 
-    // Prevent a late response from a previous session replacing the current account.
     if (currentUser?.id !== userAtStart.id) return;
     profile = data || null;
+    if (error) console.error('MineCyber profile lookup failed:', error);
 
-    if (!error && data) {
-      currentRole = data.role || 'user';
-    } else {
-      if (error) console.error('MineCyber profile lookup failed:', error);
-      // Verify owner status securely in the database if the profile row cannot load.
-      try {
-        const { data: ownerStatus, error: ownerError } = await supabase.rpc('is_owner');
-        if (currentUser?.id !== userAtStart.id) return;
-        currentRole = !ownerError && ownerStatus === true ? 'owner' : (data?.role || 'user');
-      } catch (ownerError) {
-        console.error('MineCyber secure owner check failed:', ownerError);
-        currentRole = data?.role || 'user';
-      }
-      if (error) showToast('Your account details could not fully load. Owner access was checked securely.', 'error');
+    // Always ask Supabase to verify ownership. maybeSingle() can return no row
+    // without an error; this must not silently downgrade an actual owner.
+    let verifiedOwner = false;
+    try {
+      const { data: ownerStatus, error: ownerError } = await supabase.rpc('is_owner');
+      if (currentUser?.id !== userAtStart.id) return;
+      if (!ownerError) verifiedOwner = ownerStatus === true;
+      else console.error('MineCyber secure owner check failed:', ownerError);
+    } catch (ownerError) {
+      console.error('MineCyber secure owner check failed:', ownerError);
     }
+
+    if (verifiedOwner) currentRole = 'owner';
+    else if (!error && data) currentRole = data.role || 'user';
+    else currentRole = 'user';
 
     if (currentUser?.id !== userAtStart.id) return;
     const { data: usage, error: usageError } = await supabase.rpc('get_daily_download_usage');
@@ -373,8 +384,9 @@
 
   async function loadAddons() {
     if (!isConnected) {
-      addonList = [...demoAddons];
-      $('libraryFootnote').textContent = 'Preview mode · Add Supabase settings to enable real accounts and shared uploads.';
+      addonList = [];
+      addonLoadState = 'offline';
+      $('libraryFootnote').textContent = 'Addon database is not connected.';
       renderAddons();
       return;
     }
@@ -385,12 +397,12 @@
       .eq('status', 'published')
       .order('created_at', { ascending: false });
     const columns = 'id,slug,title,short_description,description,category,cover_path,creator_name,minecraft_versions,latest_version,file_path,drive_file_id,file_name,file_size,instructions,is_premium,lifetime_access_enabled,lifetime_price_mmk,download_count,view_count,created_at,updated_at,creator_id,status';
-    let { data, error } = await queryPublished(columns);
+    const { data, error } = await queryPublished(columns);
 
     if (error) {
       console.error('MineCyber online addon library could not load:', error);
-      // Never replace the real library with demo cards when connected.
       addonList = [];
+      addonLoadState = 'error';
       $('libraryFootnote').innerHTML = 'The addon library could not connect. <button type="button" class="owner-action" id="retryAddonLoad">Try again</button>';
       showToast('Could not load the addon library. Check your connection and try again.', 'error');
       renderAddons();
@@ -398,6 +410,7 @@
     }
 
     addonList = data || [];
+    addonLoadState = 'ready';
     $('libraryFootnote').textContent = 'New worlds start here.';
     renderAddons();
   }
@@ -426,7 +439,7 @@
     }
   }
   async function recordAddonView(addon) {
-    if (!isConnected || !addon || isDemoAddon(addon) || (currentUser?.id && addon.creator_id === currentUser.id)) return;
+    if (!isConnected || !addon || (currentUser?.id && addon.creator_id === currentUser.id)) return;
     const {data,error} = await supabase.rpc('record_addon_view', {
       p_addon_id: addon.id,
       p_viewer_key: getAddonViewerKey()
@@ -457,14 +470,14 @@
     let lifetimeOwned = false;
     let lifetimePurchasePending = false;
     selectedAddonLifetimeOwned = false;
-    if (isConnected && !isDemoAddon(addon)) {
+    if (isConnected) {
       const [versionsResult, screenshotsResult] = await Promise.all([
         supabase.from('addon_versions').select('id,version,changelog,file_size,created_at').eq('addon_id',addon.id).order('created_at',{ascending:false}).limit(8),
         supabase.from('addon_screenshots').select('image_path').eq('addon_id',addon.id).order('created_at',{ascending:true})
       ]);
       history = versionsResult.data || []; screenshots = screenshotsResult.data || [];
     }
-    if (isConnected && currentUser && !isDemoAddon(addon)) {
+    if (isConnected && currentUser) {
       const [ownedResult, pendingResult] = await Promise.all([
         supabase.from('addon_purchases').select('id').eq('addon_id',addon.id).eq('user_id',currentUser.id).maybeSingle(),
         supabase.from('addon_purchase_requests').select('id').eq('addon_id',addon.id).eq('user_id',currentUser.id).eq('status','pending').maybeSingle()
@@ -510,7 +523,6 @@
               ? '<p class="modal-footnote">Lifetime purchase recorded. Free accounts still have 5 downloads per day.</p>'
               : ''}
           ${canManage?`<div class="detail-actions"><button class="secondary-button" id="editAddonButton">Edit details</button><button class="secondary-button" id="updateAddonButton">Update version</button><button class="secondary-button danger-text" id="deleteAddonButton">Delete</button></div>`:''}
-          ${!isConnected?'<p class="modal-footnote">Preview content · connect Supabase for real files</p>':''}
         </aside>
       </div>`;
     $('downloadAddonButton')?.addEventListener('click',downloadSelectedAddon);
@@ -754,8 +766,8 @@
       setMessage('authMessage','Sign in or create an account to download addons.');
       return;
     }
-    if (!isConnected || isDemoAddon(addon)) {
-      showToast('This is preview content. Real downloads need an addon with a private Drive file.');
+    if (!isConnected) {
+      showToast('MineCyber is not connected to the addon database.');
       return;
     }
 
@@ -1261,9 +1273,9 @@
         }
       });
     } else {
-      isConnected=false;currentUser=null;profile=null;currentRole='guest';renderAccount();
-      $('libraryFootnote').textContent='Preview mode · Add Supabase settings to enable real accounts and shared uploads.';
-      loadAddons();
+      isConnected=false;currentUser=null;profile=null;currentRole='guest';addonList=[];addonLoadState='offline';renderAccount();
+      $('libraryFootnote').textContent='Addon database is not connected.';
+      renderAddons();
     }
   }
 
@@ -1290,6 +1302,7 @@
   $('downloadHistoryButton').addEventListener('click',openDownloadHistory);
   $('menuPremium').addEventListener('click',()=>{$('profileMenu').hidden=true;$('premiumPaymentArea').hidden=false;if(isPremium())setMessage('paymentMessage',`Premium is active until ${formatDate(profile.premium_until)}. A verified renewal adds one month after that date.`);openModal('premiumModal');});
   $('ownerPanelButton').addEventListener('click',()=>{$('profileMenu').hidden=true;openOwnerPanel();});
+  $('ownerDashboardButton').addEventListener('click',()=>{openOwnerPanel();});
   $('authForm').addEventListener('submit',handleAuth);$('forgotPasswordButton').addEventListener('click',passwordReset);
   document.querySelectorAll('[data-auth-mode]').forEach(button=>button.addEventListener('click',()=>setAuthMode(button.dataset.authMode)));
   $('uploadForm').addEventListener('submit',saveAddon);$('updateForm').addEventListener('submit',publishVersion);
