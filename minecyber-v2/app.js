@@ -428,8 +428,11 @@
   }
 
   function publicCover(path) {
-    if (!path || !state.client) return '';
-    return state.client.storage.from('addon-covers').getPublicUrl(path).data.publicUrl || '';
+    const value = typeof path === 'string' ? path.trim() : '';
+    if (!value) return '';
+    // Load covers through this site's own domain. Some visitors cannot fetch
+    // Supabase Storage directly even though the public object is available.
+    return '/api/cover?path=' + encodeURIComponent(value);
   }
 
   async function loadAddons() {
@@ -553,6 +556,15 @@
         (addon.is_premium ? '<span class="premium-tag">' + escapeHTML(t('premiumTag')) + '</span>' : '<span>' + escapeHTML(date) + '</span>') +
         '</div><h3>' + escapeHTML(addon.title) + '</h3><p>' + escapeHTML(description) + '</p>' +
         '<div class="card-bottom"><span>' + escapeHTML(addon.creator_name || 'MineCyber') + '</span><span class="card-stats"><small>◉ ' + Number(addon.view_count || 0).toLocaleString() + ' ' + escapeHTML(t('views')) + '</small><small>↓ ' + Number(addon.download_count || 0).toLocaleString() + ' ' + escapeHTML(t('downloads')) + '</small></span></div></div>';
+      const coverImage = card.querySelector('img.addon-cover');
+      if (coverImage) {
+        coverImage.addEventListener('error',() => {
+          const fallback = document.createElement('div');
+          fallback.className = 'addon-cover cover-fallback';
+          fallback.textContent = '▧';
+          coverImage.replaceWith(fallback);
+        },{once:true});
+      }
       fragment.appendChild(card);
     });
     $('addonGrid').appendChild(fragment);
