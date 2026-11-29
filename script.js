@@ -1266,32 +1266,58 @@
       supabase=window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey,{
         global:{fetch:createSameOriginAuthFetch(config.supabaseUrl)}
       });isConnected=true;
-      startOnlinePresence();
-      loadGlassPreference();
-      // Start the addon library independently from account hydration. A slow or
-      // blocked profile request must not leave the whole desktop page empty.
-      supabase.auth.getSession().then(async({data,error})=>{
-        if (error) console.warn('MineCyber session lookup:', error);
-        currentUser=data?.session?.user||null;
-        await Promise.allSettled([loadProfile(),loadAddons()]);
-      }).catch(error=>{
-        console.error('MineCyber session startup failed:',error);
-        currentUser=null;
-        currentRole='guest';
-        renderAccount();
-        loadAddons();
-      });
-      // Keep the Auth listener synchronous. Defer follow-up work until the auth
-      // event has finished to avoid Supabase auth-lock deadlocks.
-      supabase.auth.onAuthStateChange((event, session) => {
-        currentUser = session?.user || null;
-        if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') {
-          window.setTimeout(() => {
-            Promise.allSettled([loadProfile(),loadAddons()]).catch(error => {
-              console.error('Could not refresh MineCyber after an auth change:', error);
-            });
-          }, 0);
+
+      // IMPORTANT: finish Supabase's initial auth recovery BEFORE registering
+      // onAuthStateChange. Registering the listener in the same tick as
+      // getSession/getUser can deadlock the Web Locks auth mutex when a stored
+      // access token is close to expiry. This showed up as a PC-only Guest page
+      // with a blank addon library after refresh.
+      void (async () => {
+        try {
+          const { data, error } = await supabase.auth.getUser();
+          if (error) console.warn('MineCyber initial user lookup:', error);
+          currentUser = data?.user || null;
+        } catch (error) {
+          console.warn('MineCyber initial user lookup failed:', error);
+          currentUser = null;
         }
+
+        if (currentUser) {
+          currentRole = 'user';
+          renderAccount();
+        }
+
+        // Subscribe only after getUser() has completed the SDK initialization
+        // and any pending token refresh.
+        supabase.auth.onAuthStateChange((event, session) => {
+          currentUser = session?.user || null;
+          if (event === 'INITIAL_SESSION' || event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') {
+            window.setTimeout(() => {
+              if (event === 'INITIAL_SESSION') {
+                startOnlinePresence();
+                loadGlassPreference().catch(error => {
+                  console.error('MineCyber appearance startup failed:', error);
+                  applyGlassPreference();
+                });
+              }
+              Promise.allSettled([loadProfile(), loadAddons()]).then(results => {
+                results.forEach((result, index) => {
+                  if (result.status === 'rejected') {
+                    console.error(index === 0 ? 'MineCyber profile startup failed:' : 'MineCyber addon startup failed:', result.reason);
+                  }
+                });
+              });
+            }, 0);
+          }
+        });
+      })().catch(error => {
+        console.error('MineCyber auth startup failed:', error);
+        currentUser = null;
+        currentRole = 'guest';
+        renderAccount();
+        startOnlinePresence();
+        loadAddons();
+        applyGlassPreference();
       });
     } else {
       isConnected=false;currentUser=null;profile=null;currentRole='guest';addonList=[];addonLoadState='offline';renderAccount();
