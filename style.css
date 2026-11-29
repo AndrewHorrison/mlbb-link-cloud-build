@@ -672,3 +672,137 @@ body.glass-off .glass-quick-toggle{
 }
 .glass-quick-toggle:disabled{opacity:.6;cursor:wait}
 @media(max-width:650px){.glass-quick-toggle{min-width:32px;width:32px;height:34px;padding:0}}
+
+
+/* MineCyber • Apple-inspired Liquid Glass finish */
+:root{
+  --mc-glass-border:rgba(236,245,255,.24);
+  --mc-glass-highlight:rgba(255,255,255,.32);
+  --mc-glass-shadow:0 24px 70px rgba(0,0,0,.36);
+}
+body:not(.glass-off){
+  background:
+    radial-gradient(ellipse at 7% -8%,rgba(142,190,255,.20),transparent 34%),
+    radial-gradient(ellipse at 94% 8%,rgba(190,161,255,.15),transparent 30%),
+    radial-gradient(ellipse at 51% 112%,rgba(114,218,207,.12),transparent 39%),
+    linear-gradient(145deg,#080b11,#0c1018 56%,#090c12);
+}
+body:not(.glass-off) .topbar-inner,
+body:not(.glass-off) .glass-panel,
+body:not(.glass-off) .detail-side,
+body:not(.glass-off) .payment-brand-card,
+body:not(.glass-off) .payment-number-card{
+  border:1px solid var(--mc-glass-border);
+  background:
+    radial-gradient(ellipse at 12% -22%,rgba(255,255,255,.22),transparent 48%),
+    radial-gradient(ellipse at 105% 115%,rgba(145,183,255,.11),transparent 46%),
+    linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.035) 43%,rgba(255,255,255,.018)),
+    rgba(17,22,32,.60);
+  box-shadow:
+    inset 0 1px 0 var(--mc-glass-highlight),
+    inset 1px 0 0 rgba(255,255,255,.075),
+    inset 0 -1px 0 rgba(255,255,255,.06),
+    var(--mc-glass-shadow);
+  backdrop-filter:blur(28px) saturate(175%);
+  -webkit-backdrop-filter:blur(28px) saturate(175%);
+}
+body:not(.glass-off) .topbar-inner{
+  background:
+    radial-gradient(ellipse at 12% -80%,rgba(255,255,255,.37),transparent 46%),
+    radial-gradient(ellipse at 98% 140%,rgba(164,192,255,.17),transparent 42%),
+    linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.035) 55%),
+    rgba(18,22,31,.58);
+}
+body:not(.glass-off) .glass-panel::before{
+  background:
+    linear-gradient(118deg,rgba(255,255,255,.17),transparent 34%,transparent 70%,rgba(190,210,255,.075)),
+    linear-gradient(180deg,rgba(255,255,255,.08),transparent 42%);
+  opacity:.88;
+}
+body:not(.glass-off) .modal{
+  background:
+    radial-gradient(ellipse at 8% -10%,rgba(255,255,255,.19),transparent 42%),
+    radial-gradient(ellipse at 100% 100%,rgba(142,179,255,.12),transparent 46%),
+    linear-gradient(145deg,rgba(255,255,255,.115),rgba(255,255,255,.025) 50%),
+    rgba(16,21,31,.86);
+  backdrop-filter:blur(34px) saturate(170%);
+  -webkit-backdrop-filter:blur(34px) saturate(170%);
+}
+body:not(.glass-off) .searchbox,
+body:not(.glass-off) .account-button,
+body:not(.glass-off) .form-input,
+body:not(.glass-off) .sort-wrap select{
+  border-color:rgba(232,243,255,.18);
+  background:linear-gradient(145deg,rgba(255,255,255,.095),rgba(255,255,255,.025)),rgba(6,10,17,.34);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 -1px 0 rgba(255,255,255,.025),0 7px 22px rgba(0,0,0,.12);
+}
+body:not(.glass-off) .searchbox:focus-within,
+body:not(.glass-off) .form-input:focus{
+  border-color:rgba(195,225,255,.48);
+  box-shadow:0 0 0 3px rgba(150,195,255,.09),inset 0 1px 0 rgba(255,255,255,.24),0 8px 25px rgba(0,0,0,.16);
+}
+body:not(.glass-off) .primary-button{
+  background:linear-gradient(180deg,#fff 0%,#ecf2fb 48%,#c6d7ed 100%);
+  border:1px solid rgba(255,255,255,.72);
+  box-shadow:inset 0 1px 0 #fff,0 8px 26px rgba(0,0,0,.22),0 0 25px rgba(162,197,244,.13);
+}
+body:not(.glass-off) .primary-button:hover{
+  transform:translateY(-1px);
+  box-shadow:inset 0 1px 0 #fff,0 13px 32px rgba(0,0,0,.28),0 0 32px rgba(162,197,244,.20);
+}
+body:not(.glass-off) .glass-switch[aria-checked="true"]{
+  background:linear-gradient(110deg,#88d5ee 0%,#a8a5f1 55%,#c2e9e5 100%);
+  box-shadow:0 0 22px rgba(146,184,249,.25),inset 0 1px 0 rgba(255,255,255,.66);
+}
+body:not(.glass-off) .addon-card:hover .addon-cover{
+  border-color:rgba(226,242,255,.53);
+  box-shadow:0 20px 48px rgba(0,0,0,.36),0 0 32px rgba(157,195,250,.17),inset 0 1px 0 rgba(255,255,255,.40);
+}
+.payment-brand-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:14px 0}
+.payment-brand-card{
+  min-width:0;display:flex;align-items:center;gap:11px;padding:12px;border-radius:17px;
+}
+.payment-brand-card img{
+  width:48px;height:48px;flex:0 0 48px;object-fit:cover;border-radius:13px;
+  background:#fff;box-shadow:0 4px 13px rgba(0,0,0,.18);
+}
+.kpay-card img{object-fit:cover}
+.wave-card img{object-fit:cover;object-position:center}
+.payment-brand-card div{display:grid;gap:3px;min-width:0}
+.payment-brand-card strong{font-size:13px;color:#f5f8ff}
+.payment-brand-card small{font-size:10px;color:var(--muted);line-height:1.35}
+.payment-number-card{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:14px 15px;border-radius:17px;margin:12px 0 16px;
+}
+.payment-overline{display:block;color:#aab8cb;font-size:9px;font-weight:800;letter-spacing:.14em;margin-bottom:6px}
+.payment-phone{font-size:clamp(19px,4vw,24px);font-weight:800;letter-spacing:.055em;color:#fff;font-variant-numeric:tabular-nums}
+.copy-payment-button{
+  flex:0 0 auto;padding:10px 13px;border:1px solid rgba(255,255,255,.19);border-radius:11px;
+  background:rgba(255,255,255,.095);color:#f5f8ff;font-size:11px;font-weight:700;cursor:pointer;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16);
+}
+.copy-payment-button:hover{background:rgba(255,255,255,.15)}
+.auth-help{margin:10px 0 0;color:rgba(228,235,246,.61);font-size:11px;line-height:1.6}
+.auth-help strong{color:rgba(248,250,255,.88)}
+body.glass-off .payment-brand-card,
+body.glass-off .payment-number-card{
+  background:#171d26!important;border-color:rgba(255,255,255,.12)!important;
+  box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+body.glass-off .copy-payment-button{background:#222b38!important;box-shadow:none!important}
+@media(max-width:520px){
+  .payment-brand-grid{gap:8px}
+  .payment-brand-card{gap:8px;padding:9px;border-radius:14px}
+  .payment-brand-card img{width:39px;height:39px;flex-basis:39px;border-radius:10px}
+  .payment-brand-card small{font-size:9px}
+  .payment-number-card{align-items:flex-start;flex-direction:column}
+  .copy-payment-button{width:100%}
+}
+@media(max-width:650px){
+  body:not(.glass-off) .topbar-inner{backdrop-filter:blur(15px) saturate(155%);-webkit-backdrop-filter:blur(15px) saturate(155%)}
+  body:not(.glass-off) .glass-panel,body:not(.glass-off) .detail-side{backdrop-filter:blur(13px) saturate(155%);-webkit-backdrop-filter:blur(13px) saturate(155%)}
+}
+@media(prefers-reduced-transparency:reduce){
+  body:not(.glass-off) .payment-brand-card,body:not(.glass-off) .payment-number-card{backdrop-filter:none;-webkit-backdrop-filter:none;background:#171d26}
+}

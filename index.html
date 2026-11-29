@@ -103,7 +103,7 @@
       <button class="modal-close" data-close="authModal" aria-label="Close">×</button>
       <div class="modal-kicker">WELCOME TO MINECYBER</div>
       <h2 id="authTitle">Your next world starts here.</h2>
-      <p class="modal-copy">New to MineCyber? Create your account first, verify your email, then sign in to download addons.</p>
+      <p class="modal-copy">Create your account with email and password, verify the email link, then sign in. You need an account to download addons.</p>
       <div class="auth-tabs"><button class="auth-tab" data-auth-mode="signin">Sign in</button><button class="auth-tab active" data-auth-mode="signup">Create account</button></div>
       <form id="authForm">
         <label class="form-label" for="authEmail">Email address</label><input class="form-input" id="authEmail" type="email" placeholder="you@example.com" autocomplete="email" required>
@@ -113,7 +113,7 @@
         <button class="primary-button full-button" id="authSubmit" type="submit">Sign in</button>
       </form>
       <button class="forgot-button" id="forgotPasswordButton" type="button">Forgot password?</button>
-      <p class="form-message" id="authMessage" role="status"></p>
+      <p class="form-message" id="authMessage" role="status" aria-live="polite"></p><p class="auth-help">No account yet? Choose <strong>Create account</strong>. Already registered? Use <strong>Forgot password?</strong> if your password is not accepted.</p>
       <p class="modal-footnote">Guests can browse freely. An account is required to download.</p>
     </section>
   </div>
@@ -153,7 +153,29 @@
   </div>
 
   <div class="modal-backdrop" id="premiumModal" hidden>
-    <section class="modal glass-panel" role="dialog" aria-modal="true" aria-labelledby="premiumTitle"><button class="modal-close" data-close="premiumModal" aria-label="Close">×</button><div class="premium-symbol">✦</div><div class="modal-kicker">MINECYBER PREMIUM</div><h2 id="premiumTitle">More worlds. No limits.</h2><p class="modal-copy">Unlimited downloads and a little extra shine on your profile.</p><div class="price-card"><div><span class="price-label">1 month</span><strong>5,000 <small>MMK</small></strong></div><span class="premium-pill">PREMIUM</span></div><ul class="benefit-list"><li>Unlimited addon downloads</li><li>Premium profile badge</li><li>Premium-only addons, where available</li></ul><div id="premiumPaymentArea"><p class="payment-note">Payment is reviewed by the MineCyber owner. Upload your payment proof below after paying using the payment method announced by the owner.</p><label class="form-label" for="paymentReference">Payment reference (optional)</label><input class="form-input" id="paymentReference" placeholder="Transaction ID"><label class="form-label" for="paymentProof">Payment screenshot</label><input class="form-input file-input" id="paymentProof" type="file" accept="image/*"><button class="primary-button full-button" id="sendPaymentRequest" type="button">Send payment for review</button><p class="form-message" id="paymentMessage"></p></div><p class="modal-footnote">Renewals add one month to your current expiry date. Premium activates after payment is verified.</p></section>
+    <section class="modal glass-panel" role="dialog" aria-modal="true" aria-labelledby="premiumTitle"><button class="modal-close" data-close="premiumModal" aria-label="Close">×</button><div class="premium-symbol">✦</div><div class="modal-kicker">MINECYBER PREMIUM</div><h2 id="premiumTitle">More worlds. No limits.</h2><p class="modal-copy">Unlimited downloads and a little extra shine on your profile.</p><div class="price-card"><div><span class="price-label">1 month</span><strong>5,000 <small>MMK</small></strong></div><span class="premium-pill">PREMIUM</span></div><ul class="benefit-list"><li>Unlimited addon downloads</li><li>Premium profile badge</li><li>Premium-only addons, where available</li></ul><div id="premiumPaymentArea">
+          <p class="payment-note">Pay <strong>5,000 MMK</strong> using either wallet below. After transferring, upload the transaction screenshot. The Owner checks each payment before Premium is activated.</p>
+          <div class="payment-brand-grid">
+            <div class="payment-brand-card kpay-card">
+              <img src="https://www.kbzpay.com/wp-content/uploads/sites/9/2020/04/blue-L.png" alt="KBZPay logo" loading="lazy">
+              <div><strong>KBZPay</strong><small>KPay accepted</small></div>
+            </div>
+            <div class="payment-brand-card wave-card">
+              <img src="https://is2-ssl.mzstatic.com/image/thumb/Purple112/v4/60/94/11/609411d7-e9a8-d3fc-c89c-c1108f2f54d3/AppIcon-prod-0-0-1x_U007emarketing-0-0-0-10-0-0-sRGB-0-0-0-GLES2_U002c0-512MB-85-220-0-0.png/1200x630wa.png" alt="WavePay app logo" loading="lazy">
+              <div><strong>WavePay</strong><small>Wave Money accepted</small></div>
+            </div>
+          </div>
+          <div class="payment-number-card">
+            <div><span class="payment-overline">SEND PAYMENT TO THIS NUMBER</span><strong class="payment-phone" id="paymentPhoneNumber">09770212232</strong></div>
+            <button class="copy-payment-button" id="copyPaymentNumber" type="button">Copy number</button>
+          </div>
+          <label class="form-label" for="paymentMethod">Payment method</label>
+          <select class="form-input" id="paymentMethod" required><option value="KBZPay">KBZPay</option><option value="WavePay">WavePay</option></select>
+          <label class="form-label" for="paymentReference">Transaction reference (optional)</label><input class="form-input" id="paymentReference" placeholder="Transaction ID">
+          <label class="form-label" for="paymentProof">Payment screenshot</label><input class="form-input file-input" id="paymentProof" type="file" accept="image/png,image/jpeg,image/webp" required>
+          <button class="primary-button full-button" id="sendPaymentRequest" type="button">Send payment for review</button>
+          <p class="form-message" id="paymentMessage" role="status" aria-live="polite"></p>
+        </div><p class="modal-footnote">Renewals add one month to your current expiry date. Premium activates after payment is verified.</p></section>
   </div>
 
   <div class="modal-backdrop" id="ownerModal" hidden>

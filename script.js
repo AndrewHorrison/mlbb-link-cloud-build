@@ -314,12 +314,16 @@
           email,
           password,
           options:{
-            data:{username}
+            data:{username},
+            emailRedirectTo:window.location.origin+window.location.pathname
           }
         });
         if (error) throw error;
+        if (data.user && Array.isArray(data.user.identities) && data.user.identities.length===0) {
+          throw new Error('An account may already exist with this email. Try signing in or use “Forgot password?”.');
+        }
         if (!data.session) {
-          setMessage('authMessage','Account created. Check your email and click the verification link. Then return here and sign in.');
+          setMessage('authMessage','Account created. Check your inbox (including Spam) and click the verification link. Then return here and sign in.');
           showToast('Check your inbox to verify your MineCyber account.');
         } else {
           closeModal('authModal');
@@ -331,8 +335,13 @@
       } else {
         const {data,error}=await supabase.auth.signInWithPassword({email,password});
         if (error) {
-          if (error.code==='invalid_credentials' || /invalid login credentials/i.test(error.message||'')) {
-            throw new Error('We could not find a matching sign-in. This project currently has no registered MineCyber accounts. Choose “Create account” first, verify your email, then sign in.');
+          const code=String(error.code||'');
+          const message=String(error.message||'');
+          if (code==='invalid_credentials' || /invalid login credentials/i.test(message)) {
+            throw new Error('Email or password not recognised. If this is your first time here, choose “Create account”, register, and verify the email link first. If you already registered, use “Forgot password?” to reset your password.');
+          }
+          if (code==='email_not_confirmed' || /email not confirmed/i.test(message)) {
+            throw new Error('Please open the verification email from Supabase, confirm your email address, then return here and sign in.');
           }
           throw error;
         }
@@ -491,7 +500,7 @@
     const button=$('sendPaymentRequest');button.disabled=true;setMessage('paymentMessage','Sending proof…');
     try {
       const path=await uploadFile('payment-proofs',`${currentUser.id}/${Date.now()}-${proof.name.replace(/[^a-zA-Z0-9._-]/g,'-')}`,proof);
-      const {error}=await supabase.from('premium_payment_requests').insert({user_id:currentUser.id,proof_path:path,reference:$('paymentReference').value.trim(),amount_mmk:5000,status:'pending'});if(error)throw error;
+      const {error}=await supabase.from('premium_payment_requests').insert({user_id:currentUser.id,proof_path:path,reference:[$('paymentMethod').value,$('paymentReference').value.trim()].filter(Boolean).join(' · '),amount_mmk:5000,status:'pending'});if(error)throw error;
       setMessage('paymentMessage','Payment proof sent. Premium will activate after owner review.');
     } catch(error) {console.error(error);setMessage('paymentMessage',error.message||'Could not send payment proof.',true);}
     finally {button.disabled=false;}
@@ -555,6 +564,25 @@
   $('uploadForm').addEventListener('submit',saveAddon);$('updateForm').addEventListener('submit',publishVersion);
   $('addonCover').addEventListener('change',()=>{const file=$('addonCover').files[0];if(!file){$('coverPreviewWrap').hidden=true;return;}const url=URL.createObjectURL(file);$('coverPreviewImage').src=url;$('coverPreviewWrap').hidden=false;});
   $('sendPaymentRequest').addEventListener('click',sendPaymentRequest);
+  $('copyPaymentNumber').addEventListener('click',async()=>{
+    const number=$('paymentPhoneNumber').textContent.trim();
+    try{
+      await navigator.clipboard.writeText(number);
+      $('copyPaymentNumber').textContent='Copied!';
+      showToast('Payment number copied.');
+      window.setTimeout(()=>$('copyPaymentNumber').textContent='Copy number',1800);
+    }catch(error){
+      const field=document.createElement('textarea');
+      field.value=number;field.style.position='fixed';field.style.opacity='0';
+      document.body.appendChild(field);field.select();
+      const copied=document.execCommand('copy');field.remove();
+      if(copied){
+        $('copyPaymentNumber').textContent='Copied!';
+        showToast('Payment number copied.');
+        window.setTimeout(()=>$('copyPaymentNumber').textContent='Copy number',1800);
+      }else showToast('Copy failed. Please copy the number manually.','error');
+    }
+  });
   document.querySelectorAll('[data-owner-tab]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('[data-owner-tab]').forEach(b=>b.classList.toggle('active',b===button));renderOwnerTab(button.dataset.ownerTab);}));
   document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>closeModal(button.dataset.close)));
   document.querySelectorAll('.modal-backdrop').forEach(backdrop=>backdrop.addEventListener('click',(event)=>{if(event.target===backdrop)closeModal(backdrop.id);}));
