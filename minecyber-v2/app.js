@@ -895,6 +895,7 @@
   function bindEvents() {
     $('languageToggle').addEventListener('click',() => setLanguage(state.lang === 'en' ? 'my' : 'en'));
     $('glassToggle').addEventListener('click',() => setGlass(!state.glass));
+    $('glassMenuToggle').addEventListener('click',() => setGlass(!state.glass));
     $('accountButton').addEventListener('click',() => { $('accountMenu').hidden = !$('accountMenu').hidden; });
     document.addEventListener('click',event => {
       if (!$('accountMenu').contains(event.target) && !$('accountButton').contains(event.target)) $('accountMenu').hidden = true;
