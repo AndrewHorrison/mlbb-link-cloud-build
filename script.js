@@ -179,13 +179,121 @@
     $('resultsLabel').textContent = term || currentCategory !== 'All' ? `${items.length} addon${items.length===1?'':'s'} found` : 'Browse the community library';
   }
 
+  // Profile photos are intentionally local to this browser/device; they never upload to Supabase.
+  function localAvatarStorageKey() {
+    return currentUser?.id ? `minecyber-profile-photo:${currentUser.id}` : '';
+  }
+  function getLocalAvatar() {
+    const key = localAvatarStorageKey();
+    if (!key) return '';
+    try { return localStorage.getItem(key) || ''; } catch (_) { return ''; }
+  }
+  function paintAvatar(elementId, initial, photoDataUrl) {
+    const element = $(elementId);
+    if (photoDataUrl) {
+      const image = document.createElement('img');
+      image.src = photoDataUrl;
+      image.alt = 'Profile picture';
+      element.replaceChildren(image);
+    } else {
+      element.textContent = initial;
+    }
+    element.classList.toggle('has-photo', !!photoDataUrl);
+  }
+  async function compressProfilePhoto(file) {
+    if (!file || !file.type.startsWith('image/')) throw new Error('Choose a PNG, JPG or WebP image.');
+    if (file.size > 8 * 1024 * 1024) throw new Error('Choose an image smaller than 8 MB.');
+    const objectUrl = URL.createObjectURL(file);
+    let source = null;
+    try {
+      if (typeof createImageBitmap === 'function') {
+        source = await createImageBitmap(file);
+      } else {
+        source = await new Promise((resolve, reject) => {
+          const image = new Image();
+          image.onload = () => resolve(image);
+          image.onerror = () => reject(new Error('This image could not be opened.'));
+          image.src = objectUrl;
+        });
+      }
+      const width = source.width || source.naturalWidth;
+      const height = source.height || source.naturalHeight;
+      if (!width || !height) throw new Error('This image could not be opened.');
+      const scale = Math.min(1, 384 / Math.max(width, height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(width * scale));
+      canvas.height = Math.max(1, Math.round(height * scale));
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('Your browser cannot prepare this image.');
+      context.drawImage(source, 0, 0, canvas.width, canvas.height);
+      let blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', 0.8));
+      if (!blob) throw new Error('Your browser could not compress this image.');
+      if (blob.size > 650 * 1024) {
+        blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.62));
+      }
+      if (!blob || blob.size > 800 * 1024) {
+        throw new Error('This photo is too large after compression. Try a different image.');
+      }
+      return await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('Could not save this photo.'));
+        reader.readAsDataURL(blob);
+      });
+    } finally {
+      if (source?.close) source.close();
+      URL.revokeObjectURL(objectUrl);
+    }
+  }
+  async function handleProfilePhotoChange(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const key = localAvatarStorageKey();
+    if (!key) {
+      showToast('Sign in to add a profile picture.', 'error');
+      event.target.value = '';
+      return;
+    }
+    const button = $('changeAvatarButton');
+    button.disabled = true;
+    button.textContent = 'Saving…';
+    try {
+      const photo = await compressProfilePhoto(file);
+      localStorage.setItem(key, photo);
+      renderAccount();
+      showToast('Profile picture saved on this device.');
+    } catch (error) {
+      console.error('Could not save the local profile picture:', error);
+      showToast(error.message || 'Could not save the profile picture.', 'error');
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Change photo';
+      event.target.value = '';
+    }
+  }
+  function removeProfilePhoto() {
+    const key = localAvatarStorageKey();
+    if (!key) return;
+    try {
+      localStorage.removeItem(key);
+      renderAccount();
+      showToast('Profile picture removed from this device.');
+    } catch (error) {
+      showToast('Could not remove the profile picture.', 'error');
+    }
+  }
+
   function renderAccount() {
     const guest = !currentUser;
     const username = profile?.username || currentUser?.user_metadata?.username || currentUser?.email?.split('@')[0] || 'Guest';
     const initial = (username.trim()[0] || 'G').toUpperCase();
-    $('navAvatar').textContent = initial;
-    $('menuAvatar').textContent = initial;
+    const localPhoto = guest ? '' : getLocalAvatar();
+    paintAvatar('navAvatar', initial, localPhoto);
+    paintAvatar('menuAvatar', initial, localPhoto);
     $('navAvatar').classList.toggle('premium', isPremium());
+    $('navPremiumBadge').hidden = !isPremium();
+    $('profilePhotoTools').hidden = guest;
+    $('removeAvatarButton').hidden = !localPhoto;
     $('menuAvatar').classList.toggle('premium', isPremium());
     $('navAccountLabel').textContent = guest ? 'Sign in' : username;
     const roleTag = $('navRoleTag');
@@ -193,7 +301,7 @@
     roleTag.textContent = isOwner() ? 'OWNER' : currentRole === 'admin' ? 'ADMIN' : '';
     $('menuName').textContent = guest ? 'Guest' : username;
     $('menuEmail').textContent = guest ? 'Browsing as guest' : currentUser.email;
-    $('profileStatus').textContent = guest ? 'Guest · Browse only' : profile?.is_suspended ? 'Account suspended' : isOwner() ? 'Owner · Full access' : isAdmin() ? 'Admin · Addon creator' : isPremium() ? 'Premium member' : 'Free account';
+    $('profileStatus').textContent = guest ? 'Guest · Browse only' : profile?.is_suspended ? 'Account suspended' : isOwner() ? 'Owner · Full access' : isAdmin() ? 'Admin · Addon creator' : isPremium() ? `Premium active · until ${formatDate(profile.premium_until)}` : 'Free account';
     const accountId = profile?.account_id || '';
     $('accountIdMenu').hidden = guest || !accountId;
     $('menuAccountId').textContent = accountId || '—';
@@ -558,6 +666,9 @@
   $('addonGrid').addEventListener('keydown',(event)=>{if((event.key==='Enter'||event.key===' ')&&event.target.matches('[data-addon]')){event.preventDefault();openAddon(event.target.dataset.addon);}});
   $('backToLibrary').addEventListener('click',backToLibrary);
   $('accountButton').addEventListener('click',()=>{$('profileMenu').hidden=!$('profileMenu').hidden;});
+  $('changeAvatarButton').addEventListener('click',()=>{$('avatarFileInput').click();});
+  $('avatarFileInput').addEventListener('change',handleProfilePhotoChange);
+  $('removeAvatarButton').addEventListener('click',removeProfilePhoto);
   $('glassToggle').addEventListener('click',toggleGlassPreference);
   $('glassQuickToggle').addEventListener('click',toggleGlassPreference);
   document.addEventListener('click',(event)=>{if(!$('profileMenu').contains(event.target)&&!$('accountButton').contains(event.target))$('profileMenu').hidden=true;});
