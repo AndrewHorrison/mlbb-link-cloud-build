@@ -194,6 +194,14 @@
     $('menuName').textContent = guest ? 'Guest' : username;
     $('menuEmail').textContent = guest ? 'Browsing as guest' : currentUser.email;
     $('profileStatus').textContent = guest ? 'Guest · Browse only' : profile?.is_suspended ? 'Account suspended' : isOwner() ? 'Owner · Full access' : isAdmin() ? 'Admin · Addon creator' : isPremium() ? 'Premium member' : 'Free account';
+    const accountId = profile?.account_id || '';
+    $('accountIdMenu').hidden = guest || !accountId;
+    $('menuAccountId').textContent = accountId || '—';
+    $('paymentAccountId').textContent = accountId || (guest ? 'Sign in to generate your ID' : 'Account ID is still loading');
+    $('paymentAccountHint').textContent = accountId
+      ? 'Automatically attached to your Premium payment request.'
+      : 'Sign in to see your permanent MineCyber ID before paying.';
+    $('copyPaymentAccountId').disabled = !accountId;
     $('signInMenuButton').hidden = !guest;
     $('downloadHistoryButton').hidden = guest;
     $('signOutButton').hidden = guest;
@@ -210,7 +218,7 @@
   async function loadProfile() {
     profile = null; dailyUsage = 0;
     if (!isConnected || !currentUser) { currentRole='guest'; renderAccount(); return; }
-    const {data, error} = await supabase.from('profiles').select('id,username,email,role,plan,premium_until,avatar_url,is_suspended').eq('id',currentUser.id).maybeSingle();
+    const {data, error} = await supabase.from('profiles').select('id,account_id,username,email,role,plan,premium_until,avatar_url,is_suspended').eq('id',currentUser.id).maybeSingle();
     if (error) { console.error(error); showToast('Could not load your profile.', 'error'); currentRole='user'; }
     else { profile = data; currentRole = data?.role || 'user'; }
     if (currentUser) {
@@ -494,8 +502,9 @@
   }
 
   async function sendPaymentRequest() {
-    if (!currentUser) {openModal('authModal');return;}
+    if (!currentUser) {setMessage('paymentMessage','Sign in or create an account first. Your payment must be linked to a MineCyber account.',true);openModal('authModal');return;}
     if (!isConnected) {setMessage('paymentMessage','Connect Supabase before sending a payment request.',true);return;}
+    if (!profile?.account_id) {setMessage('paymentMessage','Your MineCyber ID is not loaded yet. Please refresh the page and sign in again.',true);return;}
     const proof=$('paymentProof').files[0];if(!proof){setMessage('paymentMessage','Please choose your payment screenshot.',true);return;}if(proof.size>10*1024*1024){setMessage('paymentMessage','Payment screenshot must be 10 MB or smaller.',true);return;}
     const button=$('sendPaymentRequest');button.disabled=true;setMessage('paymentMessage','Sending proof…');
     try {
@@ -512,17 +521,17 @@
   }
   async function renderOwnerTab(tab) {
     if(tab==='users') {
-      const {data,error}=await supabase.from('profiles').select('id,username,email,role,plan,premium_until,is_suspended').order('created_at',{ascending:false}).limit(100);
+      const {data,error}=await supabase.from('profiles').select('id,account_id,username,email,role,plan,premium_until,is_suspended').order('created_at',{ascending:false}).limit(100);
       if(error){$('ownerPanelContent').textContent=error.message;return;}
-      $('ownerPanelContent').innerHTML=`<div class="table-scroll"><table class="owner-table"><thead><tr><th>User</th><th>Plan</th><th>Role</th><th>Access</th></tr></thead><tbody>${(data||[]).map(user=>`<tr><td><strong>${escapeHtml(user.username||user.email||'User')}</strong><br><span class="muted-inline">${escapeHtml(user.email||'')}</span></td><td>${user.plan==='premium'&&user.premium_until&&new Date(user.premium_until)>new Date()?'Premium':'Free'}<br><button class="owner-action" data-premium-user="${escapeHtml(user.id)}" data-premium-active="${user.plan==='premium'&&user.premium_until&&new Date(user.premium_until)>new Date()?'true':'false'}">${user.plan==='premium'&&user.premium_until&&new Date(user.premium_until)>new Date()?'Remove':'Add 1 month'}</button></td><td><select data-role-user="${escapeHtml(user.id)}" ${user.role==='owner'?'disabled':''}><option value="user" ${user.role==='user'?'selected':''}>User</option><option value="admin" ${user.role==='admin'?'selected':''}>Admin</option></select></td><td>${user.role==='owner'?'Protected':`<button class="owner-action" data-suspend-user="${escapeHtml(user.id)}" data-suspended="${user.is_suspended?'true':'false'}">${user.is_suspended?'Restore':'Suspend'}</button>`}</td></tr>`).join('')}</tbody></table></div><p class="modal-footnote">Owners cannot be changed from this screen. Use the Supabase dashboard to appoint the first owner.</p>`;
+      $('ownerPanelContent').innerHTML=`<div class="table-scroll"><table class="owner-table"><thead><tr><th>User / Account ID</th><th>Plan</th><th>Role</th><th>Access</th></tr></thead><tbody>${(data||[]).map(user=>`<tr><td><strong>${escapeHtml(user.username||user.email||'User')}</strong><br><span class="muted-inline">${escapeHtml(user.email||'')}</span><br><span class="account-id-inline">${escapeHtml(user.account_id||'—')}</span></td><td>${user.plan==='premium'&&user.premium_until&&new Date(user.premium_until)>new Date()?'Premium':'Free'}<br><button class="owner-action" data-premium-user="${escapeHtml(user.id)}" data-premium-active="${user.plan==='premium'&&user.premium_until&&new Date(user.premium_until)>new Date()?'true':'false'}">${user.plan==='premium'&&user.premium_until&&new Date(user.premium_until)>new Date()?'Remove':'Add 1 month'}</button></td><td><select data-role-user="${escapeHtml(user.id)}" ${user.role==='owner'?'disabled':''}><option value="user" ${user.role==='user'?'selected':''}>User</option><option value="admin" ${user.role==='admin'?'selected':''}>Admin</option></select></td><td>${user.role==='owner'?'Protected':`<button class="owner-action" data-suspend-user="${escapeHtml(user.id)}" data-suspended="${user.is_suspended?'true':'false'}">${user.is_suspended?'Restore':'Suspend'}</button>`}</td></tr>`).join('')}</tbody></table></div><p class="modal-footnote">The MineCyber ID is permanent and can be used to match payment receipts to an account.</p>`;
       $('ownerPanelContent').querySelectorAll('[data-role-user]').forEach(select=>select.addEventListener('change',async()=>{const {error}=await supabase.rpc('set_user_role',{p_user_id:select.dataset.roleUser,p_role:select.value});if(error){showToast(error.message,'error');return;}showToast('User role updated.');}));
       $('ownerPanelContent').querySelectorAll('[data-suspend-user]').forEach(button=>button.addEventListener('click',async()=>{const suspend=button.dataset.suspended!=='true';if(!window.confirm(`${suspend?'Suspend':'Restore'} this account?`))return;const {error}=await supabase.rpc('set_user_suspension',{p_user_id:button.dataset.suspendUser,p_suspended:suspend});if(error){showToast(error.message,'error');return;}showToast(suspend?'Account suspended.':'Account restored.');await renderOwnerTab('users');}));
       $('ownerPanelContent').querySelectorAll('[data-premium-user]').forEach(button=>button.addEventListener('click',async()=>{const active=button.dataset.premiumActive!=='true';if(!window.confirm(`${active?'Grant one month of Premium':'Remove Premium from'} this account?`))return;const {error}=await supabase.rpc('set_user_premium',{p_user_id:button.dataset.premiumUser,p_active:active});if(error){showToast(error.message,'error');return;}showToast(active?'One month of Premium added.':'Premium removed.');await renderOwnerTab('users');}));
     } else {
-      const {data,error}=await supabase.from('premium_payment_requests').select('id,user_id,proof_path,reference,amount_mmk,status,created_at,profiles(username,email)').eq('status','pending').order('created_at',{ascending:true});
+      const {data,error}=await supabase.from('premium_payment_requests').select('id,user_id,account_id,proof_path,reference,amount_mmk,status,created_at,profiles(username,email,account_id)').eq('status','pending').order('created_at',{ascending:true});
       if(error){$('ownerPanelContent').textContent=error.message;return;}
       if(!data?.length){$('ownerPanelContent').innerHTML='<div class="empty-state"><strong>No pending payments</strong><p>New payment proofs will appear here.</p></div>';return;}
-      $('ownerPanelContent').innerHTML=data.map(req=>`<div class="request-card"><strong>${escapeHtml(req.profiles?.username||req.profiles?.email||'User')} · ${(req.amount_mmk||5000).toLocaleString()} MMK</strong><p>${escapeHtml(req.reference||'No transaction reference')} · ${formatDate(req.created_at)}</p><button class="owner-action" data-proof="${escapeHtml(req.proof_path)}">View proof</button><div class="request-actions"><button class="primary-button" data-review="approve" data-request="${escapeHtml(req.id)}">Approve · 1 month</button><button class="owner-action" data-review="reject" data-request="${escapeHtml(req.id)}">Reject</button></div></div>`).join('');
+      $('ownerPanelContent').innerHTML=data.map(req=>`<div class="request-card"><div class="request-card-top"><strong class="request-account-id">${escapeHtml(req.account_id||req.profiles?.account_id||'ID unavailable')}</strong><strong>${(req.amount_mmk||5000).toLocaleString()} MMK</strong></div><strong>${escapeHtml(req.profiles?.username||'MineCyber user')}</strong><p class="request-user-email">${escapeHtml(req.profiles?.email||'')}</p><p>${escapeHtml(req.reference||'No transaction reference')} · ${formatDate(req.created_at)}</p><button class="owner-action" data-proof="${escapeHtml(req.proof_path)}">View proof</button><div class="request-actions"><button class="primary-button" data-review="approve" data-request="${escapeHtml(req.id)}">Approve · 1 month</button><button class="owner-action" data-review="reject" data-request="${escapeHtml(req.id)}">Reject</button></div></div>`).join('');
       $('ownerPanelContent').querySelectorAll('[data-proof]').forEach(btn=>btn.addEventListener('click',async()=>{const {data,error}=await supabase.storage.from('payment-proofs').createSignedUrl(btn.dataset.proof,60);if(error){showToast(error.message,'error');return;}window.open(data.signedUrl,'_blank','noopener');}));
       $('ownerPanelContent').querySelectorAll('[data-review]').forEach(btn=>btn.addEventListener('click',async()=>{const {error}=await supabase.rpc('review_premium_request',{p_request_id:btn.dataset.request,p_approve:btn.dataset.review==='approve'});if(error){showToast(error.message,'error');return;}showToast(btn.dataset.review==='approve'?'Premium activated.':'Payment request rejected.');await renderOwnerTab('payments');}));
     }
@@ -564,6 +573,22 @@
   $('uploadForm').addEventListener('submit',saveAddon);$('updateForm').addEventListener('submit',publishVersion);
   $('addonCover').addEventListener('change',()=>{const file=$('addonCover').files[0];if(!file){$('coverPreviewWrap').hidden=true;return;}const url=URL.createObjectURL(file);$('coverPreviewImage').src=url;$('coverPreviewWrap').hidden=false;});
   $('sendPaymentRequest').addEventListener('click',sendPaymentRequest);
+  $('copyPaymentAccountId').addEventListener('click',async()=>{
+    const accountId=profile?.account_id;
+    if(!accountId){showToast('Sign in to view your account ID.','error');return;}
+    try{
+      await navigator.clipboard.writeText(accountId);
+    }catch(error){
+      const field=document.createElement('textarea');
+      field.value=accountId;field.style.position='fixed';field.style.opacity='0';
+      document.body.appendChild(field);field.select();
+      const copied=document.execCommand('copy');field.remove();
+      if(!copied){showToast('Copy failed. Please select the ID manually.','error');return;}
+    }
+    $('copyPaymentAccountId').textContent='Copied!';
+    showToast('MineCyber ID copied.');
+    window.setTimeout(()=>$('copyPaymentAccountId').textContent='Copy ID',1800);
+  });
   $('copyPaymentNumber').addEventListener('click',async()=>{
     const number=$('paymentPhoneNumber').dataset.copyValue||$('paymentPhoneNumber').textContent.replace(/\s+/g,'').trim();
     try{
