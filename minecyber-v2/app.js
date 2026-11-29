@@ -1132,7 +1132,7 @@
       wireLifetimeActions();
     } else {
       const {data,error} = await state.client.from('addons')
-        .select('id,title,category,creator_name,cover_path,view_count,download_count,status')
+        .select('id,slug,title,short_description,short_description_my,description,description_my,category,minecraft_versions,cover_path,creator_id,creator_name,latest_version,file_path,drive_file_id,file_name,file_size,instructions,is_premium,lifetime_access_enabled,lifetime_price_mmk,view_count,download_count,status,created_at')
         .order('created_at',{ascending:false}).limit(500);
       if (error) { host.textContent = error.message; return; }
       const addons = data || [];
@@ -1148,7 +1148,7 @@
             '</button> <button class="owner-action" data-delete-addon="' + escapeHTML(item.id) + '">' + t('delete') + '</button></td></tr>';
         }).join('') + '</tbody></table></div>';
       host.querySelectorAll('[data-edit-addon]').forEach(button => button.addEventListener('click',() => {
-        const item = state.addons.find(addon => addon.id === button.dataset.editAddon);
+        const item = addons.find(addon => addon.id === button.dataset.editAddon);
         closeModal('ownerModal');
         openUploadModal(item);
       }));
