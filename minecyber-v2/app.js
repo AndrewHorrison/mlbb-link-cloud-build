@@ -44,7 +44,7 @@
       yourAccountId:'YOUR ACCOUNT ID', paymentMethod:'Payment method', transactionReference:'Transaction reference (optional)',
       paymentScreenshot:'Payment screenshot', sendForReview:'Send for review', management:'MANAGEMENT',
       users:'Users', payments:'Payments', addons:'Addons', loading:'Loading…', yourLibrary:'YOUR LIBRARY',
-      guest:'Guest', browseOnly:'Guest · Browse only', freeAccount:'Free account', userIdLabel:'USER ID', loadingAccount:'Checking account access…', profileUnavailable:'Account role could not be loaded. Refresh to retry.',
+      guest:'Guest', browseOnly:'Guest · Browse only', freeAccount:'Free account', userIdLabel:'USER ID', loadingAccount:'Checking account access…', profileUnavailable:'Account role could not be loaded. Refresh to retry.', ownerLoadFailed:'The Owner dashboard could not load this section. Check your connection and try again.', ownerRetry:'Retry',
       premiumUntil:'Premium active', owner:'Owner · Full access', admin:'Admin · Addon uploader',
       signInRequired:'Please sign in first.', accountUnavailable:'Account service is not available. Try again later.',
       noConnection:'Could not connect to the addon library.', published:'Published', premiumTag:'PREMIUM',
@@ -134,7 +134,7 @@
       paymentScreenshot:'ငွေလွှဲအထောက်အထားပုံ', sendForReview:'စစ်ဆေးရန် ပို့မည်', management:'စီမံခန့်ခွဲမှု',
       users:'အသုံးပြုသူများ', payments:'ငွေပေးချေမှုများ', addons:'Addon များ', loading:'ဖွင့်နေသည်…',
       yourLibrary:'သင့်စာကြည့်တိုက်', guest:'ဧည့်သည်', browseOnly:'ဧည့်သည် · ကြည့်ရှုရန်သာ',
-      freeAccount:'အခမဲ့အကောင့်', userIdLabel:'အသုံးပြုသူ ID', loadingAccount:'အကောင့်ခွင့်ပြုချက် စစ်ဆေးနေသည်…', profileUnavailable:'အကောင့် Role ဖတ်မရပါ။ Refresh ပြန်လုပ်ပါ။', premiumUntil:'Premium အသုံးပြုနေသည်', owner:'Owner · အပြည့်အဝထိန်းချုပ်ခွင့်',
+      freeAccount:'အခမဲ့အကောင့်', userIdLabel:'အသုံးပြုသူ ID', loadingAccount:'အကောင့်ခွင့်ပြုချက် စစ်ဆေးနေသည်…', profileUnavailable:'အကောင့် Role ဖတ်မရပါ။ Refresh ပြန်လုပ်ပါ။', ownerLoadFailed:'Owner Dashboard အချက်အလက် မဖွင့်နိုင်ပါ။ အင်တာနက်ချိတ်ဆက်မှု စစ်ပြီး ပြန်ကြိုးစားပါ။', ownerRetry:'ပြန်ကြိုးစားရန်', premiumUntil:'Premium အသုံးပြုနေသည်', owner:'Owner · အပြည့်အဝထိန်းချုပ်ခွင့်',
       admin:'Admin · Addon တင်ခွင့်', signInRequired:'အရင်ဆုံး အကောင့်ဝင်ပါ။',
       accountUnavailable:'အကောင့်ဝန်ဆောင်မှုကို ချိတ်ဆက်မရပါ။ နောက်မှ ပြန်ကြိုးစားပါ။',
       noConnection:'Addon စာကြည့်တိုက်ကို ချိတ်ဆက်မရပါ။', published:'ထုတ်ဝေပြီး', premiumTag:'ပရီမီယံ',
@@ -245,13 +245,20 @@
         proxy.searchParams.set('path', parsed.pathname.slice('/auth/v1/'.length));
         parsed.searchParams.forEach((value,key) => proxy.searchParams.append(key,value));
         target = input instanceof Request ? new Request(proxy.toString(), input) : proxy.toString();
+      } else if (parsed.origin === origin && parsed.pathname.startsWith('/rest/v1/')) {
+        // Keep authenticated database calls on MineCyber's own domain. This
+        // avoids direct browser-to-Supabase network failures for Owner tools.
+        const proxy = new URL('/api/rest-proxy', window.location.origin);
+        proxy.searchParams.set('path', parsed.pathname.slice('/rest/v1/'.length));
+        parsed.searchParams.forEach((value,key) => proxy.searchParams.append(key,value));
+        target = input instanceof Request ? new Request(proxy.toString(), input) : proxy.toString();
       }
 
-      // Avoid permanent loading states when a Supabase request never completes.
-      // Allow cover images longer than database calls on slower connections.
+      // Database requests now use the same-origin Vercel route and have a
+      // shorter hard timeout so the Owner panel cannot spin forever.
       const timeoutMs = parsed.origin !== origin ? 0
         : parsed.pathname.startsWith('/storage/v1/object/') ? 90000
-        : (parsed.pathname.startsWith('/rest/v1/') || parsed.pathname.startsWith('/auth/v1/')) ? 30000
+        : (parsed.pathname.startsWith('/rest/v1/') || parsed.pathname.startsWith('/auth/v1/')) ? 15000
         : 0;
       if (!timeoutMs) return fetch(target,targetInit);
 
@@ -1316,16 +1323,24 @@
       }).join('') + '</div></section>';
   }
 
+  let ownerRenderSequence = 0;
+
   async function renderOwnerPanel() {
     const host = $('ownerPanelContent');
+    const renderId = ++ownerRenderSequence;
+    const requestedTab = state.ownerTab;
     host.textContent = t('loading');
-    if (state.ownerTab === 'overview') {
-      await renderOwnerOverview(host);
-    } else if (state.ownerTab === 'analytics') {
-      await renderOwnerAnalytics(host);
-    } else if (state.ownerTab === 'activity') {
-      await renderOwnerActivity(host);
-    } else if (state.ownerTab === 'users') {
+    try {
+      if (!state.client || !state.user || !isOwner()) {
+        throw new Error(t('signInRequired'));
+      }
+      if (requestedTab === 'overview') {
+        await renderOwnerOverview(host);
+      } else if (requestedTab === 'analytics') {
+        await renderOwnerAnalytics(host);
+      } else if (requestedTab === 'activity') {
+        await renderOwnerActivity(host);
+      } else if (requestedTab === 'users') {
       const {data,error} = await state.client.from('profiles')
         .select('id,account_id,username,email,role,plan,premium_until,is_suspended')
         .order('created_at',{ascending:false}).limit(100);
@@ -1382,7 +1397,7 @@
         }));
       };
       wireUserActions();
-    } else if (state.ownerTab === 'payments') {
+    } else if (requestedTab === 'payments') {
       const {data,error} = await state.client.from('premium_payment_requests')
         .select('id,user_id,account_id,proof_path,reference,amount_mmk,status,created_at,profiles!premium_payment_requests_user_id_fkey(username,email)')
         .order('created_at',{ascending:false}).limit(100);
@@ -1422,7 +1437,7 @@
         }));
       };
       wirePaymentActions();
-    } else if (state.ownerTab === 'lifetime') {
+    } else if (requestedTab === 'lifetime') {
       const {data,error} = await state.client.from('addon_purchase_requests')
         .select('id,user_id,addon_id,account_id,proof_path,reference,amount_mmk,status,created_at,profiles!addon_purchase_requests_user_id_fkey(username,email),addons(title)')
         .order('created_at',{ascending:false}).limit(100);
@@ -1501,6 +1516,15 @@
         await loadAddons();
         await renderOwnerPanel();
       }));
+      }
+    } catch (error) {
+      console.error('MineCyber Owner dashboard failed:',error);
+      if (renderId !== ownerRenderSequence || !host?.isConnected) return;
+      host.innerHTML =
+        '<div class="owner-empty-note"><strong>' + escapeHTML(t('ownerLoadFailed')) + '</strong>' +
+        '<p>' + escapeHTML(error?.message || t('accountUnavailable')) + '</p>' +
+        '<button class="owner-action" id="ownerPanelRetry" type="button">' + escapeHTML(t('ownerRetry')) + '</button></div>';
+      $('ownerPanelRetry')?.addEventListener('click',() => renderOwnerPanel(),{once:true});
     }
   }
 
