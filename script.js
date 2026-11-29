@@ -1099,7 +1099,22 @@
       });isConnected=true;
       loadGlassPreference();
       supabase.auth.getSession().then(async({data})=>{currentUser=data.session?.user||null;await loadProfile();await loadAddons();});
-      supabase.auth.onAuthStateChange(async(_event,session)=>{currentUser=session?.user||null;await loadProfile();if(_event==='SIGNED_IN'||_event==='SIGNED_OUT')await loadAddons();});
+      // Keep the Auth listener synchronous. Do not await Supabase queries while
+      // Supabase Auth is notifying subscribers; defer follow-up work until after
+      // the auth event has finished so sign-in cannot get stuck on the auth lock.
+      supabase.auth.onAuthStateChange((event, session) => {
+        currentUser = session?.user || null;
+        if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') {
+          window.setTimeout(() => {
+            Promise.resolve().then(async () => {
+              if (event === 'SIGNED_OUT') await loadProfile();
+              await loadAddons();
+            }).catch(error => {
+              console.error('Could not refresh MineCyber after an auth change:', error);
+            });
+          }, 0);
+        }
+      });
     } else {
       isConnected=false;currentUser=null;profile=null;currentRole='guest';renderAccount();
       $('libraryFootnote').textContent='Preview mode · Add Supabase settings to enable real accounts and shared uploads.';
