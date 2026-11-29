@@ -151,13 +151,13 @@
         <div><label class="form-label" for="addonDriveFileName">Original file name</label><input class="form-input" id="addonDriveFileName" required placeholder="Better-Survival.mcaddon"></div>
         <div><label class="form-label" for="addonDriveFileSize">File size (MB)</label><input class="form-input" id="addonDriveFileSize" type="number" min="0" step="0.01" placeholder="e.g. 12.5"></div>
         <div class="form-span"><label class="form-label" for="addonInstructions">Installation instructions</label><textarea class="form-input textarea" id="addonInstructions" rows="2" placeholder="Optional setup steps"></textarea></div>
-        <label class="check-line form-span"><input type="checkbox" id="addonPremiumOnly"><span>Premium-only addon</span></label>
+        <label class="check-line form-span"><input type="checkbox" id="addonPremiumOnly"><span>Show Premium badge (downloads are still free)</span></label>
         <div class="owner-lifetime-settings form-span" id="ownerLifetimeSettings" hidden>
           <label class="check-line"><input type="checkbox" id="addonLifetimeEnabled"><span>Sell this addon with permanent lifetime access</span></label>
           <div id="lifetimePriceField" class="lifetime-price-field" hidden>
             <label class="form-label" for="addonLifetimePrice">One-time lifetime price (MMK)</label>
             <input class="form-input" id="addonLifetimePrice" type="number" min="1" step="1" inputmode="numeric" placeholder="e.g. 3000">
-            <p class="modal-footnote">Owner only. After approval, buyers keep this addon forever and can download it without Premium or the 5-download daily limit.</p>
+            <p class="modal-footnote">Owner only. This is an optional lifetime ownership purchase, not required to download. All free accounts still have 5 downloads per day; Premium accounts have unlimited downloads.</p>
           </div>
         </div>
         <div class="form-span form-actions"><span class="form-message" id="uploadMessage"></span><button class="primary-button" id="publishAddonButton" type="submit">Publish addon</button></div>
