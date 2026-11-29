@@ -19,9 +19,9 @@
       ? MYANMAR_TRANSLATIONS[trimmed]
       : ENGLISH_TRANSLATIONS.get(trimmed);
     if (!translated && currentLanguage === 'my') {
-      let match = trimmed.match(/^(\d+ addon(s?) found$/i);
+      let match = trimmed.match(/^(\d+) addon(s?) found$/i);
       if (match) translated = match[1] + ' ခုသော Addon ကို တွေ့ရှိပါသည်';
-      match = trimmed.match(/^(\\d+) request(s?) awaiting review$/i);
+      match = trimmed.match(/^(\d+) request(s?) awaiting review$/i);
       if (match) translated = 'စစ်ဆေးရန် စောင့်ဆိုင်းနေသော တောင်းဆိုချက် ' + match[1] + ' ခု';
       match = trimmed.match(/^Browse the community library$/i);
       if (match) translated = MYANMAR_TRANSLATIONS['Browse the community library'];
@@ -29,14 +29,14 @@
     if (!translated) {
       let match;
       if (currentLanguage === 'my') {
-        match = trimmed.match(/^([\\d,]+) views · ([\\d,]+) downloads$/i);
+        match = trimmed.match(/^([\d,]+) views · ([\d,]+) downloads$/i);
         if (match) translated = match[1] + ' ကြည့်ရှုမှု · ' + match[2] + ' ဒေါင်းလုဒ်';
       } else {
-        match = trimmed.match(/^([\\d,]+) ကြည့်ရှုမှု · ([\\d,]+) ဒေါင်းလုဒ်$/);
+        match = trimmed.match(/^([\d,]+) ကြည့်ရှုမှု · ([\d,]+) ဒေါင်းလုဒ်$/);
         if (match) translated = match[1] + ' views · ' + match[2] + ' downloads';
-        match = trimmed.match(/^([\\d,]+) ခုသော Addon ကို တွေ့ရှိပါသည်$/);
+        match = trimmed.match(/^([\d,]+) ခုသော Addon ကို တွေ့ရှိပါသည်$/);
         if (match) translated = match[1] + ' addons found';
-        match = trimmed.match(/^စစ်ဆေးရန် စောင့်ဆိုင်းနေသော တောင်းဆိုချက် ([\\d,]+) ခု$/);
+        match = trimmed.match(/^စစ်ဆေးရန် စောင့်ဆိုင်းနေသော တောင်းဆိုချက် ([\d,]+) ခု$/);
         if (match) translated = match[1] + ' request(s) awaiting review';
       }
     }
