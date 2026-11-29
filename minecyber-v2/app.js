@@ -800,33 +800,60 @@
         record.lifetime_price_mmk = lifetimeEnabled ? lifetimePrice : null;
       }
 
-      const columns = 'id,slug,title,short_description,description,category,minecraft_versions,cover_path,creator_name,creator_id,latest_version,file_path,drive_file_id,file_name,file_size,instructions,is_premium,lifetime_access_enabled,lifetime_price_mmk,download_count,view_count,created_at,status';
-      let savedAddon = null;
-
       showStep(t('saveAddonStep'));
-      if (editing) {
-        const {data,error} = await state.client.from('addons').update(record).eq('id',editing.id).select(columns).single();
-        if (error) throw new Error(t('saveFailed') + error.message);
-        if (!data) throw new Error('The database did not return the updated addon.');
-        savedAddon = data;
-      } else {
-        const {data,error} = await state.client.from('addons').insert(record).select(columns).single();
-        if (error) throw new Error(t('saveFailed') + error.message);
-        if (!data?.id) throw new Error('The database did not return the new addon ID.');
-        savedAddon = data;
+      const {data:sessionData,error:sessionError} = await state.client.auth.getSession();
+      if (sessionError) throw sessionError;
+      const accessToken = sessionData?.session?.access_token;
+      if (!accessToken) throw new Error('Your login session expired. Sign in again and retry.');
 
-        showStep(t('saveVersionStep'));
-        const versionResult = await state.client.from('addon_versions').insert({
-          addon_id:savedAddon.id,version:record.latest_version,changelog:'Initial release',
-          file_path:drivePath,drive_file_id:driveId,file_name:fileName,file_size:sizeBytes,created_by:state.user.id
+      const requestBody = editing
+        ? {action:'update',id:editing.id,record}
+        : {action:'create',record};
+      const requestController = new AbortController();
+      let requestTimedOut = false;
+      const requestTimer = window.setTimeout(() => {
+        requestTimedOut = true;
+        requestController.abort();
+      },9500);
+
+      let response;
+      let payload;
+      try {
+        response = await fetch('/api/addons',{
+          method:editing ? 'PATCH' : 'POST',
+          headers:{
+            'Content-Type':'application/json',
+            Accept:'application/json',
+            Authorization:'Bearer ' + accessToken
+          },
+          cache:'no-store',
+          credentials:'same-origin',
+          body:JSON.stringify(requestBody),
+          signal:requestController.signal
         });
-        if (versionResult.error) {
-          console.error('Addon version history was not written:',versionResult.error);
-          versionWarning = versionResult.error.message;
+        const responseText = await response.text();
+        try { payload = responseText ? JSON.parse(responseText) : {}; }
+        catch (_) { throw new Error('The save service returned an unreadable response. Please retry.'); }
+      } catch (error) {
+        if (requestTimedOut || error?.name === 'AbortError') {
+          const timeoutError = new Error('The save request timed out. The server may still have saved the addon; refresh the library before submitting it again.');
+          timeoutError.name = 'TimeoutError';
+          throw timeoutError;
         }
+        throw error;
+      } finally {
+        window.clearTimeout(requestTimer);
       }
 
-      // Use the saved row directly instead of waiting for another library request.
+      if (!response.ok) {
+        throw new Error(payload?.message || payload?.error?.message || payload?.error || ('Save service returned HTTP ' + response.status + '.'));
+      }
+      const savedAddon = payload?.addon;
+      if (!savedAddon?.id) throw new Error('The save service did not confirm the addon record.');
+      versionWarning = payload?.versionWarning || '';
+
+      // The API returns the confirmed database row, so no follow-up full-library
+      // request is needed before the newly saved item appears on the page.
       state.addons = [savedAddon,...state.addons.filter(item => item.id !== savedAddon.id)]
         .sort((a,b) => new Date(b.created_at) - new Date(a.created_at));
       state.addonsLoaded = true;
@@ -838,24 +865,27 @@
       notify(versionWarning ? t('uploadPartial') + versionWarning : t('uploadSuccess'),!!versionWarning);
       openDetail(savedAddon);
     } catch (error) {
-      console.error('MineCyber v2 upload failed at ' + currentStep + ':',error);
+      console.error('MineCyber v2 save failed at ' + currentStep + ':',error);
       const timedOut = error?.name === 'TimeoutError' || /timed out/i.test(error?.message || '');
-      const saveWasStarted = currentStep === t('saveAddonStep') || currentStep === t('saveVersionStep');
       const message = timedOut
-        ? 'Timed out during ' + currentStep.replace(/…$/, '') + '. Check the addon library before trying again.'
+        ? 'The request timed out. Refresh the library and check whether the addon was saved before trying again.'
         : (error.message || t('uploadFailed'));
 
-      // Do not remove an image if a database save may already have completed.
-      if (uploadedCover && !timedOut && !saveWasStarted) {
-        const cleanup = await state.client.storage.from('addon-covers').remove([uploadedCover]);
-        if (cleanup.error) console.warn('Could not remove unused cover:',cleanup.error.message);
+      // Image cleanup is best-effort only. Never let a second network request
+      // keep the publish/edit button disabled after the primary action fails.
+      if (uploadedCover && currentStep === t('uploadCoverStep')) {
+        state.client.storage.from('addon-covers').remove([uploadedCover])
+          .then(({error:cleanupError}) => {
+            if (cleanupError) console.warn('Could not remove unused cover:',cleanupError.message);
+          })
+          .catch(cleanupError => console.warn('Could not remove unused cover:',cleanupError));
       }
       setMessage('uploadMessage',t('uploadFailed') + message,true);
       notify(t('uploadFailed') + message,true);
     } finally {
       state.uploading = false;
       button.disabled = false;
-      button.textContent = state.editingAddon ? t('saveChanges') : t('publishAddon');
+      button.textContent = editing ? t('saveChanges') : t('publishAddon');
     }
   }
 
