@@ -215,12 +215,14 @@ drop policy if exists addons_insert_admin_owner on public.addons;
 create policy addons_insert_admin_owner on public.addons for insert to authenticated
 with check (creator_id = auth.uid() and public.can_upload_addons());
 drop policy if exists addons_update_creator_or_owner on public.addons;
-create policy addons_update_creator_or_owner on public.addons for update to authenticated
-using (public.is_owner() or (creator_id = auth.uid() and public.current_user_role() = 'admin' and public.can_upload_addons()))
-with check (public.is_owner() or (creator_id = auth.uid() and public.current_user_role() = 'admin' and public.can_upload_addons()));
+drop policy if exists addons_update_owner_only on public.addons;
+create policy addons_update_owner_only on public.addons for update to authenticated
+using ((select public.is_owner()))
+with check ((select public.is_owner()));
 drop policy if exists addons_delete_creator_or_owner on public.addons;
-create policy addons_delete_creator_or_owner on public.addons for delete to authenticated
-using (public.is_owner() or (creator_id = auth.uid() and public.current_user_role() = 'admin' and public.can_upload_addons()));
+drop policy if exists addons_delete_owner_only on public.addons;
+create policy addons_delete_owner_only on public.addons for delete to authenticated
+using ((select public.is_owner()));
 
 -- Versions can be read for published addons and managed only by the creator Admin or Owner.
 drop policy if exists addon_versions_read_public on public.addon_versions;
