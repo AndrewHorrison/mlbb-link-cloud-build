@@ -255,7 +255,7 @@
     $('ownerDashboardButton').hidden = !isOwner();
     $('menuOwner').hidden = !isOwner();
     $('menuHistory').hidden = guest;
-    $('menuPremium').hidden = guest;
+    $('menuPremium').hidden = false;
     $('menuSignIn').hidden = !guest;
     $('signOutButton').hidden = guest;
     $('navAvatar').classList.toggle('premium-avatar',isPremium());
@@ -682,18 +682,26 @@
     if (!state.user || !addon) { setMessage('lifetimeMessage',t('signInRequired'),true); return; }
     const proof = $('lifetimeProof').files?.[0];
     if (!proof) { setMessage('lifetimeMessage',t('missingProof'),true); return; }
+    if (!['image/jpeg','image/png','image/webp'].includes(proof.type) || proof.size > 10 * 1024 * 1024) {
+      setMessage('lifetimeMessage','Use a JPG, PNG or WebP screenshot smaller than 10 MB.',true); return;
+    }
+    const {data:existing,error:existingError} = await state.client.from('addon_purchase_requests')
+      .select('id').eq('user_id',state.user.id).eq('addon_id',addon.id).eq('status','pending').maybeSingle();
+    if (existingError) { setMessage('lifetimeMessage',existingError.message,true); return; }
+    if (existing) { setMessage('lifetimeMessage','You already have a pending request for this addon.',true); return; }
     let path = '';
     const button = $('submitLifetime'); button.disabled = true;
     try {
       path = state.user.id + '/' + Date.now() + '-' + crypto.randomUUID() + '-' + proof.name.replace(/[^a-zA-Z0-9._-]/g,'-');
       const upload = await uploadStorageFile('payment-proofs',path,proof);
       if (upload.error) throw upload.error;
-      const {error} = await state.client.from('addon_purchase_requests').insert({
+      const {data,error} = await state.client.from('addon_purchase_requests').insert({
         user_id:state.user.id,addon_id:addon.id,account_id:state.profile?.account_id,
         proof_path:path,reference:$('lifetimeReference').value.trim() || null,
         amount_mmk:Number(addon.lifetime_price_mmk),status:'pending'
-      });
+      }).select('id').single();
       if (error) throw error;
+      if (!data?.id) throw new Error('The lifetime purchase request could not be confirmed.');
       setMessage('lifetimeMessage',t('paymentSent'));
       $('lifetimeForm').reset();
       notify(t('paymentSent'));
