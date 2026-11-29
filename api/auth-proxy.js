@@ -49,7 +49,7 @@ module.exports = async function handler(req, res) {
   }
 
   const requestUrl = new URL(req.url, 'https://' + (req.headers.host || 'localhost'));
-  const authPath = String(requestUrl.searchParams.get('path') || '').replace(/^\\/+|\\/+$/g, '');
+  const authPath = String(requestUrl.searchParams.get('path') || '').split('/').filter(Boolean).join('/');
   if (!ALLOWED_AUTH_PATHS.has(authPath)) {
     return res.status(404).json({code:'AUTH_ROUTE_NOT_ALLOWED',message:'This Auth endpoint is not available through the website proxy.'});
   }
