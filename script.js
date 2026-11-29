@@ -570,11 +570,20 @@
     closeModal('authModal');
     showToast(successMessage);
 
-    // Keep the UI responsive; the Auth listener hydrates the user's role and profile.
+    // Hydrate profile, role, account ID, addons, and appearance directly after
+    // a successful sign-in. Do not rely only on an Auth event reaching a listener.
     window.setTimeout(() => {
-      loadGlassPreference().catch(error => {
-        console.error('MineCyber appearance hydration failed after sign-in:', error);
-        applyGlassPreference();
+      Promise.allSettled([
+        loadProfile(),
+        loadAddons(),
+        loadGlassPreference()
+      ]).then(results => {
+        results.forEach((result, index) => {
+          if (result.status === 'rejected') {
+            const labels = ['profile', 'addon library', 'appearance'];
+            console.error('MineCyber ' + labels[index] + ' hydration failed after sign-in:', result.reason);
+          }
+        });
       });
     }, 0);
   }
@@ -1291,25 +1300,43 @@
         // and any pending token refresh.
         supabase.auth.onAuthStateChange((event, session) => {
           currentUser = session?.user || null;
-          if (event === 'INITIAL_SESSION' || event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') {
+
+          if (event === 'INITIAL_SESSION') {
             window.setTimeout(() => {
-              if (event === 'INITIAL_SESSION') {
-                startOnlinePresence();
-                loadGlassPreference().catch(error => {
-                  console.error('MineCyber appearance startup failed:', error);
-                  applyGlassPreference();
-                });
-              }
+              startOnlinePresence();
+              loadGlassPreference().catch(error => {
+                console.error('MineCyber appearance startup failed:', error);
+                applyGlassPreference();
+              });
+            }, 0);
+          }
+
+          if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') {
+            window.setTimeout(() => {
               Promise.allSettled([loadProfile(), loadAddons()]).then(results => {
                 results.forEach((result, index) => {
                   if (result.status === 'rejected') {
-                    console.error(index === 0 ? 'MineCyber profile startup failed:' : 'MineCyber addon startup failed:', result.reason);
+                    console.error(index === 0 ? 'MineCyber profile event hydration failed:' : 'MineCyber addon event hydration failed:', result.reason);
                   }
                 });
               });
             }, 0);
           }
         });
+
+        // The SDK may finish restoring its initial session before this listener
+        // is registered. Always load the first profile and public addon library
+        // explicitly after getUser() completes; the INITIAL_SESSION event is not
+        // the only path that should be able to populate the page.
+        window.setTimeout(() => {
+          Promise.allSettled([loadProfile(), loadAddons()]).then(results => {
+            results.forEach((result, index) => {
+              if (result.status === 'rejected') {
+                console.error(index === 0 ? 'MineCyber initial profile hydration failed:' : 'MineCyber initial addon hydration failed:', result.reason);
+              }
+            });
+          });
+        }, 0);
       })().catch(error => {
         console.error('MineCyber auth startup failed:', error);
         currentUser = null;
