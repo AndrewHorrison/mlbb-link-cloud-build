@@ -454,27 +454,47 @@
         if ($('authConfirmPassword').value!==password) throw new Error('Passwords do not match.');
         if (password.length<8) throw new Error('Use at least 8 characters for your password.');
         if (!username) throw new Error('Please choose a username.');
-        const {data,error}=await supabase.auth.signUp({
-          email,
-          password,
-          options:{
-            data:{username},
-            emailRedirectTo:window.location.origin+window.location.pathname
-          }
+        const signupResponse = await fetch('/api/auth/signup', {
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          credentials:'same-origin',
+          body:JSON.stringify({
+            email,
+            password,
+            username,
+            redirectTo:window.location.origin+window.location.pathname
+          })
         });
-        if (error) throw error;
-        if (data.user && Array.isArray(data.user.identities) && data.user.identities.length===0) {
+        const signupPayload = await signupResponse.json().catch(()=>({}));
+        if (!signupResponse.ok) {
+          const errorCode=String(signupPayload.code||signupPayload.error_code||'');
+          const errorMessage=String(signupPayload.msg||signupPayload.message||signupPayload.error_description||signupPayload.error||'');
+          if (errorCode==='user_already_exists' || /already registered|already exists/i.test(errorMessage)) {
+            throw new Error('An account may already exist with this email. Try signing in or use “Forgot password?”.');
+          }
+          if (signupResponse.status===502 || signupPayload.code==='AUTH_UPSTREAM_UNREACHABLE') {
+            throw new Error('MineCyber cannot reach the account service right now. Please check your connection and try again.');
+          }
+          throw new Error(errorMessage || 'Account creation failed. Please try again.');
+        }
+        const signupUser=signupPayload.user||signupPayload;
+        if (signupUser && Array.isArray(signupUser.identities) && signupUser.identities.length===0) {
           throw new Error('An account may already exist with this email. Try signing in or use “Forgot password?”.');
         }
-        if (!data.session) {
-          setMessage('authMessage','Account created. Check your inbox (including Spam) and click the verification link. Then return here and sign in.');
-          showToast('Check your inbox to verify your MineCyber account.');
-        } else {
+        if (signupPayload.access_token && signupPayload.refresh_token) {
+          const {data:sessionData,error:sessionError}=await supabase.auth.setSession({
+            access_token:signupPayload.access_token,
+            refresh_token:signupPayload.refresh_token
+          });
+          if (sessionError) throw sessionError;
+          currentUser=sessionData.user||signupUser;
           closeModal('authModal');
           showToast('Welcome to MineCyber.');
-          currentUser=data.user||data.session.user;
           await loadProfile();
           await loadGlassPreference();
+        } else {
+          setMessage('authMessage','Account created. Check your inbox (including Spam) and click the verification link. Then return here and sign in.');
+          showToast('Check your inbox to verify your MineCyber account.');
         }
       } else {
         const {data,error}=await supabase.auth.signInWithPassword({email,password});
