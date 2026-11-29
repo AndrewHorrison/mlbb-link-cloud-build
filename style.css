@@ -1281,4 +1281,18 @@ body.glass-off .request-account-id{
 
 /* Keep the Owner shortcut available on desktop without crowding tablet/mobile navigation. */
 .owner-dashboard-link{color:var(--green);font-weight:600}
-@media(max-width:900px){.owner-dashboard-link{display:none!important}}
+@media(max-width:650px){.owner-dashboard-link{display:none!important}}
+
+/* Compact desktop/tablet navigation. Keep management access visible when a
+   desktop window is narrowed or browser zoom reduces the CSS viewport. */
+@media (min-width:651px) and (max-width:1100px){
+  .topbar-inner{
+    width:calc(100% - 28px);
+    grid-template-columns:minmax(135px,auto) minmax(120px,1fr) auto;
+    gap:12px;
+  }
+  .top-actions{gap:8px}
+  .premium-link{display:none}
+  .owner-dashboard-link{display:inline-flex!important;font-size:11px;padding:6px 2px}
+  .account-label{max-width:76px}
+}
