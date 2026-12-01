@@ -63,6 +63,9 @@
       signOutSuccess:'You are signed out.', authFailed:'Sign in failed: ', signupFailed:'Account creation failed: ',
       forgotSent:'Password reset email sent if this email is registered.',
       missingProof:'Choose your payment screenshot.', paymentSent:'Payment proof sent. The Owner will review it.',
+      paymentUploadStep:'Uploading your proof…', paymentSaveStep:'Sending payment information…',
+      proofExpired:'This proof image expired and was automatically deleted after 48 hours.', proofDeleted:'This proof image was deleted after the Owner reviewed it.',
+      proofDeleteFailed:'The decision was saved, but the proof image could not be deleted yet. Automatic cleanup will retry.',
       paymentFailed:'Payment request failed: ', pendingPayments:'Pending payments', noPendingPayments:'No pending requests.',
       approve:'Approve', reject:'Reject', account:'Account', role:'Role', plan:'Plan', access:'Access',
       addMonth:'Add 1 month', removePremium:'Remove Premium', suspend:'Suspend', restore:'Restore',
@@ -154,6 +157,9 @@
       signOutSuccess:'အကောင့်ထွက်ပြီးပါပြီ။', authFailed:'အကောင့်ဝင်မရပါ: ', signupFailed:'အကောင့်ဖွင့်မရပါ: ',
       forgotSent:'ဒီအီးမေးလ် မှတ်ပုံတင်ထားပါက စကားဝှက်ပြန်လည်သတ်မှတ်ရန် အီးမေးလ် ပို့ပေးပါမည်။',
       missingProof:'ငွေလွှဲအထောက်အထားပုံ ရွေးချယ်ပါ။', paymentSent:'ငွေလွှဲအထောက်အထား ပို့ပြီးပါပြီ။ Owner က စစ်ဆေးပေးပါမည်။',
+      paymentUploadStep:'အထောက်အထားပုံ တင်နေသည်…', paymentSaveStep:'ငွေပေးချေမှု အချက်အလက် ပို့နေသည်…',
+      proofExpired:'အထောက်အထားပုံသည် ၄၈ နာရီပြည့်သွားသဖြင့် အလိုအလျောက် ဖျက်ပြီးပါပြီ။', proofDeleted:'Owner က စစ်ဆေးပြီးနောက် အထောက်အထားပုံကို ဖျက်ပြီးပါပြီ။',
+      proofDeleteFailed:'ဆုံးဖြတ်ချက်ကို သိမ်းပြီးပါပြီ၊ သို့သော် အထောက်အထားပုံကို မဖျက်နိုင်သေးပါ။ အလိုအလျောက် ပြန်လည်ဖျက်ပေးပါမည်။',
       paymentFailed:'ငွေပေးချေမှု တင်ပြမရပါ: ', pendingPayments:'စောင့်ဆိုင်းနေသော ငွေပေးချေမှုများ',
       noPendingPayments:'စောင့်ဆိုင်းနေသော တောင်းဆိုမှု မရှိပါ။', approve:'အတည်ပြုရန်', reject:'ပယ်ချရန်',
       account:'အကောင့်', role:'အခန်းကဏ္ဍ', plan:'အစီအစဉ်', access:'အသုံးပြုခွင့်',
@@ -706,6 +712,81 @@
     return state.client.storage.from(bucket).upload(path,file,{upsert:false,contentType:file.type || undefined,cacheControl:'3600'});
   }
 
+  async function getPaymentAccessToken() {
+    const {data,error} = await state.client.auth.getSession();
+    if (error) throw error;
+    const token = data?.session?.access_token;
+    if (!token) throw new Error('Your login session expired. Sign in again and retry.');
+    return token;
+  }
+
+  async function uploadPaymentProof(path,prepared,accessToken) {
+    const controller = new AbortController();
+    let timedOut = false;
+    const timer = window.setTimeout(() => { timedOut = true; controller.abort(); },18000);
+    try {
+      const response = await fetch('/api/upload-payment-proof',{
+        method:'POST',headers:{Authorization:'Bearer ' + accessToken,'Content-Type':prepared.type,'X-MineCyber-Proof-Path':path,Accept:'application/json'},
+        credentials:'same-origin',cache:'no-store',body:prepared.blob,signal:controller.signal
+      });
+      const raw = await response.text();
+      let payload = {};
+      try { payload = raw ? JSON.parse(raw) : {}; } catch (_) {}
+      if (!response.ok) throw new Error(payload.message || payload.error || ('Proof upload service returned HTTP ' + response.status + '.'));
+      return payload;
+    } catch (error) {
+      if (timedOut || error?.name === 'AbortError') throw new Error('Proof upload timed out. Please retry with a smaller screenshot.');
+      throw error;
+    } finally { window.clearTimeout(timer); }
+  }
+
+  async function paymentProofAction(action,path,accessToken) {
+    const token = accessToken || await getPaymentAccessToken();
+    const controller = new AbortController();
+    let timedOut = false;
+    const timer = window.setTimeout(() => { timedOut = true; controller.abort(); },9000);
+    try {
+      const response = await fetch('/api/payment-proof',{
+        method:'POST',credentials:'same-origin',cache:'no-store',
+        headers:{Authorization:'Bearer ' + token,'Content-Type':'application/json',Accept:'application/json'},
+        body:JSON.stringify({action,path}),signal:controller.signal
+      });
+      const raw = await response.text();
+      let payload = {};
+      try { payload = raw ? JSON.parse(raw) : {}; } catch (_) {}
+      if (!response.ok) throw new Error(payload.message || payload.error || ('Proof service returned HTTP ' + response.status + '.'));
+      return payload;
+    } catch (error) {
+      if (timedOut || error?.name === 'AbortError') throw new Error('The proof service did not respond in time.');
+      throw error;
+    } finally { window.clearTimeout(timer); }
+  }
+
+  async function buildPaymentProofRows(data) {
+    const items = data || [];
+    const pending = items.filter(item => item.status === 'pending' && item.proof_path);
+    const urls = new Map();
+    if (pending.length) {
+      const token = await getPaymentAccessToken();
+      const results = new Array(pending.length);
+      let cursor = 0;
+      const worker = async () => {
+        while (cursor < pending.length) {
+          const index = cursor++;
+          try {
+            const payload = await paymentProofAction('sign',pending[index].proof_path,token);
+            results[index] = {status:'fulfilled',value:payload.signedUrl || ''};
+          } catch (reason) { results[index] = {status:'rejected',reason}; }
+        }
+      };
+      await Promise.all(Array.from({length:Math.min(6,pending.length)},worker));
+      pending.forEach((item,index) => {
+        if (results[index]?.status === 'fulfilled' && results[index].value) urls.set(item.id,results[index].value);
+      });
+    }
+    return items.map(item => ({item,url:urls.get(item.id) || '',proofMissing:item.status === 'pending' && !urls.has(item.id)}));
+  }
+
   async function prepareCoverImage(file) {
     let source, width, height, closeSource = () => {};
     if (typeof createImageBitmap === 'function') {
@@ -1101,32 +1182,57 @@
   async function submitPayment(event) {
     event.preventDefault();
     if (!state.user) { setMessage('paymentMessage',t('loginFirstPayment'),true); return; }
-    if (!state.profile?.account_id) { setMessage('paymentMessage',t('paymentNotReady'),true); return; }
+    if (!state.profile?.account_id) {
+      try { await loadProfile(); } catch (_) {}
+      if (!state.profile?.account_id) { setMessage('paymentMessage',t('paymentNotReady'),true); return; }
+    }
     const proof = $('paymentProof').files?.[0];
     if (!proof) { setMessage('paymentMessage',t('missingProof'),true); return; }
     if (!['image/jpeg','image/png','image/webp'].includes(proof.type) || proof.size > 10 * 1024 * 1024) {
       setMessage('paymentMessage','Use a JPG, PNG or WebP image smaller than 10 MB.',true); return;
     }
-    const button = $('sendPaymentRequest'); button.disabled = true;
+    const button = $('sendPaymentRequest');
+    if (button.disabled) return;
+    button.disabled = true;
     let path = '';
+    let accessToken = '';
     try {
-      path = state.user.id + '/' + Date.now() + '-' + crypto.randomUUID() + '-' + proof.name.replace(/[^a-zA-Z0-9._-]/g,'-');
-      const upload = await uploadStorageFile('payment-proofs',path,proof);
-      if (upload.error) throw upload.error;
+      accessToken = await getPaymentAccessToken();
+      setMessage('paymentMessage',t('paymentUploadStep'));
+      button.textContent = t('paymentUploadStep');
+      const prepared = await prepareCoverImage(proof);
+      path = state.user.id + '/' + Date.now() + '-' + crypto.randomUUID() + '-payment-proof.' + prepared.extension;
+      await uploadPaymentProof(path,prepared,accessToken);
+      setMessage('paymentMessage',t('paymentSaveStep'));
+      button.textContent = t('paymentSaveStep');
       const reference = [$('paymentMethod').value,$('paymentReference').value.trim()].filter(Boolean).join(' · ');
-      const {data,error} = await state.client.from('premium_payment_requests').insert({
-        user_id:state.user.id,account_id:state.profile.account_id,proof_path:path,reference:reference || null,amount_mmk:5000,status:'pending'
-      }).select('id,account_id').single();
-      if (error) throw error;
-      if (!data?.id) throw new Error('Payment request confirmation failed.');
+      const requestController = new AbortController();
+      let requestTimedOut = false;
+      const requestTimer = window.setTimeout(() => { requestTimedOut = true; requestController.abort(); },13000);
+      let result;
+      try {
+        result = await state.client.from('premium_payment_requests').insert({
+          user_id:state.user.id,account_id:state.profile.account_id,proof_path:path,reference:reference || null,amount_mmk:5000,status:'pending'
+        }).select('id,account_id').single().abortSignal(requestController.signal);
+      } finally { window.clearTimeout(requestTimer); }
+      if (requestTimedOut) throw new Error('Saving the payment information timed out. Please retry.');
+      if (result.error) throw result.error;
+      if (!result.data?.id) throw new Error('Payment request confirmation failed.');
       $('paymentForm').reset();
       setMessage('paymentMessage',t('paymentSent'));
       notify(t('paymentSent'));
     } catch (error) {
-      if (path) await state.client.storage.from('payment-proofs').remove([path]);
-      setMessage('paymentMessage',t('paymentFailed') + error.message,true);
-      notify(t('paymentFailed') + error.message,true);
-    } finally { button.disabled = false; }
+      if (path && accessToken) {
+        try { await paymentProofAction('delete',path,accessToken); }
+        catch (cleanupError) { console.warn('MineCyber could not remove an unsaved payment proof:',cleanupError); }
+      }
+      const message = error?.message || t('accountUnavailable');
+      setMessage('paymentMessage',t('paymentFailed') + message,true);
+      notify(t('paymentFailed') + message,true);
+    } finally {
+      button.disabled = false;
+      button.textContent = t('sendForReview');
+    }
   }
 
   async function openLifetimeModal() {
@@ -1141,35 +1247,70 @@
     event.preventDefault();
     const addon = state.selectedAddon;
     if (!state.user || !addon) { setMessage('lifetimeMessage',t('signInRequired'),true); return; }
+    if (!state.profile?.account_id) {
+      try { await loadProfile(); } catch (_) {}
+      if (!state.profile?.account_id) { setMessage('lifetimeMessage',t('paymentNotReady'),true); return; }
+    }
     const proof = $('lifetimeProof').files?.[0];
     if (!proof) { setMessage('lifetimeMessage',t('missingProof'),true); return; }
     if (!['image/jpeg','image/png','image/webp'].includes(proof.type) || proof.size > 10 * 1024 * 1024) {
       setMessage('lifetimeMessage','Use a JPG, PNG or WebP screenshot smaller than 10 MB.',true); return;
     }
-    const {data:existing,error:existingError} = await state.client.from('addon_purchase_requests')
-      .select('id').eq('user_id',state.user.id).eq('addon_id',addon.id).eq('status','pending').maybeSingle();
-    if (existingError) { setMessage('lifetimeMessage',existingError.message,true); return; }
-    if (existing) { setMessage('lifetimeMessage','You already have a pending request for this addon.',true); return; }
+    const button = $('submitLifetime');
+    if (button.disabled) return;
+    button.disabled = true;
     let path = '';
-    const button = $('submitLifetime'); button.disabled = true;
+    let accessToken = '';
     try {
-      path = state.user.id + '/' + Date.now() + '-' + crypto.randomUUID() + '-' + proof.name.replace(/[^a-zA-Z0-9._-]/g,'-');
-      const upload = await uploadStorageFile('payment-proofs',path,proof);
-      if (upload.error) throw upload.error;
-      const {data,error} = await state.client.from('addon_purchase_requests').insert({
-        user_id:state.user.id,addon_id:addon.id,account_id:state.profile?.account_id,
-        proof_path:path,reference:[$('lifetimePaymentMethod').value,$('lifetimeReference').value.trim()].filter(Boolean).join(' · ') || null,
-        amount_mmk:Number(addon.lifetime_price_mmk),status:'pending'
-      }).select('id').single();
-      if (error) throw error;
-      if (!data?.id) throw new Error('The lifetime purchase request could not be confirmed.');
+      const duplicateController = new AbortController();
+      let duplicateTimedOut = false;
+      const duplicateTimer = window.setTimeout(() => { duplicateTimedOut = true; duplicateController.abort(); },10000);
+      let existingResult;
+      try {
+        existingResult = await state.client.from('addon_purchase_requests')
+          .select('id').eq('user_id',state.user.id).eq('addon_id',addon.id).eq('status','pending')
+          .maybeSingle().abortSignal(duplicateController.signal);
+      } finally { window.clearTimeout(duplicateTimer); }
+      if (duplicateTimedOut) throw new Error('Checking your existing request timed out. Please retry.');
+      if (existingResult.error) throw existingResult.error;
+      if (existingResult.data) throw new Error('You already have a pending request for this addon.');
+      accessToken = await getPaymentAccessToken();
+      setMessage('lifetimeMessage',t('paymentUploadStep'));
+      button.textContent = t('paymentUploadStep');
+      const prepared = await prepareCoverImage(proof);
+      path = state.user.id + '/' + Date.now() + '-' + crypto.randomUUID() + '-lifetime-proof.' + prepared.extension;
+      await uploadPaymentProof(path,prepared,accessToken);
+      setMessage('lifetimeMessage',t('paymentSaveStep'));
+      button.textContent = t('paymentSaveStep');
+      const requestController = new AbortController();
+      let requestTimedOut = false;
+      const requestTimer = window.setTimeout(() => { requestTimedOut = true; requestController.abort(); },13000);
+      let result;
+      try {
+        result = await state.client.from('addon_purchase_requests').insert({
+          user_id:state.user.id,addon_id:addon.id,account_id:state.profile.account_id,
+          proof_path:path,reference:[$('lifetimePaymentMethod').value,$('lifetimeReference').value.trim()].filter(Boolean).join(' · ') || null,
+          amount_mmk:Number(addon.lifetime_price_mmk),status:'pending'
+        }).select('id').single().abortSignal(requestController.signal);
+      } finally { window.clearTimeout(requestTimer); }
+      if (requestTimedOut) throw new Error('Saving the lifetime purchase information timed out. Please retry.');
+      if (result.error) throw result.error;
+      if (!result.data?.id) throw new Error('The lifetime purchase request could not be confirmed.');
       setMessage('lifetimeMessage',t('paymentSent'));
       $('lifetimeForm').reset();
       notify(t('paymentSent'));
     } catch (error) {
-      if (path) await state.client.storage.from('payment-proofs').remove([path]);
-      setMessage('lifetimeMessage',error.message,true);
-    } finally { button.disabled = false; }
+      if (path && accessToken) {
+        try { await paymentProofAction('delete',path,accessToken); }
+        catch (cleanupError) { console.warn('MineCyber could not remove an unsaved lifetime proof:',cleanupError); }
+      }
+      const message = error?.message || t('accountUnavailable');
+      setMessage('lifetimeMessage',message,true);
+      notify(message,true);
+    } finally {
+      button.disabled = false;
+      button.textContent = t('sendProof');
+    }
   }
 
   async function openHistory() {
@@ -1402,10 +1543,7 @@
         .select('id,user_id,account_id,proof_path,reference,amount_mmk,status,created_at,profiles!premium_payment_requests_user_id_fkey(username,email)')
         .order('created_at',{ascending:false}).limit(100);
       if (error) { host.textContent = error.message; return; }
-      const rows = await Promise.all((data || []).map(async item => {
-        const {data:signed} = await state.client.storage.from('payment-proofs').createSignedUrl(item.proof_path,3600);
-        return {item,url:signed?.signedUrl || ''};
-      }));
+      const rows = await buildPaymentProofRows(data || []);
       const cardMarkup = (filter='pending') => {
         const visible = rows.filter(({item}) => filter === 'all' || item.status === filter);
         if (!visible.length) return '<p class="owner-empty-note">' + t('noPendingPayments') + '</p>';
@@ -1413,7 +1551,7 @@
           escapeHTML(item.account_id || '—') + '</strong><strong>' + Number(item.amount_mmk || 5000).toLocaleString() + ' MMK</strong></div><p>' +
           escapeHTML(item.profiles?.username || item.profiles?.email || 'User') + ' · ' + escapeHTML(formatDate(item.created_at)) + '</p><p>' +
           escapeHTML(item.reference || '') + '</p>' + (url ? '<a href="' + escapeHTML(url) + '" target="_blank" rel="noopener"><img src="' + escapeHTML(url) +
-          '" alt="Payment proof" loading="lazy"></a>' : '<p>Proof image is not available.</p>') + '<span class="owner-status-pill ' + escapeHTML(item.status) + '">' +
+          '" alt="Payment proof" loading="lazy"></a>' : '<p class="owner-empty-note">' + escapeHTML(item.status === 'pending' ? t('proofExpired') : t('proofDeleted')) + '</p>') + '<span class="owner-status-pill ' + escapeHTML(item.status) + '">' +
           escapeHTML(t(item.status) || item.status) + '</span>' + (item.status === 'pending' ? '<div class="request-actions"><button class="primary-btn" data-review="approve" data-id="' +
           escapeHTML(item.id) + '">' + t('approve') + '</button><button class="owner-action" data-review="reject" data-id="' + escapeHTML(item.id) +
           '">' + t('reject') + '</button></div>' : '') + '</article>').join('');
@@ -1431,9 +1569,19 @@
         list.querySelectorAll('[data-review]').forEach(button => button.addEventListener('click',async () => {
           const approve = button.dataset.review === 'approve';
           if (!window.confirm(approve ? t('confirmApprove') : t('confirmReject'))) return;
+          button.disabled = true;
           const {error} = await state.client.rpc('review_premium_request',{p_request_id:button.dataset.id,p_approve:approve});
-          if (error) notify(t('actionFailed') + error.message,true);
-          else { notify(t(approve ? 'approved' : 'rejected')); await renderOwnerPanel(); }
+          if (error) {
+            button.disabled = false;
+            notify(t('actionFailed') + error.message,true);
+          } else {
+            const row = rows.find(entry => entry.item.id === button.dataset.id);
+            let cleanupFailed = false;
+            try { if (row?.item?.proof_path) await paymentProofAction('delete',row.item.proof_path); }
+            catch (cleanupError) { cleanupFailed = true; console.warn('Premium proof deletion failed after review:',cleanupError); }
+            notify(cleanupFailed ? t('proofDeleteFailed') : t(approve ? 'approved' : 'rejected'),cleanupFailed);
+            await renderOwnerPanel();
+          }
         }));
       };
       wirePaymentActions();
@@ -1442,10 +1590,7 @@
         .select('id,user_id,addon_id,account_id,proof_path,reference,amount_mmk,status,created_at,profiles!addon_purchase_requests_user_id_fkey(username,email),addons(title)')
         .order('created_at',{ascending:false}).limit(100);
       if (error) { host.textContent = error.message; return; }
-      const rows = await Promise.all((data || []).map(async item => {
-        const {data:signed} = await state.client.storage.from('payment-proofs').createSignedUrl(item.proof_path,3600);
-        return {item,url:signed?.signedUrl || ''};
-      }));
+      const rows = await buildPaymentProofRows(data || []);
       const cards = (filter='pending') => {
         const visible=rows.filter(({item}) => filter === 'all' || item.status === filter);
         if (!visible.length) return '<p class="owner-empty-note">' + t('noPendingPayments') + '</p>';
@@ -1453,7 +1598,7 @@
           '</strong><strong>' + Number(item.amount_mmk || 0).toLocaleString() + ' MMK</strong></div><p>' +
           escapeHTML(item.profiles?.username || item.profiles?.email || 'User') + ' · ' + escapeHTML(item.addons?.title || 'Addon') +
           ' · ' + escapeHTML(formatDate(item.created_at)) + '</p><p>' + escapeHTML(item.reference || '') + '</p>' +
-          (url ? '<a href="' + escapeHTML(url) + '" target="_blank" rel="noopener"><img src="' + escapeHTML(url) + '" alt="Lifetime payment proof" loading="lazy"></a>' : '<p>Proof image is not available.</p>') +
+          (url ? '<a href="' + escapeHTML(url) + '" target="_blank" rel="noopener"><img src="' + escapeHTML(url) + '" alt="Lifetime payment proof" loading="lazy"></a>' : '<p class="owner-empty-note">' + escapeHTML(item.status === 'pending' ? t('proofExpired') : t('proofDeleted')) + '</p>') +
           '<span class="owner-status-pill ' + escapeHTML(item.status) + '">' + escapeHTML(t(item.status) || item.status) + '</span>' +
           (item.status === 'pending' ? '<div class="request-actions"><button class="primary-btn" data-lifetime-review="approve" data-id="' +
             escapeHTML(item.id) + '">' + t('approve') + '</button><button class="owner-action" data-lifetime-review="reject" data-id="' +
@@ -1468,9 +1613,19 @@
         list.querySelectorAll('[data-lifetime-review]').forEach(button => button.addEventListener('click',async () => {
           const approve=button.dataset.lifetimeReview === 'approve';
           if (!window.confirm(approve ? t('confirmApprove') : t('confirmReject'))) return;
+          button.disabled = true;
           const {error} = await state.client.rpc('review_addon_purchase_request',{p_request_id:button.dataset.id,p_approve:approve});
-          if (error) notify(t('actionFailed') + error.message,true);
-          else { notify(t(approve ? 'approved' : 'rejected')); await renderOwnerPanel(); }
+          if (error) {
+            button.disabled = false;
+            notify(t('actionFailed') + error.message,true);
+          } else {
+            const row = rows.find(entry => entry.item.id === button.dataset.id);
+            let cleanupFailed = false;
+            try { if (row?.item?.proof_path) await paymentProofAction('delete',row.item.proof_path); }
+            catch (cleanupError) { cleanupFailed = true; console.warn('Lifetime proof deletion failed after review:',cleanupError); }
+            notify(cleanupFailed ? t('proofDeleteFailed') : t(approve ? 'approved' : 'rejected'),cleanupFailed);
+            await renderOwnerPanel();
+          }
         }));
       };
       $('lifetimeStatusFilter').addEventListener('change',event => {
