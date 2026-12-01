@@ -388,3 +388,9 @@ body:not(.no-glass) .site-header .account-menu{position:absolute}
 .user-id-row strong{min-width:0;overflow-wrap:anywhere;font:600 10px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--text)}
 .user-id-row .copy-btn{flex:0 0 auto}
 #profileStatus{overflow-wrap:anywhere}
+
+
+/* MineCyber cover rendering reliability */
+.addon-cover,.detail-image{opacity:1!important;visibility:visible!important;transform:none}
+.cover-unavailable{min-height:180px;padding:14px;font-size:12px;font-weight:600;text-align:center;line-height:1.5}
+.detail-image.cover-fallback{display:grid;place-items:center;padding:24px;font-size:14px}

@@ -50,7 +50,7 @@
       noConnection:'Could not connect to the addon library.', published:'Published', premiumTag:'PREMIUM',
       views:'views', viewAddon:'View addon', download:'Download addon', downloadLimit:'Free accounts have 5 downloads each day.',
       signInToDownload:'Sign in to download this addon.', loadingDetail:'Loading addon…',
-      noDetails:'No description has been added yet.', install:'Installation instructions', creator:'Creator',
+      noDetails:'No description has been added yet.', coverUnavailable:'Cover image could not be displayed.', install:'Installation instructions', creator:'Creator',
       version:'Version', file:'File', size:'Size', uploaded:'Uploaded', addonNotFound:'This addon could not be found.',
       uploadOnly:'Only an Owner or Admin can upload addons.', driveIdError:'Enter a valid Google Drive file link or file ID.',
       fileExtError:'Archive file must end in .mcaddon, .mcpack, .mcworld or .zip.',
@@ -143,7 +143,7 @@
       noConnection:'Addon စာကြည့်တိုက်ကို ချိတ်ဆက်မရပါ။', published:'ထုတ်ဝေပြီး', premiumTag:'ပရီမီယံ',
       views:'ကြည့်ရှုမှု', viewAddon:'Addon ကြည့်ရန်', download:'Addon Download', downloadLimit:'အခမဲ့အကောင့်ဖြင့် တစ်ရက်လျှင် ၅ ခု Download လုပ်နိုင်သည်။',
       signInToDownload:'ဒီ Addon ကို Download လုပ်ရန် အကောင့်ဝင်ပါ။', loadingDetail:'Addon အချက်အလက် ဖွင့်နေသည်…',
-      noDetails:'အသေးစိတ် မထည့်ရသေးပါ။', install:'ထည့်သွင်းနည်း', creator:'ဖန်တီးသူ',
+      noDetails:'အသေးစိတ် မထည့်ရသေးပါ။', coverUnavailable:'Cover ပုံကို ပြသမရပါ။', install:'ထည့်သွင်းနည်း', creator:'ဖန်တီးသူ',
       version:'Version', file:'ဖိုင်', size:'အရွယ်အစား', uploaded:'တင်သွင်းသည့်ရက်',
       addonNotFound:'ဒီ Addon ကို ရှာမတွေ့ပါ။', uploadOnly:'Owner သို့မဟုတ် Admin သာ Addon တင်နိုင်သည်။',
       driveIdError:'မှန်ကန်တဲ့ Google Drive Link သို့မဟုတ် File ID ထည့်ပါ။',
@@ -441,8 +441,22 @@
   }
 
   function publicCover(path) {
-    if (!path || !state.client) return '';
-    return state.client.storage.from('addon-covers').getPublicUrl(path).data.publicUrl || '';
+    if (!path) return '';
+    const url = new URL('/api/cover',window.location.origin);
+    url.searchParams.set('path',path);
+    return url.toString();
+  }
+
+  function bindCoverFallback(image) {
+    if (!image) return;
+    image.addEventListener('error',() => {
+      const fallback = document.createElement('div');
+      fallback.className = 'addon-cover cover-fallback cover-unavailable';
+      fallback.textContent = t('coverUnavailable');
+      fallback.setAttribute('role','img');
+      fallback.setAttribute('aria-label',t('coverUnavailable'));
+      image.replaceWith(fallback);
+    },{once:true});
   }
 
   async function loadAddons() {
@@ -561,11 +575,12 @@
       const description = addon.short_description || addon.description || t('noDetails');
       const date = formatDate(addon.created_at);
       card.innerHTML =
-        (cover ? '<img class="addon-cover" src="' + escapeHTML(cover) + '" alt="" loading="lazy">' : '<div class="addon-cover cover-fallback">▧</div>') +
+        (cover ? '<img class="addon-cover" src="' + escapeHTML(cover) + '" alt="' + escapeHTML(addon.title) + '" loading="eager" decoding="async" fetchpriority="high">' : '<div class="addon-cover cover-fallback">▧</div>') +
         '<div class="addon-body"><div class="card-meta"><span class="category-tag">' + escapeHTML(addon.category || 'Addon') + '</span>' +
         (addon.is_premium ? '<span class="premium-tag">' + escapeHTML(t('premiumTag')) + '</span>' : '<span>' + escapeHTML(date) + '</span>') +
         '</div><h3>' + escapeHTML(addon.title) + '</h3><p>' + escapeHTML(description) + '</p>' +
         '<div class="card-bottom"><span>' + escapeHTML(addon.creator_name || 'MineCyber') + '</span><span class="card-stats"><small>◉ ' + Number(addon.view_count || 0).toLocaleString() + ' ' + escapeHTML(t('views')) + '</small><small>↓ ' + Number(addon.download_count || 0).toLocaleString() + ' ' + escapeHTML(t('downloads')) + '</small></span></div></div>';
+      bindCoverFallback(card.querySelector('img.addon-cover'));
       fragment.appendChild(card);
     });
     $('addonGrid').appendChild(fragment);
@@ -632,7 +647,9 @@
     if (canEdit) panelActions += '<button class="outline-btn full-width" id="editAddonButton" type="button">' + escapeHTML(t('edit')) + '</button><button class="owner-action full-width" id="deleteAddonButton" type="button">' + escapeHTML(t('delete')) + '</button>';
     const detail = $('detailContent');
     detail.innerHTML =
-      '<div class="detail-layout"><div><img class="detail-image" src="' + escapeHTML(cover) + '" alt="' + escapeHTML(addon.title) + '">' +
+      '<div class="detail-layout"><div>' + (cover
+        ? '<img class="detail-image" src="' + escapeHTML(cover) + '" alt="' + escapeHTML(addon.title) + '" loading="eager" decoding="async" fetchpriority="high">'
+        : '<div class="detail-image cover-fallback">▧</div>') +
       '<div class="detail-copy"><span class="category-tag">' + escapeHTML(addon.category) + '</span><h1>' + escapeHTML(addon.title) + '</h1>' +
       '<p>' + escapeHTML(addon.description || addon.short_description || t('noDetails')) + '</p></div>' +
       '<div class="detail-section"><h3>' + escapeHTML(t('install')) + '</h3><p>' + escapeHTML(addon.instructions || t('noDetails')) + '</p></div></div>' +
@@ -645,6 +662,7 @@
       '<button class="primary-btn" id="downloadAddonButton" type="button">' + escapeHTML(t('download')) + ' ↓</button>' +
       (life ? '<button class="outline-btn full-width" id="buyLifetimeButton" type="button">' + escapeHTML(t('buyLifetime')) + ' · ' + Number(addon.lifetime_price_mmk).toLocaleString() + ' MMK</button>' : '') +
       panelActions + '<small>' + escapeHTML(t('downloadLimit')) + '</small></aside></div>';
+    bindCoverFallback(detail.querySelector('img.detail-image'));
     $('downloadAddonButton').addEventListener('click',downloadSelectedAddon);
     $('editAddonButton')?.addEventListener('click',() => openUploadModal(addon));
     $('deleteAddonButton')?.addEventListener('click',deleteSelectedAddon);
