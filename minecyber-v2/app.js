@@ -783,7 +783,7 @@
     const percent = total > 0 ? Math.min(100,Math.max(0,(downloaded / total) * 100)) : 0;
     $('downloadProgressPercent').textContent = percent.toFixed(percent < 10 && percent > 0 ? 1 : 0) + '%';
     $('downloadProgressFill').style.width = percent + '%';
-    $('downloadProgressFill').setAttribute('aria-valuenow',String(Math.round(percent)));
+    $('downloadProgressTrack').setAttribute('aria-valuenow',String(Math.round(percent)));
     $('downloadProgressSize').textContent = formatBytes(downloaded) + ' / ' + formatBytes(total);
     $('downloadProgressSpeed').textContent = speed > 0 ? formatBytes(speed) + '/s' : '—';
     const cancelButton = $('cancelAddonDownloadButton');
@@ -1067,6 +1067,8 @@
       }
 
       const used = reservedCount;
+      const elapsedSeconds = Math.max(0.001,(performance.now() - startedAt) / 1000);
+      averageSpeed = completedBytes / elapsedSeconds;
       setDownloadProgress({
         fileName,downloaded:fileSize,total:fileSize,speed:averageSpeed,
         status:t('downloadCompleteStatus'),finished:true
