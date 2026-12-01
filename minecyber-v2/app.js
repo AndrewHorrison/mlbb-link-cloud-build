@@ -7,7 +7,9 @@
     category: 'All', search: '', sort: 'newest', lang: 'en', glass: true,
     selectedAddon: null, editingAddon: null, authMode: 'signin', ownerTab: 'users',
     addonsLoaded: false, addonsLoadPromise: null, uploading: false,
-    galleryFiles: [], galleryRemovedPaths: new Set(), galleryPreviewUrls: []
+    galleryFiles: [], galleryRemovedPaths: new Set(), galleryPreviewUrls: [],
+    downloadAbortController: null,
+    lightboxImages: [], lightboxIndex: 0, lightboxTitle: '', lightboxTouchStartX: 0
   };
 
   const TEXT = {
@@ -30,7 +32,12 @@
       confirmPassword:'Confirm password', forgotPassword:'Forgot password?', guestFootnote:'Guests can browse. An account is required to download.',
       shareWithPlayers:'SHARE WITH PLAYERS', uploadDescription:'Add a cover and up to 8 screenshots to show your addon in-game. Keep the archive in Google Drive and paste its share link.',
       addonName:'Addon name', category:'Category', minecraftVersion:'Minecraft version', addonVersionLabel:'Addon version',
-      fileName:'Archive filename', fileSizeMb:'File size (MB · max 10 GB)', fileSizeLimitError:'Archive size must be 10 GB or smaller.', largeDownloadBrowser:'This browser cannot safely save very large files. Use a recent Chrome or Edge browser with file-save support.', downloadProgress:'Downloading {done} / {total}…', downloadPreparing:'Preparing secure download…', googleDriveLink:'Google Drive link or file ID',
+      fileName:'Archive filename', fileSizeMb:'File size (MB · max 10 GB)', fileSizeLimitError:'Archive size must be 10 GB or smaller.', largeDownloadBrowser:'This browser cannot safely save very large files. Use a recent Chrome or Edge browser with file-save support.', downloadProgress:'Downloading {done} / {total}…', downloadPreparing:'Preparing secure download…',
+      downloadPanelTitle:'Addon download', downloadPreparingStatus:'Preparing your download…', downloadRunningStatus:'Downloading your file…',
+      downloadCompleteStatus:'Download complete', downloadFailedStatus:'Download failed', downloadCancelledStatus:'Download cancelled',
+      downloadSizeLabel:'Downloaded', downloadSpeedLabel:'Speed', downloadCancelLabel:'Cancel download', downloadCloseLabel:'Close',
+      lightboxPrev:'Previous photo', lightboxNext:'Next photo', lightboxClose:'Close photo viewer',
+      googleDriveLink:'Google Drive link or file ID',
       shortDescription:'Short description', fullDescription:'Full description', installInstructions:'Installation instructions',
       coverImage:'Cover image', coverPreview:'Cover preview', galleryImages:'Showcase screenshots (up to 8)', galleryHelp:'Add multiple JPG, PNG or WebP images. Each image is compressed for faster loading.', galleryCount:'{count} / 8 screenshots', galleryEmpty:'No extra screenshots selected yet.', galleryRemove:'Remove', gallerySaved:'Saved', galleryNew:'New', galleryLimitError:'You can add up to 8 extra screenshots. Remove one before adding more.', galleryFileError:'Use JPG, PNG or WebP images smaller than 5 MB each.', galleryUploadStep:'Uploading showcase screenshots…', galleryCleanupWarning:'The addon was saved, but one or more removed screenshots could not be deleted.', galleryTitle:'Screenshots', galleryPhotos:'photos', premiumOnly:'Premium members only',
       publishAddon:'Publish addon', saveChanges:'Save changes',
@@ -123,7 +130,12 @@
       guestFootnote:'ဧည့်သည်အဖြစ် ကြည့်ရှုနိုင်သည်။ Download အတွက် အကောင့်လိုအပ်သည်။',
       shareWithPlayers:'ကစားသမားများနှင့် မျှဝေပါ', uploadDescription:'Cover ပုံနှင့် ဂိမ်းထဲမှ Screenshot ၈ ပုံအထိ ထည့်နိုင်ပါသည်။ Addon ဖိုင်ကို Google Drive တွင်ထားပြီး Link ထည့်ပါ။',
       addonName:'Addon အမည်', category:'အမျိုးအစား', minecraftVersion:'Minecraft Version', addonVersionLabel:'Addon Version',
-      fileName:'Archive ဖိုင်အမည်', fileSizeMb:'ဖိုင်အရွယ်အစား (MB · အများဆုံး 10 GB)', fileSizeLimitError:'Addon ဖိုင်အရွယ်အစားသည် 10 GB ထက် မကျော်ရပါ။', largeDownloadBrowser:'ဖိုင်အရွယ်အစား အလွန်ကြီးသောကြောင့် ဤ Browser ဖြင့် သိမ်း၍မရပါ။ File Save လုပ်နိုင်သော Chrome သို့မဟုတ် Edge အသစ်ကို အသုံးပြုပါ။', downloadProgress:'Download လုပ်နေသည် {done} / {total}…', downloadPreparing:'လုံခြုံသော Download ပြင်ဆင်နေသည်…', googleDriveLink:'Google Drive Link သို့မဟုတ် File ID',
+      fileName:'Archive ဖိုင်အမည်', fileSizeMb:'ဖိုင်အရွယ်အစား (MB · အများဆုံး 10 GB)', fileSizeLimitError:'Addon ဖိုင်အရွယ်အစားသည် 10 GB ထက် မကျော်ရပါ။', largeDownloadBrowser:'ဖိုင်အရွယ်အစား အလွန်ကြီးသောကြောင့် ဤ Browser ဖြင့် သိမ်း၍မရပါ။ File Save လုပ်နိုင်သော Chrome သို့မဟုတ် Edge အသစ်ကို အသုံးပြုပါ။', downloadProgress:'Download လုပ်နေသည် {done} / {total}…', downloadPreparing:'လုံခြုံသော Download ပြင်ဆင်နေသည်…',
+      downloadPanelTitle:'Addon Download', downloadPreparingStatus:'Download ပြင်ဆင်နေသည်…', downloadRunningStatus:'ဖိုင် Download လုပ်နေသည်…',
+      downloadCompleteStatus:'Download ပြီးပါပြီ', downloadFailedStatus:'Download မအောင်မြင်ပါ', downloadCancelledStatus:'Download ပယ်ဖျက်ပြီးပါပြီ',
+      downloadSizeLabel:'Download ပြီးသောပမာဏ', downloadSpeedLabel:'အမြန်နှုန်း', downloadCancelLabel:'Download ပယ်ဖျက်ရန်', downloadCloseLabel:'ပိတ်ရန်',
+      lightboxPrev:'ယခင်ပုံ', lightboxNext:'နောက်ပုံ', lightboxClose:'ဓာတ်ပုံကြည့်ရန် ပိတ်ရန်',
+      googleDriveLink:'Google Drive Link သို့မဟုတ် File ID',
       shortDescription:'အကျဉ်းချုပ်', fullDescription:'အသေးစိတ်ဖော်ပြချက်', installInstructions:'ထည့်သွင်းနည်း',
       coverImage:'Cover ပုံ', coverPreview:'Cover ပုံ အကြိုကြည့်ရန်', galleryImages:'ပြသရန် Screenshot ပုံများ (၈ ပုံအထိ)', galleryHelp:'JPG, PNG သို့မဟုတ် WebP ပုံများစွာ ထည့်နိုင်သည်။ ပုံများကို အလိုအလျောက် အရွယ်လျှော့ပေးမည်။', galleryCount:'Screenshot {count} / ၈ ပုံ', galleryEmpty:'အပို Screenshot ပုံ မရွေးရသေးပါ။', galleryRemove:'ဖယ်ရှားရန်', gallerySaved:'သိမ်းထားပြီး', galleryNew:'အသစ်', galleryLimitError:'Screenshot ၈ ပုံအထိသာ ထည့်နိုင်သည်။ ပိုထည့်လိုပါက ပုံတစ်ပုံ ဖယ်ရှားပါ။', galleryFileError:'5 MB အောက်ရှိ JPG, PNG သို့မဟုတ် WebP ပုံများကိုသာ အသုံးပြုပါ။', galleryUploadStep:'Screenshot ပုံများ တင်နေသည်…', galleryCleanupWarning:'Addon ကို သိမ်းပြီးပါပြီ၊ သို့သော် ဖယ်ရှားထားသော Screenshot အချို့ကို မဖျက်နိုင်သေးပါ။', galleryTitle:'Screenshot များ', galleryPhotos:'ပုံ', premiumOnly:'Premium အဖွဲ့ဝင်များသာ',
       publishAddon:'Addon ထုတ်ဝေရန်', saveChanges:'ပြောင်းလဲမှု သိမ်းရန်',
@@ -652,6 +664,53 @@
     window.scrollTo({top:0,behavior:'smooth'});
   }
 
+  function openGalleryLightbox(paths,index,title) {
+    const images = (paths || []).filter(path => typeof path === 'string' && path).map(path => publicCover(path));
+    if (!images.length) return;
+    state.lightboxImages = images;
+    state.lightboxIndex = Math.min(Math.max(0,Number(index) || 0),images.length - 1);
+    state.lightboxTitle = String(title || 'Addon screenshots');
+    updateGalleryLightbox();
+    $('galleryLightbox').hidden = false;
+    $('galleryLightbox').setAttribute('aria-hidden','false');
+    document.body.classList.add('modal-open');
+    $('galleryLightboxClose').focus();
+  }
+
+  function updateGalleryLightbox() {
+    const total = state.lightboxImages.length;
+    if (!total) return;
+    const image = $('galleryLightboxImage');
+    image.classList.add('is-changing');
+    image.src = state.lightboxImages[state.lightboxIndex];
+    image.alt = state.lightboxTitle + ' screenshot ' + (state.lightboxIndex + 1);
+    $('galleryLightboxCaption').textContent = state.lightboxTitle;
+    $('galleryLightboxCounter').textContent = (state.lightboxIndex + 1) + ' / ' + total;
+    $('galleryLightboxPrev').disabled = total < 2;
+    $('galleryLightboxNext').disabled = total < 2;
+    requestAnimationFrame(() => image.classList.remove('is-changing'));
+  }
+
+  function moveGalleryLightbox(step) {
+    const total = state.lightboxImages.length;
+    if (total < 2) return;
+    state.lightboxIndex = (state.lightboxIndex + step + total) % total;
+    updateGalleryLightbox();
+  }
+
+  function closeGalleryLightbox() {
+    const viewer = $('galleryLightbox');
+    if (viewer.hidden) return;
+    viewer.hidden = true;
+    viewer.setAttribute('aria-hidden','true');
+    $('galleryLightboxImage').removeAttribute('src');
+    state.lightboxImages = [];
+    state.lightboxIndex = 0;
+    if (!document.querySelector('.modal-backdrop:not([hidden])') && $('downloadProgressPanel').hidden) {
+      document.body.classList.remove('modal-open');
+    }
+  }
+
   function renderDetail(addon) {
     if (!addon) return;
     const cover = publicCover(addon.cover_path);
@@ -661,8 +720,9 @@
         galleryPaths.length + ' ' + escapeHTML(t('galleryPhotos')) + '</span></div><div class="detail-gallery-grid">' +
         galleryPaths.map((path,index) => {
           const imageUrl = publicCover(path);
-          return '<a class="detail-gallery-item" href="' + escapeHTML(imageUrl) + '" target="_blank" rel="noopener"><img src="' +
-            escapeHTML(imageUrl) + '" alt="' + escapeHTML(addon.title + ' screenshot ' + (index + 1)) + '" loading="lazy" decoding="async"></a>';
+          return '<button class="detail-gallery-item" type="button" data-gallery-index="' + index + '" aria-label="' +
+            escapeHTML(t('view') + ' ' + t('galleryTitle') + ' ' + (index + 1)) + '"><img src="' +
+            escapeHTML(imageUrl) + '" alt="' + escapeHTML(addon.title + ' screenshot ' + (index + 1)) + '" loading="lazy" decoding="async"></button>';
         }).join('') + '</div></section>'
       : '';
     const canEdit = isOwner();
@@ -689,6 +749,9 @@
       panelActions + '<small>' + escapeHTML(t('downloadLimit')) + '</small></aside></div>';
     bindCoverFallback(detail.querySelector('img.detail-image'));
     detail.querySelectorAll('.detail-gallery img').forEach(bindCoverFallback);
+    detail.querySelectorAll('[data-gallery-index]').forEach(button => button.addEventListener('click',() => {
+      openGalleryLightbox(galleryPaths,Number(button.dataset.galleryIndex),addon.title);
+    }));
     $('downloadAddonButton').addEventListener('click',downloadSelectedAddon);
     $('editAddonButton')?.addEventListener('click',() => openUploadModal(addon));
     $('deleteAddonButton')?.addEventListener('click',deleteSelectedAddon);
@@ -707,10 +770,41 @@
     } catch (_) { return ''; }
   }
 
+  function setDownloadProgress({fileName='',downloaded=0,total=0,speed=0,status='',error='',finished=false}={}) {
+    const panel = $('downloadProgressPanel');
+    if (!panel) return;
+    panel.hidden = false;
+    panel.setAttribute('aria-hidden','false');
+    document.body.classList.add('modal-open');
+    $('downloadProgressFilename').textContent = fileName;
+    $('downloadProgressStatus').textContent = status;
+    $('downloadProgressError').textContent = error;
+    $('downloadProgressError').hidden = !error;
+    const percent = total > 0 ? Math.min(100,Math.max(0,(downloaded / total) * 100)) : 0;
+    $('downloadProgressPercent').textContent = percent.toFixed(percent < 10 && percent > 0 ? 1 : 0) + '%';
+    $('downloadProgressFill').style.width = percent + '%';
+    $('downloadProgressFill').setAttribute('aria-valuenow',String(Math.round(percent)));
+    $('downloadProgressSize').textContent = formatBytes(downloaded) + ' / ' + formatBytes(total);
+    $('downloadProgressSpeed').textContent = speed > 0 ? formatBytes(speed) + '/s' : '—';
+    const cancelButton = $('cancelAddonDownloadButton');
+    cancelButton.textContent = finished ? t('downloadCloseLabel') : t('downloadCancelLabel');
+    cancelButton.disabled = false;
+    cancelButton.dataset.finished = finished ? '1' : '0';
+  }
+
+  function closeDownloadProgress() {
+    $('downloadProgressPanel').hidden = true;
+    $('downloadProgressPanel').setAttribute('aria-hidden','true');
+    if (!document.querySelector('.modal-backdrop:not([hidden])') && $('galleryLightbox').hidden) {
+      document.body.classList.remove('modal-open');
+    }
+  }
+
   async function downloadSelectedAddon() {
     const addon = state.selectedAddon;
     if (!addon) return;
     if (!state.user) { setAuthMode('signin'); openModal('authModal'); setMessage('authMessage',t('signInToDownload')); return; }
+    if (state.downloadAbortController) return;
 
     const button = $('downloadAddonButton');
     const expectedSize = Math.max(0,Number(addon.file_size || 0));
@@ -718,8 +812,9 @@
     const prefersFilePicker = expectedSize >= 64 * 1024 * 1024 && typeof window.showSaveFilePicker === 'function';
     button.disabled = true;
     button.textContent = t('downloadPreparing');
-
     let fileHandle = null;
+
+    // Call the save picker directly from the user's click before awaiting anything else.
     if (prefersFilePicker) {
       try {
         fileHandle = await window.showSaveFilePicker({
@@ -744,36 +839,78 @@
       return;
     }
 
+    state.downloadAbortController = new AbortController();
+    let activeRequestController = null;
     let downloadToken = '';
     let writable = null;
     let reservedCount = 0;
-    let completed = false;
     let fallbackChunks = [];
-    let fallbackBytes = 0;
+    let committedBytes = 0;
+    let averageSpeed = 0;
+    let speedSampleAt = performance.now();
+    let speedSampleBytes = 0;
+    const startedAt = performance.now();
     const config = window.MINECYBER_CONFIG;
-    const endpoint = config.supabaseUrl + '/functions/v1/download-addon';
-    let accessToken = '';
+    const endpoint = '/api/addon-download';
+    const fileName = addon.file_name || 'MineCyber-addon.zip';
 
-    const callDownloadAction = async (body,timeoutMs=20000) => {
+    setDownloadProgress({
+      fileName, downloaded:0,total:expectedSize,speed:0,status:t('downloadPreparingStatus')
+    });
+
+    const createRequestController = (timeoutMs,cancellable=true) => {
       const controller = new AbortController();
+      const externalSignal = cancellable ? state.downloadAbortController?.signal : null;
+      const abortFromUser = () => controller.abort();
+      if (externalSignal?.aborted) controller.abort();
+      else externalSignal?.addEventListener('abort',abortFromUser,{once:true});
       const timer = window.setTimeout(() => controller.abort(),timeoutMs);
+      activeRequestController = controller;
+      return {
+        controller,
+        cleanup:() => {
+          window.clearTimeout(timer);
+          externalSignal?.removeEventListener('abort',abortFromUser);
+          if (activeRequestController === controller) activeRequestController = null;
+        }
+      };
+    };
+
+    const fetchAction = async (body,timeoutMs=20000,cancellable=true) => {
+      const request = createRequestController(timeoutMs,cancellable);
       try {
-        const response = await fetch(endpoint,{
+        return await fetch(endpoint,{
           method:'POST',
           headers:{
-            apikey:config.supabaseAnonKey,
-            Authorization:'Bearer ' + accessToken,
+            Authorization:'Bearer ' + (await getCurrentDownloadToken()),
             'Content-Type':'application/json',
             Accept:'application/json, application/octet-stream'
           },
+          credentials:'same-origin',
           cache:'no-store',
           body:JSON.stringify(body),
-          signal:controller.signal
+          signal:request.controller.signal
         });
-        return response;
-      } finally { window.clearTimeout(timer); }
+      } catch (error) {
+        if (state.downloadAbortController?.signal.aborted && cancellable) {
+          const cancelled = new Error('DOWNLOAD_CANCELLED');
+          cancelled.code = 'DOWNLOAD_CANCELLED';
+          throw cancelled;
+        }
+        if (error instanceof TypeError) {
+          const network = new Error('The MineCyber download connection was interrupted. Please retry.');
+          network.code = 'DOWNLOAD_NETWORK_ERROR';
+          throw network;
+        }
+        throw error;
+      } finally { request.cleanup(); }
     };
 
+    async function getCurrentDownloadToken() {
+      return accessToken;
+    }
+
+    let accessToken = '';
     const parseActionError = async response => {
       const raw = await response.text();
       let payload = {};
@@ -781,12 +918,27 @@
       return new Error(payload.error || payload.message || raw || ('Download failed (' + response.status + ')'));
     };
 
+    const updateLiveProgress = (downloaded,total) => {
+      const now = performance.now();
+      const elapsed = now - speedSampleAt;
+      if (elapsed >= 350) {
+        const instant = Math.max(0,(downloaded - speedSampleBytes) / (elapsed / 1000));
+        averageSpeed = averageSpeed > 0 ? (averageSpeed * 0.68 + instant * 0.32) : instant;
+        speedSampleAt = now;
+        speedSampleBytes = downloaded;
+      }
+      setDownloadProgress({
+        fileName,downloaded,total,speed:averageSpeed,
+        status:t('downloadRunningStatus')
+      });
+    };
+
     try {
       const {data,error} = await state.client.auth.getSession();
       if (error || !data.session?.access_token) throw new Error('AUTH_REQUIRED');
       accessToken = data.session.access_token;
 
-      const startResponse = await callDownloadAction({action:'start',addonId:addon.id});
+      const startResponse = await fetchAction({action:'start',addonId:addon.id});
       if (!startResponse.ok) throw await parseActionError(startResponse);
       const startPayload = await startResponse.json();
       downloadToken = String(startPayload.downloadToken || '');
@@ -799,63 +951,103 @@
         throw new Error('The download service returned invalid file information.');
       }
       if (!fileHandle && fileSize > largeFileThreshold) throw new Error(t('largeDownloadBrowser'));
+      if (writable === null && fileHandle) writable = await fileHandle.createWritable();
 
-      if (fileHandle) writable = await fileHandle.createWritable();
+      setDownloadProgress({
+        fileName,downloaded:0,total:fileSize,speed:0,status:t('downloadRunningStatus')
+      });
+
       const chunks = Math.ceil(fileSize / chunkSize);
-      let downloaded = 0;
+      let completedBytes = 0;
 
       for (let chunkIndex=0;chunkIndex<chunks;chunkIndex++) {
         const start = chunkIndex * chunkSize;
         const end = Math.min(fileSize - 1,start + chunkSize - 1);
         const expectedChunkBytes = end - start + 1;
-        let chunkData = null;
+        let chunkComplete = false;
         let lastChunkError = null;
 
-        for (let attempt=0;attempt<3&&!chunkData;attempt++) {
-          const controller = new AbortController();
-          const timer = window.setTimeout(() => controller.abort(),140000);
+        for (let attempt=0;attempt<3&&!chunkComplete;attempt++) {
+          const request = createRequestController(140000,true);
+          let reader = null;
+          let chunkParts = [];
+          let received = 0;
           try {
             const response = await fetch(endpoint,{
               method:'POST',
               headers:{
-                apikey:config.supabaseAnonKey,
                 Authorization:'Bearer ' + accessToken,
                 'Content-Type':'application/json',
                 Accept:'application/octet-stream'
               },
+              credentials:'same-origin',
               cache:'no-store',
               body:JSON.stringify({action:'chunk',downloadToken,start,end}),
-              signal:controller.signal
+              signal:request.controller.signal
             });
             if (!response.ok) throw await parseActionError(response);
             if (response.status !== 206) throw new Error('The download service did not return a valid file chunk.');
             const expectedRange = 'bytes ' + start + '-' + end + '/' + fileSize;
-            if (response.headers.get('content-range') !== expectedRange) throw new Error('The download service returned the wrong file range.');
-            const buffer = await response.arrayBuffer();
-            if (buffer.byteLength !== expectedChunkBytes) throw new Error('A file chunk was incomplete. Retrying…');
-            chunkData = new Uint8Array(buffer);
+            if (response.headers.get('content-range') !== expectedRange) {
+              throw new Error('The download service returned the wrong file range.');
+            }
+            if (!response.body) throw new Error('The download service returned an empty response.');
+            reader = response.body.getReader();
+
+            while (true) {
+              const part = await reader.read();
+              if (part.done) break;
+              if (!part.value?.byteLength) continue;
+              received += part.value.byteLength;
+              if (received > expectedChunkBytes) throw new Error('The download service returned too much data.');
+              const overallBytes = completedBytes + received;
+              if (writable) {
+                await writable.write({
+                  type:'write',
+                  position:start + received - part.value.byteLength,
+                  data:part.value
+                });
+              } else {
+                chunkParts.push(part.value);
+              }
+              updateLiveProgress(overallBytes,fileSize);
+            }
+
+            if (received !== expectedChunkBytes) throw new Error('A file chunk was incomplete. Retrying…');
+            if (!writable) fallbackChunks.push(...chunkParts);
+            completedBytes += received;
+            committedBytes = completedBytes;
+            chunkComplete = true;
+            if (attempt > 0) console.info('MineCyber download chunk recovered after retry:',chunkIndex + 1);
           } catch (error) {
             lastChunkError = error;
-            if (attempt < 2 && (error?.name === 'AbortError' || /fetch|network|incomplete|timeout|temporarily|502|503|504/i.test(error?.message || ''))) {
-              await new Promise(resolve => window.setTimeout(resolve,700 * (attempt + 1)));
-            } else if (attempt < 2 && /GOOGLE_DRIVE_DOWNLOAD_RETRY/i.test(error?.message || '')) {
-              await new Promise(resolve => window.setTimeout(resolve,700 * (attempt + 1)));
+            try { await reader?.cancel(); } catch (_) {}
+            if (state.downloadAbortController?.signal.aborted) {
+              const cancelled = new Error('DOWNLOAD_CANCELLED');
+              cancelled.code = 'DOWNLOAD_CANCELLED';
+              throw cancelled;
+            }
+            setDownloadProgress({
+              fileName,downloaded:completedBytes,total:fileSize,speed:averageSpeed,
+              status:t('downloadRunningStatus'),
+              error:'A connection interruption occurred. Retrying this part…'
+            });
+            if (attempt < 2 && (
+              error?.name === 'AbortError' ||
+              error?.code === 'DOWNLOAD_NETWORK_ERROR' ||
+              /fetch|network|incomplete|timeout|temporarily|502|503|504|interruption/i.test(error?.message || '')
+            )) {
+              await new Promise(resolve => window.setTimeout(resolve,800 * (attempt + 1)));
             } else {
               break;
             }
-          } finally { window.clearTimeout(timer); }
+          } finally {
+            request.cleanup();
+          }
         }
-        if (!chunkData) throw lastChunkError || new Error('A file chunk could not be downloaded.');
 
-        if (writable) await writable.write(chunkData);
-        else {
-          fallbackChunks.push(chunkData);
-          fallbackBytes += chunkData.byteLength;
-        }
-        downloaded += chunkData.byteLength;
-        button.textContent = t('downloadProgress')
-          .replace('{done}',formatBytes(downloaded))
-          .replace('{total}',formatBytes(fileSize));
+        if (!chunkComplete) throw lastChunkError || new Error('A file chunk could not be downloaded.');
+        updateLiveProgress(completedBytes,fileSize);
       }
 
       if (writable) {
@@ -867,15 +1059,18 @@
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        link.download = startPayload.fileName || addon.file_name || 'MineCyber-addon.zip';
+        link.download = startPayload.fileName || fileName;
         document.body.appendChild(link);
         link.click();
         link.remove();
         window.setTimeout(() => URL.revokeObjectURL(url),60000);
       }
 
-      completed = true;
       const used = reservedCount;
+      setDownloadProgress({
+        fileName,downloaded:fileSize,total:fileSize,speed:averageSpeed,
+        status:t('downloadCompleteStatus'),finished:true
+      });
       if (Number.isFinite(used) && used >= 0 && !isPremium()) notify(t('dailyDownloads') + ': ' + used + ' / 5');
       else notify(t('download') + ' ✓');
     } catch (error) {
@@ -885,21 +1080,29 @@
         writable = null;
       }
       if (downloadToken && accessToken) {
-        try { await callDownloadAction({action:'rollback',downloadToken}); }
+        try { await fetchAction({action:'rollback',downloadToken},20000,false); }
         catch (rollbackError) { console.warn('MineCyber download reservation rollback failed:',rollbackError); }
       }
+      const cancelled = error?.code === 'DOWNLOAD_CANCELLED' || error?.message === 'DOWNLOAD_CANCELLED';
       const message = error?.message || 'Download failed.';
-      if (message.includes('DAILY_LIMIT_REACHED') || message.includes('5 downloads')) notify(t('downloadLimit'),true);
-      else if (message.includes('GOOGLE_DRIVE_API_DISABLED')) notify('Google Drive API is disabled. Owner must enable it.',true);
-      else if (message.includes('GOOGLE_DRIVE_FILE_NOT_ACCESSIBLE')) notify('Google Drive file is not shared with the MineCyber service account.',true);
-      else notify(message,true);
+      setDownloadProgress({
+        fileName,downloaded:committedBytes,total:expectedSize,speed:averageSpeed,
+        status:cancelled ? t('downloadCancelledStatus') : t('downloadFailedStatus'),
+        error:cancelled ? '' : message,finished:true
+      });
+      if (!cancelled) {
+        if (message.includes('DAILY_LIMIT_REACHED') || message.includes('5 downloads')) notify(t('downloadLimit'),true);
+        else if (message.includes('GOOGLE_DRIVE_API_DISABLED')) notify('Google Drive API is disabled. Owner must enable it.',true);
+        else if (message.includes('GOOGLE_DRIVE_FILE_NOT_ACCESSIBLE')) notify('Google Drive file is not shared with the MineCyber service account.',true);
+        else notify(message,true);
+      }
     } finally {
       fallbackChunks = [];
+      state.downloadAbortController = null;
       button.disabled = false;
       button.textContent = t('download') + ' ↓';
     }
   }
-
   function uploadStorageFile(bucket,path,file) {
     return state.client.storage.from(bucket).upload(path,file,{upsert:false,contentType:file.type || undefined,cacheControl:'3600'});
   }
@@ -2142,7 +2345,38 @@
     }));
     document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click',() => closeModal(button.dataset.close)));
     document.querySelectorAll('.modal-backdrop').forEach(backdrop => backdrop.addEventListener('click',event => { if (event.target === backdrop) closeModal(backdrop.id); }));
+    $('galleryLightboxClose').addEventListener('click',closeGalleryLightbox);
+    $('galleryLightboxPrev').addEventListener('click',() => moveGalleryLightbox(-1));
+    $('galleryLightboxNext').addEventListener('click',() => moveGalleryLightbox(1));
+    $('galleryLightbox').addEventListener('click',event => { if (event.target === $('galleryLightbox')) closeGalleryLightbox(); });
+    $('galleryLightboxStage').addEventListener('touchstart',event => {
+      state.lightboxTouchStartX = event.changedTouches?.[0]?.clientX || 0;
+    },{passive:true});
+    $('galleryLightboxStage').addEventListener('touchend',event => {
+      const endX = event.changedTouches?.[0]?.clientX || 0;
+      const difference = endX - state.lightboxTouchStartX;
+      if (Math.abs(difference) >= 45) moveGalleryLightbox(difference > 0 ? -1 : 1);
+      state.lightboxTouchStartX = 0;
+    },{passive:true});
+    $('cancelAddonDownloadButton').addEventListener('click',() => {
+      if (state.downloadAbortController) {
+        $('cancelAddonDownloadButton').disabled = true;
+        $('downloadProgressStatus').textContent = t('downloadCancelledStatus');
+        state.downloadAbortController.abort();
+      } else {
+        closeDownloadProgress();
+      }
+    });
     document.addEventListener('keydown',event => {
+      if (!$('galleryLightbox').hidden) {
+        if (event.key === 'Escape') { event.preventDefault(); closeGalleryLightbox(); return; }
+        if (event.key === 'ArrowLeft') { event.preventDefault(); moveGalleryLightbox(-1); return; }
+        if (event.key === 'ArrowRight') { event.preventDefault(); moveGalleryLightbox(1); return; }
+      }
+      if (!$('downloadProgressPanel').hidden && event.key === 'Escape' && !state.downloadAbortController) {
+        closeDownloadProgress();
+        return;
+      }
       if (event.key === 'Escape') {
         document.querySelectorAll('.modal-backdrop:not([hidden])').forEach(modal => closeModal(modal.id));
         setAccountMenuOpen(false);
