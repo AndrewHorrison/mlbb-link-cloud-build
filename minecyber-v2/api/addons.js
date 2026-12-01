@@ -12,6 +12,7 @@ const SELECT_COLUMNS = [
 const UPSTREAM_TIMEOUT_MS = 7500;
 const WRITE_TIMEOUT_MS = 6500;
 const VERSION_TIMEOUT_MS = 1800;
+const MAX_ADDON_BYTES = 10 * 1024 * 1024 * 1024;
 const WRITE_FIELDS = [
   'title','slug','short_description','description','category','minecraft_versions',
   'cover_path','gallery_paths','creator_name','creator_id','latest_version','file_path','drive_file_id',
@@ -71,6 +72,9 @@ function cleanRecord(input) {
   if (!record.file_name || typeof record.file_name !== 'string') return null;
   if (!record.drive_file_id || typeof record.drive_file_id !== 'string') return null;
   if (!record.cover_path || typeof record.cover_path !== 'string') return null;
+  const fileSize = Number(record.file_size);
+  if (!Number.isSafeInteger(fileSize) || fileSize < 0 || fileSize > MAX_ADDON_BYTES) return null;
+  record.file_size = fileSize;
   if (record.gallery_paths !== undefined) {
     if (!Array.isArray(record.gallery_paths) || record.gallery_paths.length > 8) return null;
     const seen = new Set();

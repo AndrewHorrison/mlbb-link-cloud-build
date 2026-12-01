@@ -30,7 +30,7 @@
       confirmPassword:'Confirm password', forgotPassword:'Forgot password?', guestFootnote:'Guests can browse. An account is required to download.',
       shareWithPlayers:'SHARE WITH PLAYERS', uploadDescription:'Add a cover and up to 8 screenshots to show your addon in-game. Keep the archive in Google Drive and paste its share link.',
       addonName:'Addon name', category:'Category', minecraftVersion:'Minecraft version', addonVersionLabel:'Addon version',
-      fileName:'Archive filename', fileSizeMb:'File size (MB)', googleDriveLink:'Google Drive link or file ID',
+      fileName:'Archive filename', fileSizeMb:'File size (MB · max 10 GB)', fileSizeLimitError:'Archive size must be 10 GB or smaller.', largeDownloadBrowser:'This browser cannot safely save very large files. Use a recent Chrome or Edge browser with file-save support.', downloadProgress:'Downloading {done} / {total}…', downloadPreparing:'Preparing secure download…', googleDriveLink:'Google Drive link or file ID',
       shortDescription:'Short description', fullDescription:'Full description', installInstructions:'Installation instructions',
       coverImage:'Cover image', coverPreview:'Cover preview', galleryImages:'Showcase screenshots (up to 8)', galleryHelp:'Add multiple JPG, PNG or WebP images. Each image is compressed for faster loading.', galleryCount:'{count} / 8 screenshots', galleryEmpty:'No extra screenshots selected yet.', galleryRemove:'Remove', gallerySaved:'Saved', galleryNew:'New', galleryLimitError:'You can add up to 8 extra screenshots. Remove one before adding more.', galleryFileError:'Use JPG, PNG or WebP images smaller than 5 MB each.', galleryUploadStep:'Uploading showcase screenshots…', galleryCleanupWarning:'The addon was saved, but one or more removed screenshots could not be deleted.', galleryTitle:'Screenshots', galleryPhotos:'photos', premiumOnly:'Premium members only',
       publishAddon:'Publish addon', saveChanges:'Save changes',
@@ -123,7 +123,7 @@
       guestFootnote:'ဧည့်သည်အဖြစ် ကြည့်ရှုနိုင်သည်။ Download အတွက် အကောင့်လိုအပ်သည်။',
       shareWithPlayers:'ကစားသမားများနှင့် မျှဝေပါ', uploadDescription:'Cover ပုံနှင့် ဂိမ်းထဲမှ Screenshot ၈ ပုံအထိ ထည့်နိုင်ပါသည်။ Addon ဖိုင်ကို Google Drive တွင်ထားပြီး Link ထည့်ပါ။',
       addonName:'Addon အမည်', category:'အမျိုးအစား', minecraftVersion:'Minecraft Version', addonVersionLabel:'Addon Version',
-      fileName:'Archive ဖိုင်အမည်', fileSizeMb:'ဖိုင်အရွယ်အစား (MB)', googleDriveLink:'Google Drive Link သို့မဟုတ် File ID',
+      fileName:'Archive ဖိုင်အမည်', fileSizeMb:'ဖိုင်အရွယ်အစား (MB · အများဆုံး 10 GB)', fileSizeLimitError:'Addon ဖိုင်အရွယ်အစားသည် 10 GB ထက် မကျော်ရပါ။', largeDownloadBrowser:'ဖိုင်အရွယ်အစား အလွန်ကြီးသောကြောင့် ဤ Browser ဖြင့် သိမ်း၍မရပါ။ File Save လုပ်နိုင်သော Chrome သို့မဟုတ် Edge အသစ်ကို အသုံးပြုပါ။', downloadProgress:'Download လုပ်နေသည် {done} / {total}…', downloadPreparing:'လုံခြုံသော Download ပြင်ဆင်နေသည်…', googleDriveLink:'Google Drive Link သို့မဟုတ် File ID',
       shortDescription:'အကျဉ်းချုပ်', fullDescription:'အသေးစိတ်ဖော်ပြချက်', installInstructions:'ထည့်သွင်းနည်း',
       coverImage:'Cover ပုံ', coverPreview:'Cover ပုံ အကြိုကြည့်ရန်', galleryImages:'ပြသရန် Screenshot ပုံများ (၈ ပုံအထိ)', galleryHelp:'JPG, PNG သို့မဟုတ် WebP ပုံများစွာ ထည့်နိုင်သည်။ ပုံများကို အလိုအလျောက် အရွယ်လျှော့ပေးမည်။', galleryCount:'Screenshot {count} / ၈ ပုံ', galleryEmpty:'အပို Screenshot ပုံ မရွေးရသေးပါ။', galleryRemove:'ဖယ်ရှားရန်', gallerySaved:'သိမ်းထားပြီး', galleryNew:'အသစ်', galleryLimitError:'Screenshot ၈ ပုံအထိသာ ထည့်နိုင်သည်။ ပိုထည့်လိုပါက ပုံတစ်ပုံ ဖယ်ရှားပါ။', galleryFileError:'5 MB အောက်ရှိ JPG, PNG သို့မဟုတ် WebP ပုံများကိုသာ အသုံးပြုပါ။', galleryUploadStep:'Screenshot ပုံများ တင်နေသည်…', galleryCleanupWarning:'Addon ကို သိမ်းပြီးပါပြီ၊ သို့သော် ဖယ်ရှားထားသော Screenshot အချို့ကို မဖျက်နိုင်သေးပါ။', galleryTitle:'Screenshot များ', galleryPhotos:'ပုံ', premiumOnly:'Premium အဖွဲ့ဝင်များသာ',
       publishAddon:'Addon ထုတ်ဝေရန်', saveChanges:'ပြောင်းလဲမှု သိမ်းရန်',
@@ -711,42 +711,190 @@
     const addon = state.selectedAddon;
     if (!addon) return;
     if (!state.user) { setAuthMode('signin'); openModal('authModal'); setMessage('authMessage',t('signInToDownload')); return; }
+
     const button = $('downloadAddonButton');
+    const expectedSize = Math.max(0,Number(addon.file_size || 0));
+    const largeFileThreshold = 256 * 1024 * 1024;
+    const prefersFilePicker = expectedSize >= 64 * 1024 * 1024 && typeof window.showSaveFilePicker === 'function';
     button.disabled = true;
-    button.textContent = t('loadingDetail');
+    button.textContent = t('downloadPreparing');
+
+    let fileHandle = null;
+    if (prefersFilePicker) {
+      try {
+        fileHandle = await window.showSaveFilePicker({
+          suggestedName:addon.file_name || 'MineCyber-addon.zip',
+          types:[{description:'Minecraft addon archive',accept:{'application/octet-stream':['.mcpack','.mcaddon','.mcworld','.zip']}}]
+        });
+      } catch (error) {
+        if (error?.name === 'AbortError') {
+          button.disabled = false;
+          button.textContent = t('download') + ' ↓';
+          return;
+        }
+        notify(error?.message || t('largeDownloadBrowser'),true);
+        button.disabled = false;
+        button.textContent = t('download') + ' ↓';
+        return;
+      }
+    } else if (expectedSize > largeFileThreshold) {
+      notify(t('largeDownloadBrowser'),true);
+      button.disabled = false;
+      button.textContent = t('download') + ' ↓';
+      return;
+    }
+
+    let downloadToken = '';
+    let writable = null;
+    let reservedCount = 0;
+    let completed = false;
+    let fallbackChunks = [];
+    let fallbackBytes = 0;
+    const config = window.MINECYBER_CONFIG;
+    const endpoint = config.supabaseUrl + '/functions/v1/download-addon';
+    let accessToken = '';
+
+    const callDownloadAction = async (body,timeoutMs=20000) => {
+      const controller = new AbortController();
+      const timer = window.setTimeout(() => controller.abort(),timeoutMs);
+      try {
+        const response = await fetch(endpoint,{
+          method:'POST',
+          headers:{
+            apikey:config.supabaseAnonKey,
+            Authorization:'Bearer ' + accessToken,
+            'Content-Type':'application/json',
+            Accept:'application/json, application/octet-stream'
+          },
+          cache:'no-store',
+          body:JSON.stringify(body),
+          signal:controller.signal
+        });
+        return response;
+      } finally { window.clearTimeout(timer); }
+    };
+
+    const parseActionError = async response => {
+      const raw = await response.text();
+      let payload = {};
+      try { payload = raw ? JSON.parse(raw) : {}; } catch (_) {}
+      return new Error(payload.error || payload.message || raw || ('Download failed (' + response.status + ')'));
+    };
+
     try {
       const {data,error} = await state.client.auth.getSession();
       if (error || !data.session?.access_token) throw new Error('AUTH_REQUIRED');
-      const config = window.MINECYBER_CONFIG;
-      const response = await fetch(config.supabaseUrl + '/functions/v1/download-addon',{
-        method:'POST',
-        headers:{apikey:config.supabaseAnonKey,Authorization:'Bearer ' + data.session.access_token,'Content-Type':'application/json',Accept:'application/octet-stream'},
-        body:JSON.stringify({addonId:addon.id})
-      });
-      if (!response.ok) {
-        const raw = await response.text();
-        let payload = {};
-        try { payload = JSON.parse(raw); } catch (_) {}
-        throw new Error(payload.error || payload.message || raw || ('Download failed (' + response.status + ')'));
+      accessToken = data.session.access_token;
+
+      const startResponse = await callDownloadAction({action:'start',addonId:addon.id});
+      if (!startResponse.ok) throw await parseActionError(startResponse);
+      const startPayload = await startResponse.json();
+      downloadToken = String(startPayload.downloadToken || '');
+      const fileSize = Number(startPayload.fileSize || 0);
+      const chunkSize = Number(startPayload.chunkSize || 0);
+      reservedCount = Number(startPayload.downloadCount || 0);
+      if (!downloadToken || !Number.isSafeInteger(fileSize) || fileSize <= 0 ||
+          fileSize > 10 * 1024 * 1024 * 1024 ||
+          !Number.isSafeInteger(chunkSize) || chunkSize < 1024 * 1024 || chunkSize > 64 * 1024 * 1024) {
+        throw new Error('The download service returned invalid file information.');
       }
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = addon.file_name || 'MineCyber-addon.zip';
-      document.body.appendChild(link); link.click(); link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url),60000);
-      const used = Number(response.headers.get('x-minecyber-daily-used'));
+      if (!fileHandle && fileSize > largeFileThreshold) throw new Error(t('largeDownloadBrowser'));
+
+      if (fileHandle) writable = await fileHandle.createWritable();
+      const chunks = Math.ceil(fileSize / chunkSize);
+      let downloaded = 0;
+
+      for (let chunkIndex=0;chunkIndex<chunks;chunkIndex++) {
+        const start = chunkIndex * chunkSize;
+        const end = Math.min(fileSize - 1,start + chunkSize - 1);
+        const expectedChunkBytes = end - start + 1;
+        let chunkData = null;
+        let lastChunkError = null;
+
+        for (let attempt=0;attempt<3&&!chunkData;attempt++) {
+          const controller = new AbortController();
+          const timer = window.setTimeout(() => controller.abort(),140000);
+          try {
+            const response = await fetch(endpoint,{
+              method:'POST',
+              headers:{
+                apikey:config.supabaseAnonKey,
+                Authorization:'Bearer ' + accessToken,
+                'Content-Type':'application/json',
+                Accept:'application/octet-stream'
+              },
+              cache:'no-store',
+              body:JSON.stringify({action:'chunk',downloadToken,start,end}),
+              signal:controller.signal
+            });
+            if (!response.ok) throw await parseActionError(response);
+            if (response.status !== 206) throw new Error('The download service did not return a valid file chunk.');
+            const expectedRange = 'bytes ' + start + '-' + end + '/' + fileSize;
+            if (response.headers.get('content-range') !== expectedRange) throw new Error('The download service returned the wrong file range.');
+            const buffer = await response.arrayBuffer();
+            if (buffer.byteLength !== expectedChunkBytes) throw new Error('A file chunk was incomplete. Retrying…');
+            chunkData = new Uint8Array(buffer);
+          } catch (error) {
+            lastChunkError = error;
+            if (attempt < 2 && (error?.name === 'AbortError' || /fetch|network|incomplete|timeout|temporarily|502|503|504/i.test(error?.message || ''))) {
+              await new Promise(resolve => window.setTimeout(resolve,700 * (attempt + 1)));
+            } else if (attempt < 2 && /GOOGLE_DRIVE_DOWNLOAD_RETRY/i.test(error?.message || '')) {
+              await new Promise(resolve => window.setTimeout(resolve,700 * (attempt + 1)));
+            } else {
+              break;
+            }
+          } finally { window.clearTimeout(timer); }
+        }
+        if (!chunkData) throw lastChunkError || new Error('A file chunk could not be downloaded.');
+
+        if (writable) await writable.write(chunkData);
+        else {
+          fallbackChunks.push(chunkData);
+          fallbackBytes += chunkData.byteLength;
+        }
+        downloaded += chunkData.byteLength;
+        button.textContent = t('downloadProgress')
+          .replace('{done}',formatBytes(downloaded))
+          .replace('{total}',formatBytes(fileSize));
+      }
+
+      if (writable) {
+        await writable.close();
+        writable = null;
+      } else {
+        const blob = new Blob(fallbackChunks,{type:'application/octet-stream'});
+        fallbackChunks = [];
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = startPayload.fileName || addon.file_name || 'MineCyber-addon.zip';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url),60000);
+      }
+
+      completed = true;
+      const used = reservedCount;
       if (Number.isFinite(used) && used >= 0 && !isPremium()) notify(t('dailyDownloads') + ': ' + used + ' / 5');
       else notify(t('download') + ' ✓');
     } catch (error) {
       console.error('MineCyber v2 download failed:',error);
-      const message = error.message || 'Download failed.';
+      if (writable) {
+        try { await writable.abort(); } catch (_) {}
+        writable = null;
+      }
+      if (downloadToken && accessToken) {
+        try { await callDownloadAction({action:'rollback',downloadToken}); }
+        catch (rollbackError) { console.warn('MineCyber download reservation rollback failed:',rollbackError); }
+      }
+      const message = error?.message || 'Download failed.';
       if (message.includes('DAILY_LIMIT_REACHED') || message.includes('5 downloads')) notify(t('downloadLimit'),true);
       else if (message.includes('GOOGLE_DRIVE_API_DISABLED')) notify('Google Drive API is disabled. Owner must enable it.',true);
       else if (message.includes('GOOGLE_DRIVE_FILE_NOT_ACCESSIBLE')) notify('Google Drive file is not shared with the MineCyber service account.',true);
       else notify(message,true);
     } finally {
+      fallbackChunks = [];
       button.disabled = false;
       button.textContent = t('download') + ' ↓';
     }
@@ -1091,7 +1239,7 @@
 
       if (!driveId) throw new Error(t('driveIdError'));
       if (!/\.(mcaddon|mcpack|mcworld|zip)$/i.test(fileName)) throw new Error(t('fileExtError'));
-      if (!Number.isFinite(sizeMb) || sizeMb < 0 || sizeMb > 100) throw new Error('Archive size must be from 0 to 100 MB.');
+      if (!Number.isFinite(sizeMb) || sizeMb < 0 || sizeMb > 10240) throw new Error(t('fileSizeLimitError'));
       if (!editing && !coverFile) throw new Error(t('coverRequired'));
       if (coverFile && coverFile.size > 5 * 1024 * 1024) throw new Error('Cover image must be 5 MB or smaller.');
 
