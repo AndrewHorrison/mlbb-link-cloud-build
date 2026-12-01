@@ -32,7 +32,7 @@
       addonName:'Addon name', category:'Category', minecraftVersion:'Minecraft version', addonVersionLabel:'Addon version',
       fileName:'Archive filename', fileSizeMb:'File size (MB)', googleDriveLink:'Google Drive link or file ID',
       shortDescription:'Short description', fullDescription:'Full description', installInstructions:'Installation instructions',
-      coverImage:'Cover image', coverPreview:'Cover preview', galleryImages:'Showcase screenshots (up to 8)', galleryHelp:'Add multiple JPG, PNG or WebP images. Each image is compressed for faster loading.', galleryCount:'{count} / 8 screenshots', galleryEmpty:'No extra screenshots selected yet.', galleryRemove:'Remove', galleryLimitError:'You can add up to 8 extra screenshots. Remove one before adding more.', galleryFileError:'Use JPG, PNG or WebP images smaller than 5 MB each.', galleryUploadStep:'Uploading showcase screenshots…', galleryCleanupWarning:'The addon was saved, but one or more removed screenshots could not be deleted.', galleryTitle:'Screenshots', galleryPhotos:'photos', premiumOnly:'Premium members only',
+      coverImage:'Cover image', coverPreview:'Cover preview', galleryImages:'Showcase screenshots (up to 8)', galleryHelp:'Add multiple JPG, PNG or WebP images. Each image is compressed for faster loading.', galleryCount:'{count} / 8 screenshots', galleryEmpty:'No extra screenshots selected yet.', galleryRemove:'Remove', gallerySaved:'Saved', galleryNew:'New', galleryLimitError:'You can add up to 8 extra screenshots. Remove one before adding more.', galleryFileError:'Use JPG, PNG or WebP images smaller than 5 MB each.', galleryUploadStep:'Uploading showcase screenshots…', galleryCleanupWarning:'The addon was saved, but one or more removed screenshots could not be deleted.', galleryTitle:'Screenshots', galleryPhotos:'photos', premiumOnly:'Premium members only',
       publishAddon:'Publish addon', saveChanges:'Save changes',
       driveFootnote:'The Google Drive archive must be shared with the MineCyber service account as Viewer.',
       membership:'MEMBERSHIP', premiumTitle:'Go Premium', month:'month',
@@ -125,7 +125,7 @@
       addonName:'Addon အမည်', category:'အမျိုးအစား', minecraftVersion:'Minecraft Version', addonVersionLabel:'Addon Version',
       fileName:'Archive ဖိုင်အမည်', fileSizeMb:'ဖိုင်အရွယ်အစား (MB)', googleDriveLink:'Google Drive Link သို့မဟုတ် File ID',
       shortDescription:'အကျဉ်းချုပ်', fullDescription:'အသေးစိတ်ဖော်ပြချက်', installInstructions:'ထည့်သွင်းနည်း',
-      coverImage:'Cover ပုံ', coverPreview:'Cover ပုံ အကြိုကြည့်ရန်', galleryImages:'ပြသရန် Screenshot ပုံများ (၈ ပုံအထိ)', galleryHelp:'JPG, PNG သို့မဟုတ် WebP ပုံများစွာ ထည့်နိုင်သည်။ ပုံများကို အလိုအလျောက် အရွယ်လျှော့ပေးမည်။', galleryCount:'Screenshot {count} / ၈ ပုံ', galleryEmpty:'အပို Screenshot ပုံ မရွေးရသေးပါ။', galleryRemove:'ဖယ်ရှားရန်', galleryLimitError:'Screenshot ၈ ပုံအထိသာ ထည့်နိုင်သည်။ ပိုထည့်လိုပါက ပုံတစ်ပုံ ဖယ်ရှားပါ။', galleryFileError:'5 MB အောက်ရှိ JPG, PNG သို့မဟုတ် WebP ပုံများကိုသာ အသုံးပြုပါ။', galleryUploadStep:'Screenshot ပုံများ တင်နေသည်…', galleryCleanupWarning:'Addon ကို သိမ်းပြီးပါပြီ၊ သို့သော် ဖယ်ရှားထားသော Screenshot အချို့ကို မဖျက်နိုင်သေးပါ။', galleryTitle:'Screenshot များ', galleryPhotos:'ပုံ', premiumOnly:'Premium အဖွဲ့ဝင်များသာ',
+      coverImage:'Cover ပုံ', coverPreview:'Cover ပုံ အကြိုကြည့်ရန်', galleryImages:'ပြသရန် Screenshot ပုံများ (၈ ပုံအထိ)', galleryHelp:'JPG, PNG သို့မဟုတ် WebP ပုံများစွာ ထည့်နိုင်သည်။ ပုံများကို အလိုအလျောက် အရွယ်လျှော့ပေးမည်။', galleryCount:'Screenshot {count} / ၈ ပုံ', galleryEmpty:'အပို Screenshot ပုံ မရွေးရသေးပါ။', galleryRemove:'ဖယ်ရှားရန်', gallerySaved:'သိမ်းထားပြီး', galleryNew:'အသစ်', galleryLimitError:'Screenshot ၈ ပုံအထိသာ ထည့်နိုင်သည်။ ပိုထည့်လိုပါက ပုံတစ်ပုံ ဖယ်ရှားပါ။', galleryFileError:'5 MB အောက်ရှိ JPG, PNG သို့မဟုတ် WebP ပုံများကိုသာ အသုံးပြုပါ။', galleryUploadStep:'Screenshot ပုံများ တင်နေသည်…', galleryCleanupWarning:'Addon ကို သိမ်းပြီးပါပြီ၊ သို့သော် ဖယ်ရှားထားသော Screenshot အချို့ကို မဖျက်နိုင်သေးပါ။', galleryTitle:'Screenshot များ', galleryPhotos:'ပုံ', premiumOnly:'Premium အဖွဲ့ဝင်များသာ',
       publishAddon:'Addon ထုတ်ဝေရန်', saveChanges:'ပြောင်းလဲမှု သိမ်းရန်',
       driveFootnote:'Google Drive Archive ကို MineCyber Service Account အား Viewer အဖြစ် မျှဝေထားရမည်။',
       membership:'အဖွဲ့ဝင်ခြင်း', premiumTitle:'Premium သို့ အဆင့်မြှင့်ပါ', month:'လ',
@@ -238,7 +238,7 @@
   const openModal = (id) => { $(id).hidden = false; document.body.classList.add('modal-open'); };
   const closeModal = (id) => {
     $(id).hidden = true;
-    if (id === 'uploadModal') resetGalleryEditor();
+    if (id === 'uploadModal') { resetGalleryEditor(); state.editingAddon = null; }
     if (!document.querySelector('.modal-backdrop:not([hidden])')) document.body.classList.remove('modal-open');
   };
   const createSameOriginAuthFetch = (supabaseUrl) => {
@@ -980,13 +980,13 @@
     const preview = [];
     existing.forEach(path => {
       preview.push('<div class="gallery-upload-thumb"><img src="' + escapeHTML(publicCover(path)) + '" alt=""><button type="button" data-gallery-remove-existing="' +
-        escapeHTML(path) + '" aria-label="' + escapeHTML(t('galleryRemove')) + '">×</button><small>Saved</small></div>');
+        escapeHTML(path) + '" aria-label="' + escapeHTML(t('galleryRemove')) + '">×</button><small>' + escapeHTML(t('gallerySaved')) + '</small></div>');
     });
     state.galleryFiles.forEach((file,index) => {
       const url = URL.createObjectURL(file);
       state.galleryPreviewUrls.push(url);
       preview.push('<div class="gallery-upload-thumb"><img src="' + escapeHTML(url) + '" alt=""><button type="button" data-gallery-remove-selected="' +
-        index + '" aria-label="' + escapeHTML(t('galleryRemove')) + '">×</button><small>New</small></div>');
+        index + '" aria-label="' + escapeHTML(t('galleryRemove')) + '">×</button><small>' + escapeHTML(t('galleryNew')) + '</small></div>');
     });
     host.innerHTML = preview.length ? preview.join('') : '<p class="gallery-upload-empty">' + escapeHTML(t('galleryEmpty')) + '</p>';
     $('galleryCount').textContent = t('galleryCount').replace('{count}',String(existing.length + state.galleryFiles.length));
