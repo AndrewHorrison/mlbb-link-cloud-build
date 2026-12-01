@@ -11,7 +11,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
   headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
 });
 const MAX_ADDON_BYTES = 10 * 1024 * 1024 * 1024;
-const CHUNK_BYTES = 32 * 1024 * 1024;
+const CHUNK_BYTES = 16 * 1024 * 1024;
 const DOWNLOAD_TOKEN_TTL_SECONDS = 24 * 60 * 60;
 let cachedDriveToken: { value: string; expiresAt: number } | null = null;
 
@@ -186,7 +186,8 @@ Deno.serve(async (request: Request) => {
   const anonKey = readNamedKey('SUPABASE_PUBLISHABLE_KEYS', 'SUPABASE_ANON_KEY');
   const serviceKey = readNamedKey('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY');
   const authorization = request.headers.get('Authorization');
-  if (!supabaseUrl || !anonKey || !serviceKey || !authorization) return json({ error: 'SERVER_NOT_CONFIGURED' }, 500);
+  if (!supabaseUrl || !anonKey || !serviceKey) return json({ error: 'SERVER_NOT_CONFIGURED' }, 500);
+  if (!authorization) return json({ error: 'AUTH_REQUIRED' }, 401);
 
   let body: any;
   try {
