@@ -238,6 +238,7 @@
   const openModal = (id) => { $(id).hidden = false; document.body.classList.add('modal-open'); };
   const closeModal = (id) => {
     $(id).hidden = true;
+    if (id === 'uploadModal') resetGalleryEditor();
     if (!document.querySelector('.modal-backdrop:not([hidden])')) document.body.classList.remove('modal-open');
   };
   const createSameOriginAuthFetch = (supabaseUrl) => {
@@ -1176,6 +1177,7 @@
 
       let response;
       let payload;
+      saveRequestStarted = true;
       try {
         response = await fetch('/api/addons',{
           method:editing ? 'PATCH' : 'POST',
@@ -1206,7 +1208,6 @@
       if (!response.ok) {
         throw new Error(payload?.message || payload?.error?.message || payload?.error || ('Save service returned HTTP ' + response.status + '.'));
       }
-      saveRequestStarted = true;
       const savedAddon = payload?.addon;
       if (!savedAddon?.id) throw new Error('The save service did not confirm the addon record.');
       versionWarning = payload?.versionWarning || '';
