@@ -65,6 +65,7 @@
       missingProof:'Choose your payment screenshot.', paymentSent:'Payment proof sent. The Owner will review it.',
       paymentUploadStep:'Uploading your proof…', paymentSaveStep:'Sending payment information…',
       proofExpired:'This proof image expired and was automatically deleted after 48 hours.', proofDeleted:'This proof image was deleted after the Owner reviewed it.',
+      proofLoadFailed:'The screenshot could not be loaded. Refresh the Owner panel and try again.',
       proofDeleteFailed:'The decision was saved, but the proof image could not be deleted yet. Automatic cleanup will retry.',
       paymentFailed:'Payment request failed: ', pendingPayments:'Pending payments', noPendingPayments:'No pending requests.',
       approve:'Approve', reject:'Reject', account:'Account', role:'Role', plan:'Plan', access:'Access',
@@ -159,6 +160,7 @@
       missingProof:'ငွေလွှဲအထောက်အထားပုံ ရွေးချယ်ပါ။', paymentSent:'ငွေလွှဲအထောက်အထား ပို့ပြီးပါပြီ။ Owner က စစ်ဆေးပေးပါမည်။',
       paymentUploadStep:'အထောက်အထားပုံ တင်နေသည်…', paymentSaveStep:'ငွေပေးချေမှု အချက်အလက် ပို့နေသည်…',
       proofExpired:'အထောက်အထားပုံသည် ၄၈ နာရီပြည့်သွားသဖြင့် အလိုအလျောက် ဖျက်ပြီးပါပြီ။', proofDeleted:'Owner က စစ်ဆေးပြီးနောက် အထောက်အထားပုံကို ဖျက်ပြီးပါပြီ။',
+      proofLoadFailed:'အထောက်အထားပုံကို ဖွင့်မရပါ။ Owner Panel ကို Refresh ပြန်လုပ်ပါ။',
       proofDeleteFailed:'ဆုံးဖြတ်ချက်ကို သိမ်းပြီးပါပြီ၊ သို့သော် အထောက်အထားပုံကို မဖျက်နိုင်သေးပါ။ အလိုအလျောက် ပြန်လည်ဖျက်ပေးပါမည်။',
       paymentFailed:'ငွေပေးချေမှု တင်ပြမရပါ: ', pendingPayments:'စောင့်ဆိုင်းနေသော ငွေပေးချေမှုများ',
       noPendingPayments:'စောင့်ဆိုင်းနေသော တောင်းဆိုမှု မရှိပါ။', approve:'အတည်ပြုရန်', reject:'ပယ်ချရန်',
@@ -780,29 +782,63 @@
     } finally { window.clearTimeout(timer); }
   }
 
+  const activePaymentProofPreviews = new Set();
+
+  function clearPaymentProofPreviews() {
+    activePaymentProofPreviews.forEach(url => URL.revokeObjectURL(url));
+    activePaymentProofPreviews.clear();
+  }
+
   async function buildPaymentProofRows(data) {
     const items = data || [];
     const pending = items.filter(item => item.status === 'pending' && item.proof_path);
-    const urls = new Map();
+    const results = new Map();
     if (pending.length) {
       const token = await getPaymentAccessToken();
-      const results = new Array(pending.length);
       let cursor = 0;
       const worker = async () => {
         while (cursor < pending.length) {
-          const index = cursor++;
+          const item = pending[cursor++];
+          const controller = new AbortController();
+          const timer = window.setTimeout(() => controller.abort(),12000);
           try {
-            const payload = await paymentProofAction('sign',pending[index].proof_path,token);
-            results[index] = {status:'fulfilled',value:payload.signedUrl || ''};
-          } catch (reason) { results[index] = {status:'rejected',reason}; }
+            const response = await fetch('/api/payment-proof?path=' + encodeURIComponent(item.proof_path),{
+              method:'GET',
+              headers:{Authorization:'Bearer ' + token,Accept:'image/webp,image/png,image/jpeg'},
+              credentials:'same-origin',cache:'no-store',signal:controller.signal
+            });
+            if (!response.ok) {
+              let message = 'Proof image request failed with HTTP ' + response.status + '.';
+              try { const payload = await response.json(); message = payload.message || message; } catch (_) {}
+              const error = new Error(message);
+              error.status = response.status;
+              throw error;
+            }
+            const contentType = String(response.headers.get('content-type') || '').split(';')[0].toLowerCase();
+            if (!['image/webp','image/png','image/jpeg'].includes(contentType)) throw new Error('The proof service returned an unsupported image format.');
+            const blob = await response.blob();
+            if (!blob.size || blob.size > 3 * 1024 * 1024) throw new Error('The payment screenshot is empty or too large.');
+            const previewUrl = URL.createObjectURL(blob);
+            activePaymentProofPreviews.add(previewUrl);
+            results.set(item.id,{url:previewUrl,error:null});
+          } catch (error) {
+            results.set(item.id,{url:'',error});
+          } finally {
+            window.clearTimeout(timer);
+          }
         }
       };
-      await Promise.all(Array.from({length:Math.min(6,pending.length)},worker));
-      pending.forEach((item,index) => {
-        if (results[index]?.status === 'fulfilled' && results[index].value) urls.set(item.id,results[index].value);
-      });
+      await Promise.all(Array.from({length:Math.min(4,pending.length)},worker));
     }
-    return items.map(item => ({item,url:urls.get(item.id) || '',proofMissing:item.status === 'pending' && !urls.has(item.id)}));
+    return items.map(item => {
+      const result = results.get(item.id);
+      return {
+        item,
+        url:result?.url || '',
+        proofMissing:item.status === 'pending' && (!item.proof_path || result?.error?.status === 404),
+        proofLoadFailed:item.status === 'pending' && !!item.proof_path && !!result?.error && result.error.status !== 404
+      };
+    });
   }
 
   async function prepareCoverImage(file) {
@@ -1485,6 +1521,7 @@
   let ownerRenderSequence = 0;
 
   async function renderOwnerPanel() {
+    clearPaymentProofPreviews();
     const host = $('ownerPanelContent');
     const renderId = ++ownerRenderSequence;
     const requestedTab = state.ownerTab;
@@ -1565,11 +1602,11 @@
       const cardMarkup = (filter='pending') => {
         const visible = rows.filter(({item}) => filter === 'all' || item.status === filter);
         if (!visible.length) return '<p class="owner-empty-note">' + t('noPendingPayments') + '</p>';
-        return visible.map(({item,url}) => '<article class="request-card"><div class="request-card-head"><strong>' +
+        return visible.map(({item,url,proofLoadFailed}) => '<article class="request-card"><div class="request-card-head"><strong>' +
           escapeHTML(item.account_id || '—') + '</strong><strong>' + Number(item.amount_mmk || 5000).toLocaleString() + ' MMK</strong></div><p>' +
           escapeHTML(item.profiles?.username || item.profiles?.email || 'User') + ' · ' + escapeHTML(formatDate(item.created_at)) + '</p><p>' +
           escapeHTML(item.reference || '') + '</p>' + (url ? '<a href="' + escapeHTML(url) + '" target="_blank" rel="noopener"><img src="' + escapeHTML(url) +
-          '" alt="Payment proof" loading="lazy"></a>' : '<p class="owner-empty-note">' + escapeHTML(item.status === 'pending' ? t('proofExpired') : t('proofDeleted')) + '</p>') + '<span class="owner-status-pill ' + escapeHTML(item.status) + '">' +
+          '" alt="Payment proof" loading="eager" decoding="sync"></a>' : '<p class="owner-empty-note">' + escapeHTML(item.status === 'pending' ? (proofLoadFailed ? t('proofLoadFailed') : t('proofExpired')) : t('proofDeleted')) + '</p>') + '<span class="owner-status-pill ' + escapeHTML(item.status) + '">' +
           escapeHTML(t(item.status) || item.status) + '</span>' + (item.status === 'pending' ? '<div class="request-actions"><button class="primary-btn" data-review="approve" data-id="' +
           escapeHTML(item.id) + '">' + t('approve') + '</button><button class="owner-action" data-review="reject" data-id="' + escapeHTML(item.id) +
           '">' + t('reject') + '</button></div>' : '') + '</article>').join('');
@@ -1612,11 +1649,11 @@
       const cards = (filter='pending') => {
         const visible=rows.filter(({item}) => filter === 'all' || item.status === filter);
         if (!visible.length) return '<p class="owner-empty-note">' + t('noPendingPayments') + '</p>';
-        return visible.map(({item,url}) => '<article class="request-card"><div class="request-card-head"><strong>' + escapeHTML(item.account_id || '—') +
+        return visible.map(({item,url,proofLoadFailed}) => '<article class="request-card"><div class="request-card-head"><strong>' + escapeHTML(item.account_id || '—') +
           '</strong><strong>' + Number(item.amount_mmk || 0).toLocaleString() + ' MMK</strong></div><p>' +
           escapeHTML(item.profiles?.username || item.profiles?.email || 'User') + ' · ' + escapeHTML(item.addons?.title || 'Addon') +
           ' · ' + escapeHTML(formatDate(item.created_at)) + '</p><p>' + escapeHTML(item.reference || '') + '</p>' +
-          (url ? '<a href="' + escapeHTML(url) + '" target="_blank" rel="noopener"><img src="' + escapeHTML(url) + '" alt="Lifetime payment proof" loading="lazy"></a>' : '<p class="owner-empty-note">' + escapeHTML(item.status === 'pending' ? t('proofExpired') : t('proofDeleted')) + '</p>') +
+          (url ? '<a href="' + escapeHTML(url) + '" target="_blank" rel="noopener"><img src="' + escapeHTML(url) + '" alt="Lifetime payment proof" loading="eager" decoding="sync"></a>' : '<p class="owner-empty-note">' + escapeHTML(item.status === 'pending' ? (proofLoadFailed ? t('proofLoadFailed') : t('proofExpired')) : t('proofDeleted')) + '</p>') +
           '<span class="owner-status-pill ' + escapeHTML(item.status) + '">' + escapeHTML(t(item.status) || item.status) + '</span>' +
           (item.status === 'pending' ? '<div class="request-actions"><button class="primary-btn" data-lifetime-review="approve" data-id="' +
             escapeHTML(item.id) + '">' + t('approve') + '</button><button class="owner-action" data-lifetime-review="reject" data-id="' +
