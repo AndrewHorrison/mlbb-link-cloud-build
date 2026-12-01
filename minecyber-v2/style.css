@@ -661,3 +661,108 @@ body:not(.no-glass) .site-header .account-menu{position:absolute}
  .detail-gallery-item img{aspect-ratio:4/3}
 }
 @media(prefers-reduced-motion:reduce){.detail-gallery-item img{transition:none}}
+
+
+/* Smooth in-page addon screenshot viewer. */
+.detail-gallery-item{appearance:none;width:100%;padding:0;cursor:zoom-in;text-align:left}
+.gallery-lightbox[hidden],.download-progress-backdrop[hidden]{display:none!important}
+.gallery-lightbox{
+  position:fixed;inset:0;z-index:250;
+  display:grid;grid-template-columns:64px minmax(0,1fr) 64px;
+  grid-template-rows:minmax(0,1fr) auto;align-items:center;gap:10px;
+  padding:clamp(18px,4vw,42px);background:rgba(2,6,4,.96);
+  animation:lightbox-fade-in .18s ease both;
+}
+.gallery-lightbox-close{
+  position:absolute;top:16px;right:18px;z-index:3;
+  display:grid;place-items:center;width:42px;height:42px;
+  border:1px solid rgba(255,255,255,.18);border-radius:50%;
+  color:#fff;background:rgba(255,255,255,.09);font-size:28px;line-height:1;
+}
+.gallery-lightbox-stage{
+  grid-column:2;grid-row:1;display:grid;place-items:center;
+  min-width:0;min-height:0;width:100%;height:100%;overflow:hidden;touch-action:pan-y;
+}
+.gallery-lightbox-stage img{
+  display:block;max-width:100%;max-height:calc(100dvh - 132px);
+  width:auto;height:auto;object-fit:contain;border-radius:12px;
+  box-shadow:0 18px 70px rgba(0,0,0,.42);opacity:1;transform:translateX(0) scale(1);
+  transition:opacity .16s ease,transform .16s ease;user-select:none;-webkit-user-drag:none;
+}
+.gallery-lightbox-stage img.is-changing{opacity:.25;transform:scale(.985)}
+.gallery-lightbox-nav{
+  z-index:2;display:grid;place-items:center;width:48px;height:58px;
+  border:1px solid rgba(255,255,255,.16);border-radius:14px;
+  background:rgba(255,255,255,.08);color:white;font:300 40px/1 system-ui;cursor:pointer;
+  transition:background .16s ease,transform .16s ease;
+}
+.gallery-lightbox-nav:hover:not(:disabled){background:rgba(255,255,255,.16);transform:scale(1.04)}
+.gallery-lightbox-nav:disabled{opacity:.28;cursor:default}
+.gallery-lightbox-prev{grid-column:1;grid-row:1;justify-self:center}
+.gallery-lightbox-next{grid-column:3;grid-row:1;justify-self:center}
+.gallery-lightbox-footer{
+  grid-column:1/-1;grid-row:2;display:flex;justify-content:center;align-items:center;
+  gap:15px;min-height:30px;color:rgba(255,255,255,.82);font-size:12px;text-align:center;
+}
+.gallery-lightbox-footer strong{font-weight:650;max-width:75vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gallery-lightbox-footer span{color:rgba(255,255,255,.55);font-variant-numeric:tabular-nums;white-space:nowrap}
+@keyframes lightbox-fade-in{from{opacity:0}to{opacity:1}}
+
+/* Download progress: live bytes, percent and transfer speed. */
+.download-progress-backdrop{
+  position:fixed;inset:0;z-index:240;display:grid;place-items:center;padding:18px;
+  background:rgba(2,7,4,.82);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+}
+.download-progress-card{
+  width:min(480px,100%);padding:24px;border:1px solid rgba(178,225,186,.22);
+  border-radius:20px;background:linear-gradient(150deg,rgba(24,43,30,.98),rgba(10,17,12,.99));
+  box-shadow:0 28px 90px rgba(0,0,0,.48);color:#eff8f0;
+}
+.download-progress-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.download-progress-kicker{color:#9ed9a8;font-size:9px;font-weight:800;letter-spacing:2px}
+.download-progress-head h2{margin:5px 0 0;font:700 20px var(--display);letter-spacing:-.5px}
+.download-progress-close{
+  flex:0 0 auto;padding:8px 11px;border:1px solid rgba(255,255,255,.16);
+  border-radius:10px;background:rgba(255,255,255,.07);color:#e9f4eb;font-size:10px;font-weight:650;
+}
+.download-progress-filename{
+  overflow:hidden;margin:17px 0 14px;color:rgba(236,247,237,.62);
+  font-size:11px;text-overflow:ellipsis;white-space:nowrap;
+}
+.download-progress-status-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:9px}
+.download-progress-status-row span{color:rgba(244,250,244,.8);font-size:11px}
+.download-progress-status-row strong{color:#c1f3c8;font-size:19px;font-variant-numeric:tabular-nums}
+.download-progress-track{
+  height:11px;overflow:hidden;border-radius:999px;background:rgba(255,255,255,.10);
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.32);
+}
+.download-progress-track span{
+  display:block;width:0;height:100%;border-radius:inherit;
+  background:linear-gradient(90deg,#62be7b,#b1edaa);
+  box-shadow:0 0 18px rgba(112,214,132,.36);transition:width .12s linear;
+}
+.download-progress-metrics{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:17px}
+.download-progress-metrics div{display:grid;gap:5px;min-width:0}
+.download-progress-metrics small{color:rgba(236,247,237,.55);font-size:9px}
+.download-progress-metrics strong{overflow-wrap:anywhere;color:#f1faf2;font-size:12px;font-variant-numeric:tabular-nums}
+.download-progress-error{
+  margin:15px 0 0;padding:11px 12px;border:1px solid rgba(255,141,141,.24);
+  border-radius:10px;background:rgba(150,48,48,.13);color:#ffc5c5;
+  font-size:11px;line-height:1.55;overflow-wrap:anywhere;
+}
+@media(max-width:700px){
+  .gallery-lightbox{grid-template-columns:34px minmax(0,1fr) 34px;gap:3px;padding:12px 7px}
+  .gallery-lightbox-close{top:9px;right:9px;width:36px;height:36px}
+  .gallery-lightbox-nav{width:32px;height:48px;border-radius:10px;font-size:30px}
+  .gallery-lightbox-stage img{max-width:100%;max-height:calc(100dvh - 112px);border-radius:8px}
+  .gallery-lightbox-footer{font-size:10px;gap:8px;padding-bottom:env(safe-area-inset-bottom)}
+  .download-progress-backdrop{padding:12px;background:rgba(2,7,4,.90);-webkit-backdrop-filter:none;backdrop-filter:none}
+  .download-progress-card{padding:18px 15px;border-radius:16px}
+  .download-progress-head h2{font-size:18px}
+  .download-progress-close{padding:7px 8px;font-size:9px}
+  .download-progress-metrics{gap:9px}
+}
+@media(prefers-reduced-motion:reduce){
+  .gallery-lightbox{animation:none}
+  .gallery-lightbox-stage img,.download-progress-track span{transition:none}
+}
