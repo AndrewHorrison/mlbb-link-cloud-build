@@ -84,7 +84,7 @@
       lifetimeRequest:'Lifetime purchase requests', sendProof:'Send payment proof', chooseProof:'Choose payment screenshot',
       lifetimeNote:'Send the exact amount and attach your proof. The Owner will approve it manually.',
       view:'View', edit:'Edit', delete:'Delete', details:'Details', close:'Close',
-      dailyDownloads:'Daily downloads', unlimited:'Unlimited', premiumActive:'Premium active',
+      dailyDownloads:'Daily downloads', unlimited:'Unlimited', premiumActive:'Premium Active',
       libraryErrorTitle:'We could not load the library.', libraryErrorHelp:'Your addons are safe in the database. Check the connection and try again.',
       uploadFormHelp:'Required fields are marked. The archive itself stays in Google Drive.',
       pending:'Pending', approved:'Approved', rejected:'Rejected', refresh:'Refresh',
@@ -363,6 +363,15 @@
     $('navAvatar').textContent = initial;
     $('menuAvatar').textContent = initial;
     $('navAccountLabel').textContent = guest ? t('signIn') : name;
+    const hasActivePremiumPlan = !guest && !state.profile?.is_suspended &&
+      state.profile?.plan === 'premium' && isPremium() && !isOwner();
+    const premiumLabel = hasActivePremiumPlan ? t('premiumActive') : t('premium');
+    const premiumButton = $('premiumButton');
+    premiumButton.textContent = premiumLabel;
+    premiumButton.classList.toggle('premium-active',hasActivePremiumPlan);
+    premiumButton.setAttribute('aria-label',premiumLabel);
+    premiumButton.title = premiumLabel;
+    $('menuPremium').textContent = hasActivePremiumPlan ? t('premiumActive') : t('premiumMembership');
     $('menuName').textContent = guest ? t('guest') : name;
     $('menuEmail').textContent = guest ? t('guestBadge') : (state.user.email || '');
     const profileStatus = guest ? t('browseOnly')
@@ -567,7 +576,7 @@
     $('emptyState').hidden = items.length > 0 || !!$('libraryError').hidden === false;
     if (!items.length) return;
     const fragment = document.createDocumentFragment();
-    items.forEach(addon => {
+    items.forEach((addon,index) => {
       const card = document.createElement('article');
       card.className = 'addon-card';
       card.tabIndex = 0;
@@ -577,7 +586,9 @@
       const description = addon.short_description || addon.description || t('noDetails');
       const date = formatDate(addon.created_at);
       card.innerHTML =
-        (cover ? '<img class="addon-cover" src="' + escapeHTML(cover) + '" alt="' + escapeHTML(addon.title) + '" loading="eager" decoding="async" fetchpriority="high">' : '<div class="addon-cover cover-fallback">▧</div>') +
+        (cover ? '<img class="addon-cover" src="' + escapeHTML(cover) + '" alt="' + escapeHTML(addon.title) +
+          '" loading="' + (index < 2 ? 'eager' : 'lazy') + '" decoding="async"' +
+          (index < 2 ? ' fetchpriority="high"' : '') + '>' : '<div class="addon-cover cover-fallback">▧</div>') +
         '<div class="addon-body"><div class="card-meta"><span class="category-tag">' + escapeHTML(addon.category || 'Addon') + '</span>' +
         (addon.is_premium ? '<span class="premium-tag">' + escapeHTML(t('premiumTag')) + '</span>' : '<span>' + escapeHTML(date) + '</span>') +
         '</div><h3>' + escapeHTML(addon.title) + '</h3><p>' + escapeHTML(description) + '</p>' +
