@@ -9,10 +9,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=file-size-10gb-20261201-1">
+  <link rel="stylesheet" href="style.css?v=download-progress-lightbox-20261201-1">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2" defer></script>
   <script src="config.js?v=minecyber-v2-13" defer></script>
-  <script src="app.js?v=file-size-10gb-20261201-1" defer></script>
+  <script src="app.js?v=download-progress-lightbox-20261201-1" defer></script>
 </head>
 <body>
   <div class="glow glow-a" aria-hidden="true"></div>
@@ -123,6 +123,44 @@
     <button class="back-btn" id="backButton" type="button">← <span data-i18n="backToLibrary">Back to library</span></button>
     <div id="detailContent"></div>
   </main>
+
+  <div class="gallery-lightbox" id="galleryLightbox" hidden aria-hidden="true">
+    <button class="gallery-lightbox-close" id="galleryLightboxClose" type="button" aria-label="Close photo viewer">×</button>
+    <button class="gallery-lightbox-nav gallery-lightbox-prev" id="galleryLightboxPrev" type="button" aria-label="Previous photo">‹</button>
+    <div class="gallery-lightbox-stage" id="galleryLightboxStage">
+      <img id="galleryLightboxImage" alt="" draggable="false">
+    </div>
+    <button class="gallery-lightbox-nav gallery-lightbox-next" id="galleryLightboxNext" type="button" aria-label="Next photo">›</button>
+    <div class="gallery-lightbox-footer">
+      <strong id="galleryLightboxCaption"></strong>
+      <span id="galleryLightboxCounter"></span>
+    </div>
+  </div>
+
+  <div class="download-progress-backdrop" id="downloadProgressPanel" hidden aria-hidden="true">
+    <section class="download-progress-card" role="dialog" aria-modal="true" aria-labelledby="downloadProgressTitle">
+      <div class="download-progress-head">
+        <div>
+          <div class="download-progress-kicker">MINECYBER</div>
+          <h2 id="downloadProgressTitle" data-i18n="downloadPanelTitle">Addon download</h2>
+        </div>
+        <button class="download-progress-close" id="cancelAddonDownloadButton" type="button" data-i18n="downloadCancelLabel">Cancel download</button>
+      </div>
+      <p class="download-progress-filename" id="downloadProgressFilename"></p>
+      <div class="download-progress-status-row">
+        <span id="downloadProgressStatus" role="status" aria-live="polite">Preparing your download…</span>
+        <strong id="downloadProgressPercent">0%</strong>
+      </div>
+      <div class="download-progress-track" role="progressbar" aria-label="Download progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <span id="downloadProgressFill"></span>
+      </div>
+      <div class="download-progress-metrics">
+        <div><small data-i18n="downloadSizeLabel">Downloaded</small><strong id="downloadProgressSize">0 B / 0 B</strong></div>
+        <div><small data-i18n="downloadSpeedLabel">Speed</small><strong id="downloadProgressSpeed">—</strong></div>
+      </div>
+      <p class="download-progress-error" id="downloadProgressError" hidden></p>
+    </section>
+  </div>
 
   <footer class="site-footer">
     <div class="footer-inner"><a class="brand footer-brand" href="#home"><span class="brand-icon"><i></i><i></i><i></i><i></i></span><span>Mine<span class="brand-accent">Cyber</span></span></a><span data-i18n="footerTagline">A friendly home for Minecraft Bedrock addons.</span><small>Unofficial community project · Not affiliated with Mojang</small></div>
