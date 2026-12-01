@@ -52,6 +52,54 @@ module.exports = async function handler(req,res) {
   res.setHeader('X-Content-Type-Options','nosniff');
   res.setHeader('Cache-Control','no-store');
   if (!sameOrigin(req,res)) return;
+  if (req.method === 'GET') {
+    const authorization = String(req.headers.authorization || '');
+    if (!getUserIdFromJwt(authorization)) return sendJson(res,401,{code:'AUTH_REQUIRED',message:'Sign in again before viewing payment proofs.'});
+    const rawPath = req.query?.path;
+    const proofPath = Array.isArray(rawPath) ? rawPath[0] : rawPath;
+    if (!validPath(proofPath)) return sendJson(res,400,{code:'INVALID_PROOF_PATH',message:'The payment proof path is invalid.'});
+    const encodedPath = proofPath.split('/').map(segment => encodeURIComponent(segment)).join('/');
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(),UPSTREAM_TIMEOUT_MS);
+    try {
+      const upstream = await fetch(SUPABASE_URL + '/storage/v1/object/authenticated/payment-proofs/' + encodedPath,{
+        method:'GET',
+        headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:authorization,Accept:'image/webp,image/png,image/jpeg'},
+        signal:controller.signal
+      });
+      if (!upstream.ok) {
+        const text = await upstream.text();
+        let payload = {};
+        try { payload = text ? JSON.parse(text) : {}; } catch (_) {}
+        const missing = upstream.status === 404;
+        return sendJson(res,upstream.status,{
+          code:missing ? 'PROOF_MISSING' : 'PROOF_READ_FAILED',
+          message:missing ? 'The proof image is missing or has expired.' : (payload.message || payload.error || 'The proof image could not be read.')
+        });
+      }
+      const contentType = String(upstream.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+      if (!['image/webp','image/png','image/jpeg'].includes(contentType)) {
+        return sendJson(res,415,{code:'UNSUPPORTED_PROOF_TYPE',message:'The stored proof is not a supported image.'});
+      }
+      const declaredLength = Number(upstream.headers.get('content-length') || 0);
+      if (declaredLength > 3 * 1024 * 1024) return sendJson(res,413,{code:'PROOF_TOO_LARGE',message:'The payment screenshot is too large.'});
+      const bytes = Buffer.from(await upstream.arrayBuffer());
+      if (!bytes.length || bytes.length > 3 * 1024 * 1024) return sendJson(res,413,{code:'PROOF_TOO_LARGE',message:'The payment screenshot is empty or too large.'});
+      res.statusCode = 200;
+      res.setHeader('Content-Type',contentType);
+      res.setHeader('Content-Disposition','inline');
+      res.setHeader('Content-Length',String(bytes.length));
+      res.setHeader('X-MineCyber-Proof-Source','same-origin-authenticated-storage-proxy');
+      return res.end(bytes);
+    } catch (error) {
+      const timedOut = error?.name === 'AbortError';
+      return sendJson(res,timedOut ? 504 : 502,{
+        code:timedOut ? 'PROOF_UPSTREAM_TIMEOUT' : 'PROOF_UPSTREAM_UNAVAILABLE',
+        message:timedOut ? 'The payment proof service timed out.' : 'The payment proof service is temporarily unavailable.'
+      });
+    } finally { clearTimeout(timer); }
+  }
+
   if (req.method !== 'POST') {
     res.setHeader('Allow','POST');
     return sendJson(res,405,{code:'METHOD_NOT_ALLOWED',message:'Use POST for this proof action.'});
