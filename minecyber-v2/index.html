@@ -9,10 +9,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=mobile-light-20261201-1">
+  <link rel="stylesheet" href="style.css?v=addon-gallery-20261201-1">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2" defer></script>
   <script src="config.js?v=minecyber-v2-13" defer></script>
-  <script src="app.js?v=mobile-premium-label-20261201-1" defer></script>
+  <script src="app.js?v=addon-gallery-20261201-1" defer></script>
 </head>
 <body>
   <div class="glow glow-a" aria-hidden="true"></div>
@@ -168,6 +168,13 @@
         <div class="field-span"><label class="field-label" for="addonDescription" data-i18n="fullDescription">Full description</label><textarea class="field textarea" id="addonDescription" rows="4" required></textarea></div>
         <div class="field-span"><label class="field-label" for="addonInstructions" data-i18n="installInstructions">Installation instructions</label><textarea class="field textarea" id="addonInstructions" rows="3"></textarea></div>
         <div class="field-span"><label class="field-label" for="addonCover" data-i18n="coverImage">Cover image</label><input class="field file-field" id="addonCover" type="file" accept="image/png,image/jpeg,image/webp" required><div class="cover-preview" id="coverPreview" hidden><img id="coverPreviewImage" alt=""><span data-i18n="coverPreview">Cover preview</span></div></div>
+        <div class="field-span gallery-upload-field">
+          <label class="field-label" for="addonGallery" data-i18n="galleryImages">Showcase screenshots (up to 8)</label>
+          <input class="field file-field" id="addonGallery" type="file" accept="image/png,image/jpeg,image/webp" multiple>
+          <small class="gallery-upload-help" data-i18n="galleryHelp">Add multiple JPG, PNG or WebP images. Each image is compressed for faster loading.</small>
+          <div class="gallery-upload-count" id="galleryCount">0 / 8 screenshots</div>
+          <div class="gallery-upload-grid" id="galleryPreview" aria-live="polite"><p class="gallery-upload-empty" data-i18n="galleryEmpty">No extra screenshots selected yet.</p></div>
+        </div>
         <label class="checkbox-line"><input id="addonPremiumOnly" type="checkbox"><span data-i18n="premiumOnly">Premium members only</span></label>
         <div class="field-span" id="addonLifetimeSettings" hidden>
           <label class="checkbox-line"><input id="addonLifetimeEnabled" type="checkbox"><span data-i18n="enableLifetimeAccess">Offer lifetime access</span></label>
