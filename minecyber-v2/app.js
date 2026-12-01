@@ -6,7 +6,8 @@
     client: null, connected: false, user: null, profile: null, profileLoading: false, profileError: '', addons: [],
     category: 'All', search: '', sort: 'newest', lang: 'en', glass: true,
     selectedAddon: null, editingAddon: null, authMode: 'signin', ownerTab: 'users',
-    addonsLoaded: false, addonsLoadPromise: null, uploading: false
+    addonsLoaded: false, addonsLoadPromise: null, uploading: false,
+    galleryFiles: [], galleryRemovedPaths: new Set(), galleryPreviewUrls: []
   };
 
   const TEXT = {
@@ -27,11 +28,11 @@
       welcomeBack:'Welcome back', authDescription:'Sign in to download addons, or create a free account.',
       createAccount:'Create account', email:'Email', username:'Username', password:'Password',
       confirmPassword:'Confirm password', forgotPassword:'Forgot password?', guestFootnote:'Guests can browse. An account is required to download.',
-      shareWithPlayers:'SHARE WITH PLAYERS', uploadDescription:'Add the information and cover image. Keep your addon archive in Google Drive and paste its share link.',
+      shareWithPlayers:'SHARE WITH PLAYERS', uploadDescription:'Add a cover and up to 8 screenshots to show your addon in-game. Keep the archive in Google Drive and paste its share link.',
       addonName:'Addon name', category:'Category', minecraftVersion:'Minecraft version', addonVersionLabel:'Addon version',
       fileName:'Archive filename', fileSizeMb:'File size (MB)', googleDriveLink:'Google Drive link or file ID',
       shortDescription:'Short description', fullDescription:'Full description', installInstructions:'Installation instructions',
-      coverImage:'Cover image', coverPreview:'Cover preview', premiumOnly:'Premium members only',
+      coverImage:'Cover image', coverPreview:'Cover preview', galleryImages:'Showcase screenshots (up to 8)', galleryHelp:'Add multiple JPG, PNG or WebP images. Each image is compressed for faster loading.', galleryCount:'{count} / 8 screenshots', galleryEmpty:'No extra screenshots selected yet.', galleryRemove:'Remove', gallerySaved:'Saved', galleryNew:'New', galleryLimitError:'You can add up to 8 extra screenshots. Remove one before adding more.', galleryFileError:'Use JPG, PNG or WebP images smaller than 5 MB each.', galleryUploadStep:'Uploading showcase screenshots…', galleryCleanupWarning:'The addon was saved, but one or more removed screenshots could not be deleted.', galleryTitle:'Screenshots', galleryPhotos:'photos', premiumOnly:'Premium members only',
       publishAddon:'Publish addon', saveChanges:'Save changes',
       driveFootnote:'The Google Drive archive must be shared with the MineCyber service account as Viewer.',
       membership:'MEMBERSHIP', premiumTitle:'Go Premium', month:'month',
@@ -120,11 +121,11 @@
       createAccount:'အကောင့်အသစ်ဖွင့်ရန်', email:'အီးမေးလ်', username:'အသုံးပြုသူအမည်', password:'စကားဝှက်',
       confirmPassword:'စကားဝှက် ထပ်ထည့်ပါ', forgotPassword:'စကားဝှက် မေ့နေပါသလား။',
       guestFootnote:'ဧည့်သည်အဖြစ် ကြည့်ရှုနိုင်သည်။ Download အတွက် အကောင့်လိုအပ်သည်။',
-      shareWithPlayers:'ကစားသမားများနှင့် မျှဝေပါ', uploadDescription:'အချက်အလက်နဲ့ Cover ပုံ ထည့်ပါ။ Addon Archive ကို Google Drive မှာထားပြီး Link ထည့်ပါ။',
+      shareWithPlayers:'ကစားသမားများနှင့် မျှဝေပါ', uploadDescription:'Cover ပုံနှင့် ဂိမ်းထဲမှ Screenshot ၈ ပုံအထိ ထည့်နိုင်ပါသည်။ Addon ဖိုင်ကို Google Drive တွင်ထားပြီး Link ထည့်ပါ။',
       addonName:'Addon အမည်', category:'အမျိုးအစား', minecraftVersion:'Minecraft Version', addonVersionLabel:'Addon Version',
       fileName:'Archive ဖိုင်အမည်', fileSizeMb:'ဖိုင်အရွယ်အစား (MB)', googleDriveLink:'Google Drive Link သို့မဟုတ် File ID',
       shortDescription:'အကျဉ်းချုပ်', fullDescription:'အသေးစိတ်ဖော်ပြချက်', installInstructions:'ထည့်သွင်းနည်း',
-      coverImage:'Cover ပုံ', coverPreview:'Cover ပုံ အကြိုကြည့်ရန်', premiumOnly:'Premium အဖွဲ့ဝင်များသာ',
+      coverImage:'Cover ပုံ', coverPreview:'Cover ပုံ အကြိုကြည့်ရန်', galleryImages:'ပြသရန် Screenshot ပုံများ (၈ ပုံအထိ)', galleryHelp:'JPG, PNG သို့မဟုတ် WebP ပုံများစွာ ထည့်နိုင်သည်။ ပုံများကို အလိုအလျောက် အရွယ်လျှော့ပေးမည်။', galleryCount:'Screenshot {count} / ၈ ပုံ', galleryEmpty:'အပို Screenshot ပုံ မရွေးရသေးပါ။', galleryRemove:'ဖယ်ရှားရန်', gallerySaved:'သိမ်းထားပြီး', galleryNew:'အသစ်', galleryLimitError:'Screenshot ၈ ပုံအထိသာ ထည့်နိုင်သည်။ ပိုထည့်လိုပါက ပုံတစ်ပုံ ဖယ်ရှားပါ။', galleryFileError:'5 MB အောက်ရှိ JPG, PNG သို့မဟုတ် WebP ပုံများကိုသာ အသုံးပြုပါ။', galleryUploadStep:'Screenshot ပုံများ တင်နေသည်…', galleryCleanupWarning:'Addon ကို သိမ်းပြီးပါပြီ၊ သို့သော် ဖယ်ရှားထားသော Screenshot အချို့ကို မဖျက်နိုင်သေးပါ။', galleryTitle:'Screenshot များ', galleryPhotos:'ပုံ', premiumOnly:'Premium အဖွဲ့ဝင်များသာ',
       publishAddon:'Addon ထုတ်ဝေရန်', saveChanges:'ပြောင်းလဲမှု သိမ်းရန်',
       driveFootnote:'Google Drive Archive ကို MineCyber Service Account အား Viewer အဖြစ် မျှဝေထားရမည်။',
       membership:'အဖွဲ့ဝင်ခြင်း', premiumTitle:'Premium သို့ အဆင့်မြှင့်ပါ', month:'လ',
@@ -237,6 +238,7 @@
   const openModal = (id) => { $(id).hidden = false; document.body.classList.add('modal-open'); };
   const closeModal = (id) => {
     $(id).hidden = true;
+    if (id === 'uploadModal') { resetGalleryEditor(); state.editingAddon = null; }
     if (!document.querySelector('.modal-backdrop:not([hidden])')) document.body.classList.remove('modal-open');
   };
   const createSameOriginAuthFetch = (supabaseUrl) => {
@@ -653,6 +655,16 @@
   function renderDetail(addon) {
     if (!addon) return;
     const cover = publicCover(addon.cover_path);
+    const galleryPaths = Array.isArray(addon.gallery_paths) ? addon.gallery_paths.filter(path => typeof path === 'string' && path) : [];
+    const galleryMarkup = galleryPaths.length
+      ? '<section class="detail-gallery"><div class="detail-gallery-head"><h2>' + escapeHTML(t('galleryTitle')) + '</h2><span>' +
+        galleryPaths.length + ' ' + escapeHTML(t('galleryPhotos')) + '</span></div><div class="detail-gallery-grid">' +
+        galleryPaths.map((path,index) => {
+          const imageUrl = publicCover(path);
+          return '<a class="detail-gallery-item" href="' + escapeHTML(imageUrl) + '" target="_blank" rel="noopener"><img src="' +
+            escapeHTML(imageUrl) + '" alt="' + escapeHTML(addon.title + ' screenshot ' + (index + 1)) + '" loading="lazy" decoding="async"></a>';
+        }).join('') + '</div></section>'
+      : '';
     const canEdit = isOwner();
     const version = (addon.minecraft_versions || []).join(', ') || '—';
     const life = addon.lifetime_access_enabled && Number(addon.lifetime_price_mmk) > 0;
@@ -664,7 +676,7 @@
         ? '<img class="detail-image" src="' + escapeHTML(cover) + '" alt="' + escapeHTML(addon.title) + '" loading="eager" decoding="async" fetchpriority="high">'
         : '<div class="detail-image cover-fallback">▧</div>') +
       '<div class="detail-copy"><span class="category-tag">' + escapeHTML(addon.category) + '</span><h1>' + escapeHTML(addon.title) + '</h1>' +
-      '<p>' + escapeHTML(addon.description || addon.short_description || t('noDetails')) + '</p></div>' +
+      '<p>' + escapeHTML(addon.description || addon.short_description || t('noDetails')) + '</p></div>' + galleryMarkup +
       '<div class="detail-section"><h3>' + escapeHTML(t('install')) + '</h3><p>' + escapeHTML(addon.instructions || t('noDetails')) + '</p></div></div>' +
       '<aside class="detail-panel"><div class="card-meta"><span>' + escapeHTML(t('version')) + '</span><strong>' + escapeHTML(addon.latest_version || '1.0.0') + '</strong></div>' +
       '<div class="card-meta"><span>Minecraft</span><strong>' + escapeHTML(version) + '</strong></div>' +
@@ -676,6 +688,7 @@
       (life ? '<button class="outline-btn full-width" id="buyLifetimeButton" type="button">' + escapeHTML(t('buyLifetime')) + ' · ' + Number(addon.lifetime_price_mmk).toLocaleString() + ' MMK</button>' : '') +
       panelActions + '<small>' + escapeHTML(t('downloadLimit')) + '</small></aside></div>';
     bindCoverFallback(detail.querySelector('img.detail-image'));
+    detail.querySelectorAll('.detail-gallery img').forEach(bindCoverFallback);
     $('downloadAddonButton').addEventListener('click',downloadSelectedAddon);
     $('editAddonButton')?.addEventListener('click',() => openUploadModal(addon));
     $('deleteAddonButton')?.addEventListener('click',deleteSelectedAddon);
@@ -852,7 +865,7 @@
     });
   }
 
-  async function prepareCoverImage(file) {
+  async function prepareCoverImage(file,maxDimension = 1440,maxOutputBytes = 3 * 1024 * 1024) {
     let source, width, height, closeSource = () => {};
     if (typeof createImageBitmap === 'function') {
       try {
@@ -881,7 +894,7 @@
     }
     try {
       if (!width || !height) throw new Error('The selected cover image is invalid.');
-      const scale = Math.min(1,1440 / width,1440 / height);
+      const scale = Math.min(1,maxDimension / width,maxDimension / height);
       const canvas = document.createElement('canvas');
       canvas.width = Math.max(1,Math.round(width * scale));
       canvas.height = Math.max(1,Math.round(height * scale));
@@ -896,10 +909,10 @@
         blob = await new Promise(resolve => canvas.toBlob(resolve,'image/jpeg',0.82));
       }
       if (!blob) throw new Error('Your browser could not compress the cover image.');
-      if (blob.size > 2800 * 1024) {
+      if (blob.size > maxOutputBytes * 0.88) {
         blob = await new Promise(resolve => canvas.toBlob(resolve,'image/jpeg',0.68));
       }
-      if (!blob || blob.size > 3 * 1024 * 1024) {
+      if (!blob || blob.size > maxOutputBytes) {
         throw new Error('The compressed cover is still too large. Choose a smaller image.');
       }
       return {blob,type:blob.type || 'image/jpeg',extension:blob.type === 'image/webp' ? 'webp' : 'jpg'};
@@ -948,8 +961,65 @@
     }
   }
 
+  function resetGalleryEditor() {
+    state.galleryPreviewUrls.forEach(url => URL.revokeObjectURL(url));
+    state.galleryPreviewUrls = [];
+    state.galleryFiles = [];
+    state.galleryRemovedPaths = new Set();
+    if ($('galleryPreview')) $('galleryPreview').innerHTML = '';
+    if ($('galleryCount')) $('galleryCount').textContent = t('galleryCount').replace('{count}','0');
+    if ($('addonGallery')) $('addonGallery').value = '';
+  }
+
+  function renderGalleryUploadPreview() {
+    const host = $('galleryPreview');
+    if (!host) return;
+    state.galleryPreviewUrls.forEach(url => URL.revokeObjectURL(url));
+    state.galleryPreviewUrls = [];
+    const existing = (state.editingAddon?.gallery_paths || []).filter(path => !state.galleryRemovedPaths.has(path));
+    const preview = [];
+    existing.forEach(path => {
+      preview.push('<div class="gallery-upload-thumb"><img src="' + escapeHTML(publicCover(path)) + '" alt=""><button type="button" data-gallery-remove-existing="' +
+        escapeHTML(path) + '" aria-label="' + escapeHTML(t('galleryRemove')) + '">×</button><small>' + escapeHTML(t('gallerySaved')) + '</small></div>');
+    });
+    state.galleryFiles.forEach((file,index) => {
+      const url = URL.createObjectURL(file);
+      state.galleryPreviewUrls.push(url);
+      preview.push('<div class="gallery-upload-thumb"><img src="' + escapeHTML(url) + '" alt=""><button type="button" data-gallery-remove-selected="' +
+        index + '" aria-label="' + escapeHTML(t('galleryRemove')) + '">×</button><small>' + escapeHTML(t('galleryNew')) + '</small></div>');
+    });
+    host.innerHTML = preview.length ? preview.join('') : '<p class="gallery-upload-empty">' + escapeHTML(t('galleryEmpty')) + '</p>';
+    $('galleryCount').textContent = t('galleryCount').replace('{count}',String(existing.length + state.galleryFiles.length));
+  }
+
+  async function deleteAddonImages(paths,accessToken) {
+    const uniquePaths = [...new Set((paths || []).filter(path => typeof path === 'string' && path))];
+    if (!uniquePaths.length) return;
+    const token = accessToken || (await state.client.auth.getSession()).data?.session?.access_token;
+    if (!token) throw new Error('Your login session expired. Sign in again to manage addon images.');
+    const controller = new AbortController();
+    let timedOut = false;
+    const timer = window.setTimeout(() => { timedOut = true; controller.abort(); },9000);
+    try {
+      const response = await fetch('/api/delete-addon-images',{
+        method:'POST',credentials:'same-origin',cache:'no-store',
+        headers:{Authorization:'Bearer ' + token,'Content-Type':'application/json',Accept:'application/json'},
+        body:JSON.stringify({paths:uniquePaths}),signal:controller.signal
+      });
+      const raw = await response.text();
+      let payload = {};
+      try { payload = raw ? JSON.parse(raw) : {}; } catch (_) {}
+      if (!response.ok) throw new Error(payload.message || payload.error || ('Image cleanup returned HTTP ' + response.status + '.'));
+      return payload;
+    } catch (error) {
+      if (timedOut || error?.name === 'AbortError') throw new Error('Addon image cleanup timed out.');
+      throw error;
+    } finally { window.clearTimeout(timer); }
+  }
+
   async function openUploadModal(addon = null) {
     if (!isAdmin()) { notify(t('uploadOnly'),true); return; }
+    resetGalleryEditor();
     state.editingAddon = addon;
     $('uploadForm').reset();
     $('addonTitle').value = addon?.title || '';
@@ -975,6 +1045,7 @@
       $('coverPreviewImage').src = publicCover(addon.cover_path);
       $('coverPreview').hidden = false;
     } else { $('coverPreview').hidden = true; $('coverPreviewImage').removeAttribute('src'); }
+    renderGalleryUploadPreview();
     setMessage('uploadMessage',t('uploadFormHelp'));
     openModal('uploadModal');
   }
@@ -987,6 +1058,10 @@
     const button = $('publishAddonButton');
     const editing = state.editingAddon;
     let uploadedCover = '';
+    let uploadedImagePaths = [];
+    let accessToken = '';
+    let saveRequestStarted = false;
+    let removedGalleryPaths = [];
     let currentStep = t('saveAddonStep');
     let versionWarning = '';
     state.uploading = true;
@@ -1006,6 +1081,13 @@
       const sizeMb = Number($('addonFileSize').value || 0);
       const sizeBytes = Math.round(sizeMb * 1048576);
       const coverFile = $('addonCover').files?.[0];
+      const galleryFiles = state.galleryFiles.slice();
+      const existingGalleryPaths = (editing?.gallery_paths || []).filter(path => !state.galleryRemovedPaths.has(path));
+      removedGalleryPaths = (editing?.gallery_paths || []).filter(path => state.galleryRemovedPaths.has(path));
+      if (existingGalleryPaths.length + galleryFiles.length > 8) throw new Error(t('galleryLimitError'));
+      if (galleryFiles.some(file => !['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024)) {
+        throw new Error(t('galleryFileError'));
+      }
 
       if (!driveId) throw new Error(t('driveIdError'));
       if (!/\.(mcaddon|mcpack|mcworld|zip)$/i.test(fileName)) throw new Error(t('fileExtError'));
@@ -1015,7 +1097,7 @@
 
       const {data:sessionData,error:sessionError} = await state.client.auth.getSession();
       if (sessionError) throw sessionError;
-      const accessToken = sessionData?.session?.access_token;
+      accessToken = sessionData?.session?.access_token;
       if (!accessToken) throw new Error('Your login session expired. Sign in again and retry.');
 
       const stamp = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,8);
@@ -1026,9 +1108,37 @@
         const safeBaseName = coverFile.name.replace(/\.[^.]+$/,'').replace(/[^a-zA-Z0-9._-]/g,'-').slice(0,80) || 'cover';
         uploadedCover = state.user.id + '/' + stamp + '-' + safeBaseName + '.' + preparedCover.extension;
         await uploadCoverImage(uploadedCover,preparedCover,accessToken);
+        uploadedImagePaths.push(uploadedCover);
         coverPath = uploadedCover;
       }
 
+      const uploadedGalleryPaths = new Array(galleryFiles.length);
+      if (galleryFiles.length) {
+        let nextIndex = 0;
+        let uploadedCount = 0;
+        let galleryUploadError = null;
+        showStep(t('galleryUploadStep') + ' (0/' + galleryFiles.length + ')');
+        const worker = async () => {
+          while (!galleryUploadError && nextIndex < galleryFiles.length) {
+            const index = nextIndex++;
+            try {
+              const prepared = await prepareCoverImage(galleryFiles[index],1600,2 * 1024 * 1024);
+              const galleryPath = state.user.id + '/' + stamp + '-gallery-' + (index + 1) + '-' + crypto.randomUUID() + '.' + prepared.extension;
+              await uploadCoverImage(galleryPath,prepared,accessToken);
+              uploadedGalleryPaths[index] = galleryPath;
+              uploadedImagePaths.push(galleryPath);
+              uploadedCount += 1;
+              showStep(t('galleryUploadStep') + ' (' + uploadedCount + '/' + galleryFiles.length + ')');
+            } catch (error) {
+              galleryUploadError = error;
+            }
+          }
+        };
+        await Promise.all(Array.from({length:Math.min(2,galleryFiles.length)},worker));
+        if (galleryUploadError) throw galleryUploadError;
+      }
+
+      const galleryPaths = [...existingGalleryPaths,...uploadedGalleryPaths.filter(Boolean)];
       const drivePath = 'drive:' + driveId;
       const lifetimeEnabled = isOwner() ? $('addonLifetimeEnabled').checked : !!editing?.lifetime_access_enabled;
       const lifetimePrice = Number($('addonLifetimePrice').value);
@@ -1042,7 +1152,7 @@
         description:$('addonDescription').value.trim(),
         category:$('addonCategory').value,
         minecraft_versions:$('addonVersion').value.split(',').map(value => value.trim()).filter(Boolean),
-        cover_path:coverPath, file_path:drivePath, drive_file_id:driveId, file_name:fileName,
+        cover_path:coverPath, gallery_paths:galleryPaths, file_path:drivePath, drive_file_id:driveId, file_name:fileName,
         file_size:sizeBytes, instructions:$('addonInstructions').value.trim(),
         is_premium:premiumOnly, latest_version:editing?.latest_version || $('addonReleaseVersion').value.trim() || '1.0.0',
         creator_id:editing?.creator_id || state.user.id,
@@ -1067,6 +1177,7 @@
 
       let response;
       let payload;
+      saveRequestStarted = true;
       try {
         response = await fetch('/api/addons',{
           method:editing ? 'PATCH' : 'POST',
@@ -1100,6 +1211,14 @@
       const savedAddon = payload?.addon;
       if (!savedAddon?.id) throw new Error('The save service did not confirm the addon record.');
       versionWarning = payload?.versionWarning || '';
+      if (removedGalleryPaths.length) {
+        try {
+          await deleteAddonImages(removedGalleryPaths,accessToken);
+        } catch (cleanupError) {
+          console.warn('MineCyber saved the addon, but could not delete removed gallery files:',cleanupError);
+          versionWarning = [versionWarning,t('galleryCleanupWarning')].filter(Boolean).join(' ');
+        }
+      }
 
       // The API returns the confirmed database row, so no follow-up full-library
       // request is needed before the newly saved item appears on the page.
@@ -1115,6 +1234,10 @@
       openDetail(savedAddon);
     } catch (error) {
       console.error('MineCyber v2 save failed at ' + currentStep + ':',error);
+      if (!saveRequestStarted && uploadedImagePaths.length && accessToken) {
+        try { await deleteAddonImages(uploadedImagePaths,accessToken); }
+        catch (cleanupError) { console.warn('MineCyber could not clean up images from an unsuccessful upload:',cleanupError); }
+      }
       const timedOut = error?.name === 'TimeoutError' || /timed out/i.test(error?.message || '');
       const message = timedOut
         ? 'The request timed out. Refresh the library and check whether the addon was saved before trying again.'
@@ -1139,7 +1262,11 @@
     if (!window.confirm(t('deleteConfirm'))) return;
     const {error} = await state.client.from('addons').delete().eq('id',addon.id);
     if (error) { notify(t('actionFailed') + error.message,true); return; }
-    if (addon.cover_path) await state.client.storage.from('addon-covers').remove([addon.cover_path]);
+    const imagePaths = [addon.cover_path,...(Array.isArray(addon.gallery_paths) ? addon.gallery_paths : [])].filter(Boolean);
+    if (imagePaths.length) {
+      try { await deleteAddonImages(imagePaths); }
+      catch (cleanupError) { console.warn('Addon was deleted, but some images could not be removed:',cleanupError); }
+    }
     notify(t('deleted'));
     state.selectedAddon = null;
     state.addons = state.addons.filter(item => item.id !== addon.id);
@@ -1701,7 +1828,7 @@
       wireLifetimeActions();
     } else {
       const {data,error} = await state.client.from('addons')
-        .select('id,slug,title,short_description,short_description_my,description,description_my,category,minecraft_versions,cover_path,creator_id,creator_name,latest_version,file_path,drive_file_id,file_name,file_size,instructions,is_premium,lifetime_access_enabled,lifetime_price_mmk,view_count,download_count,status,created_at')
+        .select('id,slug,title,short_description,short_description_my,description,description_my,category,minecraft_versions,cover_path,gallery_paths,creator_id,creator_name,latest_version,file_path,drive_file_id,file_name,file_size,instructions,is_premium,lifetime_access_enabled,lifetime_price_mmk,view_count,download_count,status,created_at')
         .order('created_at',{ascending:false}).limit(500);
       if (error) { host.textContent = error.message; return; }
       const addons = data || [];
@@ -1726,10 +1853,10 @@
         if (!item || !window.confirm(t('deleteConfirm'))) return;
         const {error} = await state.client.from('addons').delete().eq('id',item.id);
         if (error) { notify(t('actionFailed') + error.message,true); return; }
-        if (item.cover_path) {
-          const {error:coverError} = await state.client.storage.from('addon-covers').remove([item.cover_path]);
-          if (coverError) notify(t('actionFailed') + coverError.message,true);
-          else notify(t('deleted'));
+        const imagePaths = [item.cover_path,...(Array.isArray(item.gallery_paths) ? item.gallery_paths : [])].filter(Boolean);
+        if (imagePaths.length) {
+          try { await deleteAddonImages(imagePaths); notify(t('deleted')); }
+          catch (cleanupError) { notify(t('deleted') + ' ' + t('galleryCleanupWarning'),true); }
         } else notify(t('deleted'));
         state.selectedAddon = null;
         $('detailPage').hidden = true;
@@ -1808,6 +1935,39 @@
       if (!file) { $('coverPreview').hidden = true; return; }
       $('coverPreviewImage').src = URL.createObjectURL(file);
       $('coverPreview').hidden = false;
+    });
+    $('addonGallery').addEventListener('change',() => {
+      const files = Array.from($('addonGallery').files || []);
+      const existingCount = (state.editingAddon?.gallery_paths || []).filter(path => !state.galleryRemovedPaths.has(path)).length;
+      let rejected = false;
+      files.forEach(file => {
+        if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+          rejected = true;
+          return;
+        }
+        if (existingCount + state.galleryFiles.length >= 8) {
+          notify(t('galleryLimitError'),true);
+          return;
+        }
+        state.galleryFiles.push(file);
+      });
+      $('addonGallery').value = '';
+      if (rejected) notify(t('galleryFileError'),true);
+      renderGalleryUploadPreview();
+    });
+    $('galleryPreview').addEventListener('click',event => {
+      const removeExisting = event.target.closest('[data-gallery-remove-existing]');
+      if (removeExisting) {
+        state.galleryRemovedPaths.add(removeExisting.dataset.galleryRemoveExisting);
+        renderGalleryUploadPreview();
+        return;
+      }
+      const removeSelected = event.target.closest('[data-gallery-remove-selected]');
+      if (removeSelected) {
+        const index = Number(removeSelected.dataset.galleryRemoveSelected);
+        if (Number.isInteger(index) && index >= 0 && index < state.galleryFiles.length) state.galleryFiles.splice(index,1);
+        renderGalleryUploadPreview();
+      }
     });
     $('paymentForm').addEventListener('submit',submitPayment);
     document.querySelectorAll('input[name="paymentChoice"]').forEach(input => input.addEventListener('change',() => {
