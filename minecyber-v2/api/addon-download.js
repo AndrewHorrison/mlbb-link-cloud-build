@@ -125,15 +125,10 @@ module.exports = async function handler(req,res) {
     res.statusCode = upstream.status;
 
     for (const header of [
-      'content-range','content-disposition',
-      'x-minecyber-daily-used','cache-control','retry-after'
+      'content-disposition','x-minecyber-daily-used','cache-control','retry-after'
     ]) {
       const value = upstream.headers.get(header);
-      if (value && !(action === 'chunk' && header === 'content-range')) res.setHeader(header,value);
-    }
-    if (action !== 'chunk') {
-      const contentLength = upstream.headers.get('content-length');
-      if (contentLength) res.setHeader('Content-Length',contentLength);
+      if (value) res.setHeader(header,value);
     }
 
     if (action === 'chunk' && upstream.ok) {
