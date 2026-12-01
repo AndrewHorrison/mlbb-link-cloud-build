@@ -4,7 +4,7 @@ const SUPABASE_URL = 'https://bojzhfriqqwougzncint.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_feJITfglgs4TB_T9hVETiw_tN9htfRy';
 const SELECT_COLUMNS = [
   'id','slug','title','short_description','description','category',
-  'minecraft_versions','cover_path','creator_name','creator_id','latest_version',
+  'minecraft_versions','cover_path','gallery_paths','creator_name','creator_id','latest_version',
   'file_path','drive_file_id','file_name','file_size','instructions','is_premium',
   'lifetime_access_enabled','lifetime_price_mmk','download_count','view_count',
   'created_at','status'
@@ -14,7 +14,7 @@ const WRITE_TIMEOUT_MS = 6500;
 const VERSION_TIMEOUT_MS = 1800;
 const WRITE_FIELDS = [
   'title','slug','short_description','description','category','minecraft_versions',
-  'cover_path','creator_name','creator_id','latest_version','file_path','drive_file_id',
+  'cover_path','gallery_paths','creator_name','creator_id','latest_version','file_path','drive_file_id',
   'file_name','file_size','instructions','is_premium','status','updated_at',
   'lifetime_access_enabled','lifetime_price_mmk'
 ];
@@ -71,6 +71,17 @@ function cleanRecord(input) {
   if (!record.file_name || typeof record.file_name !== 'string') return null;
   if (!record.drive_file_id || typeof record.drive_file_id !== 'string') return null;
   if (!record.cover_path || typeof record.cover_path !== 'string') return null;
+  if (record.gallery_paths !== undefined) {
+    if (!Array.isArray(record.gallery_paths) || record.gallery_paths.length > 8) return null;
+    const seen = new Set();
+    for (const path of record.gallery_paths) {
+      if (typeof path !== 'string' || path.length > 240 ||
+          !/^([0-9a-f-]{36})\/[A-Za-z0-9._-]{1,180}$/i.test(path) ||
+          path.split('/').some(part => part === '.' || part === '..' || part.includes('..')) ||
+          seen.has(path)) return null;
+      seen.add(path);
+    }
+  }
   record.status = 'published';
   return record;
 }
