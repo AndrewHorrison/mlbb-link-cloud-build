@@ -32,7 +32,7 @@
       confirmPassword:'Confirm password', forgotPassword:'Forgot password?', guestFootnote:'Guests can browse. An account is required to download.',
       shareWithPlayers:'SHARE WITH PLAYERS', uploadDescription:'Add a cover and up to 8 screenshots to show your addon in-game. Keep the archive in Google Drive and paste its share link.',
       addonName:'Addon name', category:'Category', minecraftVersion:'Minecraft version', addonVersionLabel:'Addon version',
-      fileName:'Archive filename', fileSizeMb:'File size (MB · max 10 GB)', fileSizeLimitError:'Archive size must be 10 GB or smaller.', largeDownloadBrowser:'This browser cannot safely save very large files. Use a recent Chrome or Edge browser with file-save support.', downloadProgress:'Downloading {done} / {total}…', downloadPreparing:'Preparing secure download…',
+      fileName:'Archive filename', fileSizeMb:'File size (MB · max 10 GB)', fileSizeLimitError:'Archive size must be 10 GB or smaller.', largeDownloadBrowser:'Large-file streaming is unavailable in this browser session. Refresh MineCyber and try again.', downloadProgress:'Downloading {done} / {total}…', downloadPreparing:'Preparing secure download…',
       downloadPanelTitle:'Addon download', downloadPreparingStatus:'Preparing your download…', downloadRunningStatus:'Downloading your file…',
       downloadCompleteStatus:'Download complete', downloadFailedStatus:'Download failed', downloadCancelledStatus:'Download cancelled',
       downloadSizeLabel:'Downloaded', downloadSpeedLabel:'Speed', downloadCancelLabel:'Cancel download', downloadCloseLabel:'Close',
@@ -130,7 +130,7 @@
       guestFootnote:'ဧည့်သည်အဖြစ် ကြည့်ရှုနိုင်သည်။ Download အတွက် အကောင့်လိုအပ်သည်။',
       shareWithPlayers:'ကစားသမားများနှင့် မျှဝေပါ', uploadDescription:'Cover ပုံနှင့် ဂိမ်းထဲမှ Screenshot ၈ ပုံအထိ ထည့်နိုင်ပါသည်။ Addon ဖိုင်ကို Google Drive တွင်ထားပြီး Link ထည့်ပါ။',
       addonName:'Addon အမည်', category:'အမျိုးအစား', minecraftVersion:'Minecraft Version', addonVersionLabel:'Addon Version',
-      fileName:'Archive ဖိုင်အမည်', fileSizeMb:'ဖိုင်အရွယ်အစား (MB · အများဆုံး 10 GB)', fileSizeLimitError:'Addon ဖိုင်အရွယ်အစားသည် 10 GB ထက် မကျော်ရပါ။', largeDownloadBrowser:'ဖိုင်အရွယ်အစား အလွန်ကြီးသောကြောင့် ဤ Browser ဖြင့် သိမ်း၍မရပါ။ File Save လုပ်နိုင်သော Chrome သို့မဟုတ် Edge အသစ်ကို အသုံးပြုပါ။', downloadProgress:'Download လုပ်နေသည် {done} / {total}…', downloadPreparing:'လုံခြုံသော Download ပြင်ဆင်နေသည်…',
+      fileName:'Archive ဖိုင်အမည်', fileSizeMb:'ဖိုင်အရွယ်အစား (MB · အများဆုံး 10 GB)', fileSizeLimitError:'Addon ဖိုင်အရွယ်အစားသည် 10 GB ထက် မကျော်ရပါ။', largeDownloadBrowser:'ဤ Browser တွင် ဖိုင်အကြီးစား Streaming မရနိုင်သေးပါ။ MineCyber ကို Refresh လုပ်ပြီး ထပ်စမ်းပါ။', downloadProgress:'Download လုပ်နေသည် {done} / {total}…', downloadPreparing:'လုံခြုံသော Download ပြင်ဆင်နေသည်…',
       downloadPanelTitle:'Addon Download', downloadPreparingStatus:'Download ပြင်ဆင်နေသည်…', downloadRunningStatus:'ဖိုင် Download လုပ်နေသည်…',
       downloadCompleteStatus:'Download ပြီးပါပြီ', downloadFailedStatus:'Download မအောင်မြင်ပါ', downloadCancelledStatus:'Download ပယ်ဖျက်ပြီးပါပြီ',
       downloadSizeLabel:'Download ပြီးသောပမာဏ', downloadSpeedLabel:'အမြန်နှုန်း', downloadCancelLabel:'Download ပယ်ဖျက်ရန်', downloadCloseLabel:'ပိတ်ရန်',
@@ -800,6 +800,40 @@
     }
   }
 
+  async function ensureLargeDownloadWorker() {
+    if (!window.isSecureContext || !('serviceWorker' in navigator) || !window.streamSaver?.createWriteStream) {
+      throw new Error(t('largeDownloadBrowser'));
+    }
+    const registration = await navigator.serviceWorker.register('/download-worker/sw.js', {
+      scope:'/download-worker/'
+    });
+    if (registration.active) return registration;
+
+    const worker = registration.installing || registration.waiting;
+    if (!worker) throw new Error('Large-file download service could not start. Refresh the page and retry.');
+
+    await new Promise((resolve,reject) => {
+      const timer = window.setTimeout(() => {
+        worker.removeEventListener('statechange',onStateChange);
+        reject(new Error('Large-file download service timed out. Refresh the page and retry.'));
+      },20000);
+      const onStateChange = () => {
+        if (worker.state === 'activated') {
+          window.clearTimeout(timer);
+          worker.removeEventListener('statechange',onStateChange);
+          resolve();
+        } else if (worker.state === 'redundant') {
+          window.clearTimeout(timer);
+          worker.removeEventListener('statechange',onStateChange);
+          reject(new Error('Large-file download service could not activate. Refresh the page and retry.'));
+        }
+      };
+      worker.addEventListener('statechange',onStateChange);
+      onStateChange();
+    });
+    return registration;
+  }
+
   async function downloadSelectedAddon() {
     const addon = state.selectedAddon;
     if (!addon) return;
@@ -808,7 +842,7 @@
 
     const button = $('downloadAddonButton');
     const expectedSize = Math.max(0,Number(addon.file_size || 0));
-    const largeFileThreshold = 256 * 1024 * 1024;
+    const streamDownloadThreshold = 64 * 1024 * 1024;
     const prefersFilePicker = expectedSize >= 64 * 1024 * 1024 && typeof window.showSaveFilePicker === 'function';
     button.disabled = true;
     button.textContent = t('downloadPreparing');
@@ -832,17 +866,13 @@
         button.textContent = t('download') + ' ↓';
         return;
       }
-    } else if (expectedSize > largeFileThreshold) {
-      notify(t('largeDownloadBrowser'),true);
-      button.disabled = false;
-      button.textContent = t('download') + ' ↓';
-      return;
     }
 
     state.downloadAbortController = new AbortController();
     let activeRequestController = null;
     let downloadToken = '';
     let writable = null;
+    let streamWriter = null;
     let reservedCount = 0;
     let fallbackChunks = [];
     let committedBytes = 0;
@@ -950,8 +980,16 @@
           !Number.isSafeInteger(chunkSize) || chunkSize < 1024 * 1024 || chunkSize > 64 * 1024 * 1024) {
         throw new Error('The download service returned invalid file information.');
       }
-      if (!fileHandle && fileSize > largeFileThreshold) throw new Error(t('largeDownloadBrowser'));
       if (writable === null && fileHandle) writable = await fileHandle.createWritable();
+      if (!fileHandle && fileSize > streamDownloadThreshold) {
+        await ensureLargeDownloadWorker();
+        window.streamSaver.mitm = new URL('/download-worker/mitm.html',window.location.origin).href;
+        const downloadStream = window.streamSaver.createWriteStream(
+          startPayload.fileName || fileName,
+          {size:fileSize}
+        );
+        streamWriter = downloadStream.getWriter();
+      }
 
       setDownloadProgress({
         fileName,downloaded:0,total:fileSize,speed:0,status:t('downloadRunningStatus')
@@ -1014,7 +1052,16 @@
             }
 
             if (received !== expectedChunkBytes) throw new Error('A file chunk was incomplete. Retrying…');
-            if (!writable) fallbackChunks.push(...chunkParts);
+            if (!writable) {
+              if (streamWriter) {
+                // Commit only a verified complete chunk. If a network retry is
+                // needed, no bytes from the failed attempt have entered the stream.
+                for (const part of chunkParts) await streamWriter.write(part);
+                chunkParts = [];
+              } else {
+                fallbackChunks.push(...chunkParts);
+              }
+            }
             completedBytes += received;
             committedBytes = completedBytes;
             chunkComplete = true;
@@ -1053,6 +1100,9 @@
       if (writable) {
         await writable.close();
         writable = null;
+      } else if (streamWriter) {
+        await streamWriter.close();
+        streamWriter = null;
       } else {
         const blob = new Blob(fallbackChunks,{type:'application/octet-stream'});
         fallbackChunks = [];
@@ -1080,6 +1130,10 @@
       if (writable) {
         try { await writable.abort(); } catch (_) {}
         writable = null;
+      }
+      if (streamWriter) {
+        try { await streamWriter.abort(error); } catch (_) {}
+        streamWriter = null;
       }
       if (downloadToken && accessToken) {
         try { await fetchAction({action:'rollback',downloadToken},20000,false); }
