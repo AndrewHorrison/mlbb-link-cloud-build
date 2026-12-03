@@ -317,9 +317,9 @@ revoke all on public.addon_reports from anon;
 revoke all on public.creator_follows from anon, authenticated;
 revoke all on public.community_likes from anon, authenticated;
 
-grant select, insert, delete on public.addon_favorites to authenticated;
+grant select, insert, update, delete on public.addon_favorites to authenticated;
 grant select, insert, update, delete on public.addon_collections to authenticated;
-grant select, insert, delete on public.addon_collection_items to authenticated;
+grant select, insert, update, delete on public.addon_collection_items to authenticated;
 grant insert, delete on public.addon_follows to authenticated;
 grant select on public.addon_notifications to authenticated;
 grant update (is_read) on public.addon_notifications to authenticated;
