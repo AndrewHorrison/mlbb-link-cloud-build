@@ -227,7 +227,7 @@
       remove:'Remove', favorite:'Save', unfavorite:'Saved', followAddon:'Follow updates', unfollowAddon:'Following updates',
       noUpdates:'No updates yet. Follow an addon and its new versions will appear here.',
       markRead:'Mark read', creatorsEmpty:'Creator profiles will appear here.',
-      creatorProfile:'Creator profile', creatorBio:'About the creator', creatorBioPlaceholder:'Tell players a little about yourself…',
+      creatorProfile:'Creator profile', creatorBio:'About the creator', creatorBioPlaceholder:'Tell players a little about yourself…', creatorViews:'views', creatorDownloads:'downloads',
       saveProfile:'Save profile', followCreator:'Follow creator', unfollowCreator:'Following', followers:'followers',
       creatorAddons:'Published addons', noCreatorAddons:'This creator has not published any addons yet.',
       reviews:'Ratings & reviews', writeReview:'Write a review', rating:'Your rating', reviewPlaceholder:'Share your experience with this addon…',
@@ -259,7 +259,7 @@
       remove:'ဖယ်ရှားရန်', favorite:'သိမ်းရန်', unfavorite:'သိမ်းထားပြီး', followAddon:'Version အသစ် Follow လုပ်ရန်', unfollowAddon:'Follow လုပ်ထားသည်',
       noUpdates:'အသိပေးချက် မရှိသေးပါ။ Addon တစ်ခုကို Follow လုပ်ထားပါ။',
       markRead:'ဖတ်ပြီးကြောင်းမှတ်ရန်', creatorsEmpty:'ဖန်တီးသူ Profile များ မကြာမီ ပေါ်လာပါမည်။',
-      creatorProfile:'ဖန်တီးသူ Profile', creatorBio:'ဖန်တီးသူအကြောင်း', creatorBioPlaceholder:'မိမိအကြောင်း အနည်းငယ် ရေးပါ…',
+      creatorProfile:'ဖန်တီးသူ Profile', creatorBio:'ဖန်တီးသူအကြောင်း', creatorBioPlaceholder:'မိမိအကြောင်း အနည်းငယ် ရေးပါ…', creatorViews:'ကြည့်ရှုမှု', creatorDownloads:'ဒေါင်းလုဒ်',
       saveProfile:'Profile သိမ်းရန်', followCreator:'ဖန်တီးသူကို Follow လုပ်ရန်', unfollowCreator:'Follow လုပ်ထားသည်', followers:'ဦး Follow လုပ်ထားသည်',
       creatorAddons:'တင်ထားသော Addon များ', noCreatorAddons:'ဤဖန်တီးသူတွင် Addon မရှိသေးပါ။',
       reviews:'အဆင့်သတ်မှတ်ချက်နှင့် သုံးသပ်ချက်', writeReview:'သုံးသပ်ချက်ရေးရန်', rating:'သင့်အဆင့်သတ်မှတ်ချက်',
@@ -603,12 +603,14 @@
     if (statsError) throw statsError;
     const stats = Array.isArray(statsRows) ? (statsRows[0] || {}) : (statsRows || {});
     const creatorAddons = state.addons.filter(addon => addon.creator_id === creatorId);
+    const creatorViews = creatorAddons.reduce((sum,addon) => sum + Number(addon.view_count || 0),0);
+    const creatorDownloads = creatorAddons.reduce((sum,addon) => sum + Number(addon.download_count || 0),0);
     const avatar = safeHttpsUrl(creator.avatar_url);
     const own = state.user?.id === creatorId;
     host.innerHTML = '<div class="creator-profile-head">' +
       (avatar ? '<img src="' + escapeHTML(avatar) + '" alt="" class="creator-profile-avatar">' : '<span class="creator-profile-avatar creator-initial">' + escapeHTML((creator.username || 'P').slice(0,1).toUpperCase()) + '</span>') +
       '<div><span class="hub-kicker">' + escapeHTML(ft('creatorProfile')) + '</span><h3>' + escapeHTML(creator.username) + '</h3><p>' + escapeHTML(creator.bio || '') + '</p>' +
-      '<small>' + Number(stats.follower_count || 0).toLocaleString() + ' ' + escapeHTML(ft('followers')) + ' · ' + creatorAddons.length + ' ' + escapeHTML(ft('creatorAddons')) + '</small></div>' +
+      '<small>' + Number(stats.follower_count || 0).toLocaleString() + ' ' + escapeHTML(ft('followers')) + ' · ' + creatorAddons.length + ' ' + escapeHTML(ft('creatorAddons')) + ' · ' + creatorViews.toLocaleString() + ' ' + escapeHTML(ft('creatorViews')) + ' · ' + creatorDownloads.toLocaleString() + ' ' + escapeHTML(ft('creatorDownloads')) + '</small></div>' +
       (!own ? '<button class="primary-btn" id="creatorFollowButton" type="button" data-follow-creator="' + escapeHTML(creatorId) + '">' +
         (stats.is_following ? escapeHTML(ft('unfollowCreator')) : escapeHTML(ft('followCreator'))) + '</button>' : '') + '</div>' +
       (own ? '<form id="creatorProfileForm" class="hub-profile-form"><label>' + escapeHTML(ft('creatorBio')) + '</label><textarea class="field textarea" id="creatorBioInput" maxlength="500" placeholder="' + escapeHTML(ft('creatorBioPlaceholder')) + '">' + escapeHTML(creator.bio || '') + '</textarea>' +
