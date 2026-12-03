@@ -61,6 +61,7 @@
 
   const isOwner = () => currentRole === 'owner' && !profile?.is_suspended;
   const isAdmin = () => !profile?.is_suspended && (currentRole === 'admin' || currentRole === 'owner');
+  const canUploadAddons = () => !profile?.is_suspended && ['creator','admin','owner'].includes(currentRole);
   const isPremium = () => isOwner() || (!!profile && profile.plan === 'premium' && profile.premium_until && new Date(profile.premium_until).getTime() > Date.now());
 
   function showToast(message, kind = 'normal') {
@@ -339,7 +340,7 @@
     roleTag.textContent = isOwner() ? 'OWNER' : currentRole === 'admin' ? 'ADMIN' : '';
     $('menuName').textContent = guest ? 'Guest' : username;
     $('menuEmail').textContent = guest ? 'Browsing as guest' : currentUser.email;
-    $('profileStatus').textContent = guest ? 'Guest · Browse only' : profile?.is_suspended ? 'Account suspended' : isOwner() ? 'Owner · Full access' : isAdmin() ? 'Admin · Addon creator' : isPremium() ? `Premium active · until ${formatDate(profile.premium_until)}` : 'Free account';
+    $('profileStatus').textContent = guest ? 'Guest · Browse only' : profile?.is_suspended ? 'Account suspended' : isOwner() ? 'Owner · Full access' : isAdmin() ? 'Admin · Addon creator' : currentRole === 'creator' ? 'Approved creator · Upload your addons' : isPremium() ? `Premium active · until ${formatDate(profile.premium_until)}` : 'Free account';
     const accountId = profile?.account_id || '';
     $('accountIdMenu').hidden = guest || !accountId;
     $('menuAccountId').textContent = accountId || '—';
@@ -353,7 +354,7 @@
     $('signOutButton').hidden = guest;
     $('ownerPanelButton').hidden = !isOwner();
     $('ownerDashboardButton').hidden = !isOwner();
-    $('uploadButton').hidden = !isAdmin();
+    $('uploadButton').hidden = !canUploadAddons();
     $('downloadMeter').hidden = guest;
     if (!guest) {
       $('downloadCount').textContent = isPremium() ? 'Unlimited' : `${dailyUsage} / 5`;
@@ -705,7 +706,8 @@
   }
 
   function openUploadModal(addon=null) {
-    if (!isAdmin()) return;
+    if (!canUploadAddons()) return;
+    if (addon && !isOwner() && addon.creator_id !== currentUser?.id) { showToast('You can only edit your own addons.', 'error'); return; }
     currentEditAddon=addon;
     $('uploadForm').reset();$('coverPreviewWrap').hidden=true;$('coverPreviewImage').removeAttribute('src');
     $('uploadTitle').textContent=addon?'Edit addon details':'Upload an addon';
@@ -729,7 +731,7 @@
   }
   async function saveAddon(event) {
     event.preventDefault();
-    if (!isConnected || !isAdmin() || !currentUser) { setMessage('uploadMessage','Sign in with an Admin or Owner account after connecting Supabase.',true); return; }
+    if (!isConnected || !canUploadAddons() || !currentUser) { setMessage('uploadMessage','Your account needs Creator permission from the Owner before uploading.',true); return; }
     const button=$('publishAddonButton');button.disabled=true;setMessage('uploadMessage','Saving addon details…');
     try {
       const title=$('addonTitle').value.trim();
@@ -777,7 +779,7 @@
   }
   async function publishVersion(event) {
     event.preventDefault();
-    if(!isConnected||!currentUpdateAddon||!currentUser||!isAdmin())return;
+    if(!isConnected||!currentUpdateAddon||!currentUser||!canUploadAddons()||(!isOwner()&&currentUpdateAddon.creator_id!==currentUser.id))return;
     const driveId=parseDriveFileId($('newDriveFile').value);
     const fileName=$('newDriveFileName').value.trim();
     const sizeInput=$('newDriveFileSize').value.trim();
@@ -1105,10 +1107,11 @@
           account_id: profile.account_id,
           proof_path: uploadedPath,
           reference: transactionNote || null,
-          amount_mmk: 5000,
+          amount_mmk: Number($('premiumMonths').value) * 5000,
+          months: Number($('premiumMonths').value),
           status: 'pending'
         })
-        .select('id,account_id,proof_path,status,created_at')
+        .select('id,account_id,proof_path,status,created_at,months,amount_mmk')
         .single();
       if (error) throw error;
       if (!request?.id || request.proof_path !== uploadedPath) {
@@ -1140,7 +1143,7 @@
     if(tab==='users') {
       const {data,error}=await supabase.from('profiles').select('id,account_id,username,email,role,plan,premium_until,is_suspended').order('created_at',{ascending:false}).limit(100);
       if(error){$('ownerPanelContent').textContent=error.message;return;}
-      $('ownerPanelContent').innerHTML=`<div class="table-scroll"><table class="owner-table"><thead><tr><th>User / Account ID</th><th>Plan</th><th>Role</th><th>Access</th></tr></thead><tbody>${(data||[]).map(user=>`<tr><td><strong>${escapeHtml(user.username||user.email||'User')}</strong><br><span class="muted-inline">${escapeHtml(user.email||'')}</span><br><span class="account-id-inline">${escapeHtml(user.account_id||'—')}</span></td><td>${user.plan==='premium'&&user.premium_until&&new Date(user.premium_until)>new Date()?'Premium':'Free'}<br><button class="owner-action" data-premium-user="${escapeHtml(user.id)}" data-premium-active="${user.plan==='premium'&&user.premium_until&&new Date(user.premium_until)>new Date()?'true':'false'}">${user.plan==='premium'&&user.premium_until&&new Date(user.premium_until)>new Date()?'Remove':'Add 1 month'}</button></td><td><select data-role-user="${escapeHtml(user.id)}" ${user.role==='owner'?'disabled':''}><option value="user" ${user.role==='user'?'selected':''}>User</option><option value="admin" ${user.role==='admin'?'selected':''}>Admin</option></select></td><td>${user.role==='owner'?'Protected':`<button class="owner-action" data-suspend-user="${escapeHtml(user.id)}" data-suspended="${user.is_suspended?'true':'false'}">${user.is_suspended?'Restore':'Suspend'}</button>`}</td></tr>`).join('')}</tbody></table></div><p class="modal-footnote">The MineCyber ID is permanent and can be used to match payment receipts to an account.</p>`;
+      $('ownerPanelContent').innerHTML=`<div class="table-scroll"><table class="owner-table"><thead><tr><th>User / Account ID</th><th>Plan</th><th>Role</th><th>Access</th></tr></thead><tbody>${(data||[]).map(user=>`<tr><td><strong>${escapeHtml(user.username||user.email||'User')}</strong><br><span class="muted-inline">${escapeHtml(user.email||'')}</span><br><span class="account-id-inline">${escapeHtml(user.account_id||'—')}</span></td><td>${user.plan==='premium'&&user.premium_until&&new Date(user.premium_until)>new Date()?'Premium':'Free'}<br><button class="owner-action" data-premium-user="${escapeHtml(user.id)}" data-premium-active="${user.plan==='premium'&&user.premium_until&&new Date(user.premium_until)>new Date()?'true':'false'}">${user.plan==='premium'&&user.premium_until&&new Date(user.premium_until)>new Date()?'Remove':'Add 1 month'}</button></td><td><select data-role-user="${escapeHtml(user.id)}" ${user.role==='owner'?'disabled':''}><option value="user" ${user.role==='user'?'selected':''}>User</option><option value="creator" ${user.role==='creator'?'selected':''}>Creator · Upload own addons</option><option value="admin" ${user.role==='admin'?'selected':''}>Admin</option></select></td><td>${user.role==='owner'?'Protected':`<button class="owner-action" data-suspend-user="${escapeHtml(user.id)}" data-suspended="${user.is_suspended?'true':'false'}">${user.is_suspended?'Restore':'Suspend'}</button>`}</td></tr>`).join('')}</tbody></table></div><p class="modal-footnote">The MineCyber ID is permanent and can be used to match payment receipts to an account.</p>`;
       $('ownerPanelContent').querySelectorAll('[data-role-user]').forEach(select=>select.addEventListener('change',async()=>{const {error}=await supabase.rpc('set_user_role',{p_user_id:select.dataset.roleUser,p_role:select.value});if(error){showToast(error.message,'error');return;}showToast('User role updated.');}));
       $('ownerPanelContent').querySelectorAll('[data-suspend-user]').forEach(button=>button.addEventListener('click',async()=>{const suspend=button.dataset.suspended!=='true';if(!window.confirm(`${suspend?'Suspend':'Restore'} this account?`))return;const {error}=await supabase.rpc('set_user_suspension',{p_user_id:button.dataset.suspendUser,p_suspended:suspend});if(error){showToast(error.message,'error');return;}showToast(suspend?'Account suspended.':'Account restored.');await renderOwnerTab('users');}));
       $('ownerPanelContent').querySelectorAll('[data-premium-user]').forEach(button=>button.addEventListener('click',async()=>{const active=button.dataset.premiumActive!=='true';if(!window.confirm(`${active?'Grant one month of Premium':'Remove Premium from'} this account?`))return;const {error}=await supabase.rpc('set_user_premium',{p_user_id:button.dataset.premiumUser,p_active:active});if(error){showToast(error.message,'error');return;}showToast(active?'One month of Premium added.':'Premium removed.');await renderOwnerTab('users');}));
@@ -1148,7 +1151,7 @@
       $('ownerPanelContent').innerHTML = '<div class="payments-loading"><span class="loading-dot"></span> Loading pending payments and private proof images…</div>';
       const {data,error}=await supabase
         .from('premium_payment_requests')
-        .select('id,user_id,account_id,proof_path,reference,amount_mmk,status,created_at,profiles!premium_payment_requests_user_id_fkey(username,email,account_id)')
+        .select('id,user_id,account_id,proof_path,reference,amount_mmk,months,status,created_at,profiles!premium_payment_requests_user_id_fkey(username,email,account_id)')
         .eq('status','pending')
         .order('created_at',{ascending:true})
         .limit(50);
@@ -1194,7 +1197,7 @@
                   `}
                 </div>
                 <div class="request-actions">
-                  <button class="primary-button" data-review="approve" data-request="${escapeHtml(req.id)}">Approve · 1 month</button>
+                  <button class="primary-button" data-review="approve" data-request="${escapeHtml(req.id)}">Approve · ${Number(req.months||1)} month${Number(req.months||1)===1?'':'s'}</button>
                   <button class="owner-action" data-review="reject" data-request="${escapeHtml(req.id)}">Reject</button>
                 </div>
               </article>
