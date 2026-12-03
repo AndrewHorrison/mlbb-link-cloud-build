@@ -203,8 +203,15 @@
         </div>
       </div>
       <div class="price-card">
-        <div><span class="price-label">One month</span><strong>5,000 <small>MMK</small></strong></div>
+        <div><span class="price-label" id="premiumPlanLabel">1 month</span><strong><span id="premiumPrice">5,000</span> <small>MMK</small></strong></div>
         <span class="premium-pill">PREMIUM</span>
+      </div>
+      <div class="premium-duration-picker">
+        <label class="form-label" for="premiumMonths">Choose membership duration</label>
+        <select class="form-input" id="premiumMonths">
+          <option value="1">1 month · 5,000 MMK</option><option value="2">2 months · 10,000 MMK</option><option value="3">3 months · 15,000 MMK</option><option value="4">4 months · 20,000 MMK</option><option value="5">5 months · 25,000 MMK</option><option value="6">6 months · 30,000 MMK</option><option value="7">7 months · 35,000 MMK</option><option value="8">8 months · 40,000 MMK</option><option value="9">9 months · 45,000 MMK</option><option value="10">10 months · 50,000 MMK</option><option value="11">11 months · 55,000 MMK</option><option value="12">12 months · 60,000 MMK</option>
+        </select>
+        <p class="modal-footnote">Select any plan from 1 to 12 months. Your selected amount is attached to your payment request.</p>
       </div>
       <div class="payment-account-card">
         <div class="payment-account-copy">
@@ -216,7 +223,7 @@
       </div>
       <div id="premiumPaymentArea">
         <div class="payment-section-heading">1. Choose your payment app</div>
-        <p class="payment-note">Send <strong>5,000 MMK</strong> to the phone number below using either wallet. Then choose the wallet you used and upload your payment screenshot.</p>
+        <p class="payment-note">Send the selected Premium plan amount to the phone number below using either wallet. Then choose the wallet you used and upload your payment screenshot.</p>
         <div class="payment-highlight" aria-label="Accepted payment methods and payment number">
           <div class="payment-brand-grid">
             <a class="payment-brand-card kpay-card" href="https://play.google.com/store/apps/details?id=com.kbzbank.kpaycustomer" target="_blank" rel="noopener noreferrer" aria-label="Open KBZPay on Google Play">
