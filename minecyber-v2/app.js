@@ -221,7 +221,7 @@
       updates:'Update center', updatesDescription:'New versions from addons you follow.',
       creators:'Creators', creatorsDescription:'Discover and follow addon creators.',
       community:'Community feed', communityDescription:'Share Minecraft builds, screenshots and addon recommendations.',
-      favorites:'Favorites', collections:'Collections', createCollection:'Create collection', collectionName:'Collection name',
+      favorites:'Favorites', collections:'Collections', createCollection:'Create collection', collectionName:'Collection name', deleteCollection:'Delete collection',
       noFavorites:'No saved addons yet.', noCollections:'Create a collection to organize addons.',
       addCurrentAddon:'Add this addon to a collection', addToCollection:'Add to collection', added:'Added',
       remove:'Remove', favorite:'Save', unfavorite:'Saved', followAddon:'Follow updates', unfollowAddon:'Following updates',
@@ -232,7 +232,7 @@
       creatorAddons:'Published addons', noCreatorAddons:'This creator has not published any addons yet.',
       reviews:'Ratings & reviews', writeReview:'Write a review', rating:'Your rating', reviewPlaceholder:'Share your experience with this addon…',
       submitReview:'Post review', noReviews:'No reviews yet. Be the first to review this addon.',
-      report:'Report', reportAddon:'Report this addon', reportReason:'What is the problem?', reportDetails:'Additional details',
+      report:'Report', reportAddon:'Report this addon', reportDescription:'Send a report to the Owner for review.', selectReason:'Choose reason', reportReason:'What is the problem?', reportDetails:'Additional details',
       reportDetailsPlaceholder:'Tell the Owner what happened…', sendReport:'Send report', reportSent:'Thanks. Your report was sent to the Owner.',
       broken_download:'Broken download', misleading:'Misleading description', malware:'Suspicious or harmful file',
       compatibility:'Compatibility problem', copyright:'Copyright concern', other:'Other',
@@ -253,7 +253,7 @@
       updates:'Update အသိပေးချက်', updatesDescription:'Follow လုပ်ထားသော Addon များ၏ Version အသစ်များ။',
       creators:'ဖန်တီးသူများ', creatorsDescription:'Addon ဖန်တီးသူများကို ရှာဖွေပြီး Follow လုပ်ပါ။',
       community:'ကွန်မြူနတီ Feed', communityDescription:'Minecraft Build၊ Screenshot နှင့် Addon အကြံပြုချက်များ မျှဝေပါ။',
-      favorites:'နှစ်သက်ရာများ', collections:'Collection များ', createCollection:'Collection အသစ်ဖန်တီးရန်', collectionName:'Collection အမည်',
+      favorites:'နှစ်သက်ရာများ', collections:'Collection များ', createCollection:'Collection အသစ်ဖန်တီးရန်', collectionName:'Collection အမည်', deleteCollection:'Collection ဖျက်ရန်',
       noFavorites:'သိမ်းထားသော Addon မရှိသေးပါ။', noCollections:'Addon များ စုစည်းရန် Collection တစ်ခု ဖန်တီးပါ။',
       addCurrentAddon:'ဤ Addon ကို Collection ထဲထည့်ပါ', addToCollection:'Collection ထဲထည့်ရန်', added:'ထည့်ပြီးပါပြီ',
       remove:'ဖယ်ရှားရန်', favorite:'သိမ်းရန်', unfavorite:'သိမ်းထားပြီး', followAddon:'Version အသစ် Follow လုပ်ရန်', unfollowAddon:'Follow လုပ်ထားသည်',
@@ -265,7 +265,7 @@
       reviews:'အဆင့်သတ်မှတ်ချက်နှင့် သုံးသပ်ချက်', writeReview:'သုံးသပ်ချက်ရေးရန်', rating:'သင့်အဆင့်သတ်မှတ်ချက်',
       reviewPlaceholder:'ဤ Addon အကြောင်း အတွေ့အကြုံကို မျှဝေပါ…', submitReview:'သုံးသပ်ချက်တင်ရန်',
       noReviews:'သုံးသပ်ချက် မရှိသေးပါ။ ပထမဆုံး ရေးပေးပါ။',
-      report:'တိုင်ကြားရန်', reportAddon:'ဤ Addon ကို တိုင်ကြားရန်', reportReason:'ပြဿနာက ဘာလဲ။', reportDetails:'အသေးစိတ်',
+      report:'တိုင်ကြားရန်', reportAddon:'ဤ Addon ကို တိုင်ကြားရန်', reportDescription:'စစ်ဆေးရန် Owner ထံ တိုင်ကြားချက်ပို့ပါ။', selectReason:'အကြောင်းရင်း ရွေးပါ', reportReason:'ပြဿနာက ဘာလဲ။', reportDetails:'အသေးစိတ်',
       reportDetailsPlaceholder:'ဖြစ်ပျက်ခဲ့သည်ကို Owner ထံ ရှင်းပြပါ…', sendReport:'တိုင်ကြားချက်ပို့ရန်', reportSent:'ကျေးဇူးတင်ပါတယ်။ တိုင်ကြားချက်ကို Owner ထံ ပို့ပြီးပါပြီ။',
       broken_download:'Download မရပါ', misleading:'ဖော်ပြချက် မှားယွင်းနေသည်', malware:'အန္တရာယ်ရှိနိုင်သော ဖိုင်',
       compatibility:'Minecraft Version မကိုက်ညီပါ', copyright:'မူပိုင်ခွင့်ဆိုင်ရာ ပြဿနာ', other:'အခြား',
@@ -476,11 +476,12 @@
       '<button class="primary-btn" type="submit">' + escapeHTML(ft('createCollection')) + '</button></form>' +
       (collections.length ? '<div class="hub-collections">' + collections.map(collection => {
         const entries = itemRows.filter(row => row.collection_id === collection.id).map(row => state.addons.find(addon => addon.id === row.addon_id)).filter(Boolean);
-        const targetButton = target && !collectionAddonIds.has(target.id)
+        const hasTarget = target && itemRows.some(row => row.collection_id === collection.id && row.addon_id === target.id);
+        const targetButton = target && !hasTarget
           ? '<button class="hub-small-action" type="button" data-add-collection="' + escapeHTML(collection.id) + '" data-addon-id="' + escapeHTML(target.id) + '">' + escapeHTML(ft('addToCollection')) + '</button>'
           : '';
         return '<details class="hub-collection"><summary><strong>' + escapeHTML(collection.name) + '</strong><span>' + entries.length + ' · ' + escapeHTML(ft('saved')) + '</span></summary>' +
-          targetButton + (entries.length ? '<div class="hub-collection-items">' + entries.map(addon =>
+          '<button class="hub-small-action hub-delete-collection" type="button" data-delete-collection="' + escapeHTML(collection.id) + '">' + escapeHTML(ft('deleteCollection')) + '</button>' + targetButton + (entries.length ? '<div class="hub-collection-items">' + entries.map(addon =>
             '<div class="hub-collection-item"><button type="button" data-hub-addon="' + escapeHTML(addon.id) + '">' + escapeHTML(addon.title) + '</button>' +
             '<button type="button" class="hub-icon-action" data-remove-collection-item="' + escapeHTML(collection.id) + '|' + escapeHTML(addon.id) + '" aria-label="' + escapeHTML(ft('remove')) + '">×</button></div>'
           ).join('') + '</div>' : '<p class="hub-empty">' + escapeHTML(ft('noFavorites')) + '</p>') + '</details>';
@@ -515,6 +516,13 @@
       if (add) {
         const {error} = await state.client.from('addon_collection_items').upsert({collection_id:add.dataset.addCollection,addon_id:add.dataset.addonId},{onConflict:'collection_id,addon_id'});
         if (error) notify(error.message,true); else { notify(ft('added')); await renderHubSaved(host); }
+        return;
+      }
+      const deleteCollection = event.target.closest('[data-delete-collection]');
+      if (deleteCollection) {
+        if (!window.confirm(ft('deleteCollection') + '?')) return;
+        const {error} = await state.client.from('addon_collections').delete().eq('id',deleteCollection.dataset.deleteCollection).eq('user_id',state.user.id);
+        if (error) notify(error.message,true); else await renderHubSaved(host);
         return;
       }
       const removeItem = event.target.closest('[data-remove-collection-item]');
@@ -958,6 +966,8 @@
     $('communityHubButton').textContent = ft('communityHub');
     $('menuHub').textContent = ft('mySpace');
     $('ownerReportsTab').textContent = ft('reportQueue');
+    document.querySelectorAll('[data-feature-i18n]').forEach(node => { node.textContent = ft(node.dataset.featureI18n); });
+    document.querySelectorAll('[data-feature-i18n-placeholder]').forEach(node => { node.placeholder = ft(node.dataset.featureI18nPlaceholder); });
     document.querySelectorAll('[data-hub-tab]').forEach(button => { const labels = {saved:ft('saved'),updates:ft('updates'),creators:ft('creators'),community:ft('community')}; button.textContent = labels[button.dataset.hubTab] || button.textContent; });
     $('menuHistory').hidden = guest;
     $('menuPremium').hidden = false;
