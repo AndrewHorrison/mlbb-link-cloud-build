@@ -178,6 +178,46 @@ function driveFailureCode(status: number, errorText: string): string {
   return serviceDisabled ? 'GOOGLE_DRIVE_API_DISABLED' : 'GOOGLE_DRIVE_FILE_NOT_ACCESSIBLE';
 }
 
+async function getDriveFileSize(accessToken: string, fileId: string): Promise<number> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 25_000);
+  let response: Response;
+  try {
+    response = await fetch(
+      'https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(fileId) +
+        '?fields=id%2Csize%2Ctrashed&supportsAllDrives=true',
+      {
+        headers: { Authorization: 'Bearer ' + accessToken },
+        signal: controller.signal,
+      },
+    );
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new Error('GOOGLE_DRIVE_DOWNLOAD_RETRY');
+    }
+    throw new Error('GOOGLE_DRIVE_FILE_METADATA_FAILED');
+  } finally {
+    clearTimeout(timer);
+  }
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    if (response.status === 429 || response.status >= 500) {
+      throw new Error('GOOGLE_DRIVE_DOWNLOAD_RETRY');
+    }
+    throw new Error(driveFailureCode(response.status, errorText));
+  }
+
+  const metadata = await response.json();
+  if (metadata?.trashed) throw new Error('GOOGLE_DRIVE_FILE_NOT_ACCESSIBLE');
+  const fileSize = Number(metadata?.size);
+  if (!Number.isSafeInteger(fileSize) || fileSize <= 0) {
+    throw new Error('GOOGLE_DRIVE_FILE_SIZE_MISSING');
+  }
+  if (fileSize > MAX_ADDON_BYTES) throw new Error('ADDON_FILE_TOO_LARGE');
+  return fileSize;
+}
+
 Deno.serve(async (request: Request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (request.method !== 'POST') return json({ error: 'METHOD_NOT_ALLOWED' }, 405);
@@ -309,37 +349,65 @@ Deno.serve(async (request: Request) => {
     }
 
     const fileId = String(reservation?.drive_file_id || '');
-    const fileSize = Number(reservation?.file_size || 0);
     const downloadId = String(reservation?.download_id || '');
-    if (!/^[A-Za-z0-9_-]{10,}$/.test(fileId) ||
-        !Number.isSafeInteger(fileSize) || fileSize <= 0 || fileSize > MAX_ADDON_BYTES ||
-        !/^[0-9a-f-]{36}$/i.test(downloadId)) {
-      if (downloadId) {
-        const { error } = await adminClient.rpc('rollback_failed_download', { p_download_id: downloadId });
-        if (error) console.error('Invalid addon download reservation rollback failed:', error.message);
-      }
-      return json({ error: fileSize > MAX_ADDON_BYTES ? 'ADDON_FILE_TOO_LARGE' : 'ADDON_FILE_SIZE_MISSING' }, 500);
+    const previousFileSize = Number(reservation?.file_size || 0);
+    const rollbackReservation = async () => {
+      if (!downloadId) return;
+      const { error } = await adminClient.rpc('rollback_failed_download', { p_download_id: downloadId });
+      if (error) console.error('Download reservation rollback failed:', error.message);
+    };
+
+    if (!/^[A-Za-z0-9_-]{10,}$/.test(fileId) || !/^[0-9a-f-]{36}$/i.test(downloadId)) {
+      await rollbackReservation();
+      return json({ error: 'ADDON_FILE_METADATA_INVALID' }, 500);
     }
 
-    const payload = {
-      userId: userData.user.id,
-      addonId,
-      fileId,
-      fileName: safeFileName(reservation.file_name),
-      fileSize,
-      downloadCount: Number(reservation.download_count ?? 0),
-      downloadId,
-      exp: Math.floor(Date.now() / 1000) + DOWNLOAD_TOKEN_TTL_SECONDS,
-    };
-    const downloadToken = await signDownloadToken(payload, serviceKey);
-    return json({
-      downloadToken,
-      fileName: payload.fileName,
-      fileSize,
-      chunkSize: CHUNK_BYTES,
-      downloadCount: payload.downloadCount,
-      expiresIn: DOWNLOAD_TOKEN_TTL_SECONDS,
-    });
+    try {
+      // The size entered in the owner form is only an estimate. Google Drive is
+      // the source of truth, otherwise a stale size truncates the final chunks.
+      const accessToken = await getDriveAccessToken();
+      const fileSize = await getDriveFileSize(accessToken, fileId);
+
+      if (fileSize !== previousFileSize) {
+        const { error: syncError } = await adminClient
+          .from('addons')
+          .update({ file_size: fileSize })
+          .eq('id', addonId);
+        if (syncError) {
+          console.error('Could not sync the actual Google Drive file size:', syncError.message);
+        } else {
+          console.info('Synced addon file size from Google Drive metadata:', addonId, previousFileSize, fileSize);
+        }
+      }
+
+      const payload = {
+        userId: userData.user.id,
+        addonId,
+        fileId,
+        fileName: safeFileName(reservation.file_name),
+        fileSize,
+        downloadCount: Number(reservation.download_count ?? 0),
+        downloadId,
+        exp: Math.floor(Date.now() / 1000) + DOWNLOAD_TOKEN_TTL_SECONDS,
+      };
+      const downloadToken = await signDownloadToken(payload, serviceKey);
+      return json({
+        downloadToken,
+        fileName: payload.fileName,
+        fileSize,
+        chunkSize: CHUNK_BYTES,
+        downloadCount: payload.downloadCount,
+        expiresIn: DOWNLOAD_TOKEN_TTL_SECONDS,
+      });
+    } catch (error) {
+      await rollbackReservation();
+      const code = error instanceof Error ? error.message : 'GOOGLE_DRIVE_FILE_METADATA_FAILED';
+      const status = code === 'ADDON_FILE_TOO_LARGE' ? 413
+        : code === 'GOOGLE_DRIVE_API_DISABLED' ? 503
+        : 502;
+      console.error('Could not verify Google Drive file metadata:', code);
+      return json({ error: code }, status);
+    }
   }
 
   // Compatibility for older cached clients that still request one streamed body.
