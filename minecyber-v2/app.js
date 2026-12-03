@@ -556,12 +556,11 @@
   async function renderHubCreators(host) {
     const [profilesResult,followsResult] = await Promise.all([
       state.client.from('creator_public_profiles').select('user_id,username,bio,avatar_url').order('username',{ascending:true}).limit(200),
-      state.client.from('creator_follows').select('creator_id')
+      state.client.rpc('get_creator_follow_counts')
     ]);
     if (profilesResult.error) throw profilesResult.error;
     if (followsResult.error) throw followsResult.error;
-    const followCounts = new Map();
-    (followsResult.data || []).forEach(row => followCounts.set(row.creator_id,(followCounts.get(row.creator_id) || 0)+1));
+    const followCounts = new Map((followsResult.data || []).map(row => [row.creator_id,Number(row.follower_count || 0)]));
     const creators = profilesResult.data || [];
     host.innerHTML = '<div class="hub-section-intro"><h3>' + escapeHTML(ft('creators')) + '</h3><p>' + escapeHTML(ft('creatorsDescription')) + '</p></div>' +
       (creators.length ? '<div class="hub-creator-grid">' + creators.map(creator => {
@@ -592,27 +591,25 @@
       .select('user_id,username,bio,avatar_url').eq('user_id',creatorId).maybeSingle();
     if (error) throw error;
     if (!creator) { host.textContent = ft('creatorNotFound'); return; }
-    const [followersResult,followingResult] = await Promise.all([
-      state.client.from('creator_follows').select('follower_id',{count:'exact',head:true}).eq('creator_id',creatorId),
-      state.user ? state.client.from('creator_follows').select('creator_id').eq('follower_id',state.user.id).eq('creator_id',creatorId).maybeSingle() : Promise.resolve({data:null,error:null})
-    ]);
-    if (followersResult.error) throw followersResult.error;
-    if (followingResult.error) throw followingResult.error;
+    const {data:statsRows,error:statsError} = await state.client.rpc('get_creator_follow_stats',{p_creator_id:creatorId});
+    if (statsError) throw statsError;
+    const stats = Array.isArray(statsRows) ? (statsRows[0] || {}) : (statsRows || {});
     const creatorAddons = state.addons.filter(addon => addon.creator_id === creatorId);
     const avatar = safeHttpsUrl(creator.avatar_url);
     const own = state.user?.id === creatorId;
     host.innerHTML = '<div class="creator-profile-head">' +
       (avatar ? '<img src="' + escapeHTML(avatar) + '" alt="" class="creator-profile-avatar">' : '<span class="creator-profile-avatar creator-initial">' + escapeHTML((creator.username || 'P').slice(0,1).toUpperCase()) + '</span>') +
       '<div><span class="hub-kicker">' + escapeHTML(ft('creatorProfile')) + '</span><h3>' + escapeHTML(creator.username) + '</h3><p>' + escapeHTML(creator.bio || '') + '</p>' +
-      '<small>' + Number(followersResult.count || 0).toLocaleString() + ' ' + escapeHTML(ft('followers')) + ' · ' + creatorAddons.length + ' ' + escapeHTML(ft('creatorAddons')) + '</small></div>' +
+      '<small>' + Number(stats.follower_count || 0).toLocaleString() + ' ' + escapeHTML(ft('followers')) + ' · ' + creatorAddons.length + ' ' + escapeHTML(ft('creatorAddons')) + '</small></div>' +
       (!own ? '<button class="primary-btn" id="creatorFollowButton" type="button" data-follow-creator="' + escapeHTML(creatorId) + '">' +
-        (followingResult.data ? escapeHTML(ft('unfollowCreator')) : escapeHTML(ft('followCreator'))) + '</button>' : '') + '</div>' +
+        (stats.is_following ? escapeHTML(ft('unfollowCreator')) : escapeHTML(ft('followCreator'))) + '</button>' : '') + '</div>' +
       (own ? '<form id="creatorProfileForm" class="hub-profile-form"><label>' + escapeHTML(ft('creatorBio')) + '</label><textarea class="field textarea" id="creatorBioInput" maxlength="500" placeholder="' + escapeHTML(ft('creatorBioPlaceholder')) + '">' + escapeHTML(creator.bio || '') + '</textarea>' +
         '<button class="primary-btn" type="submit">' + escapeHTML(ft('saveProfile')) + '</button></form>' : '') +
       '<section class="hub-section"><h3>' + escapeHTML(ft('creatorAddons')) + '</h3>' +
       (creatorAddons.length ? '<div class="hub-addon-list">' + creatorAddons.map(addon => addonMiniCard(addon)).join('') + '</div>' : '<p class="hub-empty">' + escapeHTML(ft('noCreatorAddons')) + '</p>') + '</section>';
-    $('creatorFollowButton')?.addEventListener('click',async buttonEvent => {
-      const already = !!followingResult.data;
+    $('creatorFollowButton')?.addEventListener('click',async () => {
+      if (!requireFeatureLogin()) return;
+      const already = !!stats.is_following;
       const action = already
         ? state.client.from('creator_follows').delete().eq('follower_id',state.user.id).eq('creator_id',creatorId)
         : state.client.from('creator_follows').insert({follower_id:state.user.id,creator_id:creatorId});
@@ -632,36 +629,39 @@
       if (addon) { closeModal('communityModal'); openDetail(addon); }
     }));
   }
-
   async function renderCommunityFeed(host) {
     const {data:posts,error} = await state.client.from('community_posts')
       .select('id,user_id,body,image_url,created_at').eq('status','published').order('created_at',{ascending:false}).limit(30);
     if (error) throw error;
     const rows = posts || [];
-    const ids = rows.map(row => row.user_id);
+    const authorIds = rows.map(row => row.user_id);
     const postIds = rows.map(row => row.id);
-    const [profilesResult,commentsResult,likesResult] = await Promise.all([
-      ids.length ? state.client.from('creator_public_profiles').select('user_id,username,avatar_url').in('user_id',ids) : Promise.resolve({data:[],error:null}),
+    const [commentsResult,statsResult] = await Promise.all([
       postIds.length ? state.client.from('community_comments').select('id,post_id,user_id,body,created_at').in('post_id',postIds).order('created_at',{ascending:true}) : Promise.resolve({data:[],error:null}),
-      postIds.length ? state.client.from('community_likes').select('post_id,user_id').in('post_id',postIds) : Promise.resolve({data:[],error:null})
+      postIds.length ? state.client.rpc('get_community_post_stats',{p_post_ids:postIds}) : Promise.resolve({data:[],error:null})
     ]);
-    const failed = [profilesResult,commentsResult,likesResult].find(result => result.error);
-    if (failed) throw failed.error;
-    const profileMap = new Map((profilesResult.data || []).map(row => [row.user_id,row]));
-    const likes = likesResult.data || [];
+    if (commentsResult.error) throw commentsResult.error;
+    if (statsResult.error) throw statsResult.error;
     const comments = commentsResult.data || [];
+    const stats = new Map((statsResult.data || []).map(row => [row.post_id,row]));
+    const profileIds = [...new Set([...authorIds,...comments.map(row => row.user_id)])];
+    const profilesResult = profileIds.length
+      ? await state.client.from('creator_public_profiles').select('user_id,username,avatar_url').in('user_id',profileIds)
+      : {data:[],error:null};
+    if (profilesResult.error) throw profilesResult.error;
+    const profileMap = new Map((profilesResult.data || []).map(row => [row.user_id,row]));
     const postMarkup = rows.map(post => {
       const author = profileMap.get(post.user_id);
       const postComments = comments.filter(row => row.post_id === post.id);
-      const postLikes = likes.filter(row => row.post_id === post.id);
-      const liked = state.user && postLikes.some(row => row.user_id === state.user.id);
+      const postStats = stats.get(post.id) || {};
+      const liked = !!postStats.liked_by_me;
       const image = safeHttpsUrl(post.image_url);
       return '<article class="community-post"><div class="community-post-head"><button type="button" data-open-creator="' + escapeHTML(post.user_id) + '">' +
         escapeHTML(author?.username || 'Player') + '</button><small>' + escapeHTML(formatDate(post.created_at)) + '</small>' +
         (state.user?.id === post.user_id || isOwner() ? '<button class="hub-icon-action" type="button" data-delete-post="' + escapeHTML(post.id) + '" aria-label="' + escapeHTML(ft('deletePost')) + '">×</button>' : '') +
         '</div><p class="community-post-body">' + escapeHTML(post.body).replace(/\n/g,'<br>') + '</p>' +
         (image ? '<a class="community-post-image" href="' + escapeHTML(image) + '" target="_blank" rel="noopener"><img src="' + escapeHTML(image) + '" alt="Community screenshot" loading="lazy"></a>' : '') +
-        '<div class="community-post-actions"><button type="button" data-post-like="' + escapeHTML(post.id) + '">' + (liked ? '♥ ' + escapeHTML(ft('liked')) : '♡ ' + escapeHTML(ft('like'))) + ' · ' + postLikes.length + '</button>' +
+        '<div class="community-post-actions"><button type="button" data-post-like="' + escapeHTML(post.id) + '">' + (liked ? '♥ ' + escapeHTML(ft('liked')) : '♡ ' + escapeHTML(ft('like'))) + ' · ' + Number(postStats.like_count || 0).toLocaleString() + '</button>' +
         '<span>' + postComments.length + ' ' + escapeHTML(ft('comment')) + '</span></div>' +
         '<div class="community-comments">' + postComments.map(comment => '<div class="community-comment"><strong>' +
           escapeHTML(profileMap.get(comment.user_id)?.username || 'Player') + '</strong><span>' + escapeHTML(comment.body) + '</span>' +
@@ -686,7 +686,7 @@
       if (like) {
         if (!requireFeatureLogin()) return;
         const postId = like.dataset.postLike;
-        const existing = likes.some(row => row.post_id === postId && row.user_id === state.user.id);
+        const existing = !!stats.get(postId)?.liked_by_me;
         const response = existing
           ? await state.client.from('community_likes').delete().eq('post_id',postId).eq('user_id',state.user.id)
           : await state.client.from('community_likes').insert({post_id:postId,user_id:state.user.id});
@@ -709,7 +709,6 @@
       if (commentError) notify(commentError.message,true); else await renderCommunityFeed(host);
     }));
   }
-
   async function submitCommunityPost(event) {
     event.preventDefault();
     if (!requireFeatureLogin()) return;
