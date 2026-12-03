@@ -9,11 +9,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=download-progress-lightbox-20261201-1">
+  <link rel="stylesheet" href="style.css?v=community-features-20261204-1">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2" defer></script>
   <script src="config.js?v=minecyber-v2-13" defer></script>
   <script src="download-worker/StreamSaver.js?v=2.0.5-minecyber" defer></script>
-  <script src="app.js?v=large-stream-download-20261204-1" defer></script>
+  <script src="app.js?v=community-features-20261204-1" defer></script>
 </head>
 <body>
   <div class="glow glow-a" aria-hidden="true"></div>
@@ -30,7 +30,8 @@
         <kbd>/</kbd>
       </label>
       <nav class="header-actions" aria-label="Main navigation">
-        <button class="ghost-btn premium-nav" id="premiumButton" data-i18n="premium">Premium</button>
+        <button class="ghost-btn" id="communityHubButton" type="button">Community</button>
+      <button class="ghost-btn premium-nav" id="premiumButton" data-i18n="premium">Premium</button>
         <button class="icon-btn" id="glassToggle" type="button" aria-label="Toggle glass" title="Liquid Glass">◐</button>
         <button class="lang-btn" id="languageToggle" type="button" aria-label="Change language">မြန်မာ</button>
         <button class="account-btn" id="accountButton" type="button" aria-controls="accountMenu" aria-expanded="false">
@@ -62,6 +63,7 @@
       </div>
       <button class="menu-action" id="menuPremium" type="button" data-i18n="premiumMembership">Premium membership</button>
       <button class="menu-action" id="menuHistory" type="button" hidden data-i18n="downloadHistory">Download history</button>
+      <button class="menu-action" id="menuHub" type="button">My MineCyber</button>
       <button class="menu-action" id="menuOwner" type="button" hidden data-i18n="ownerPanel">Owner panel</button>
       <button class="menu-action danger" id="signOutButton" type="button" hidden data-i18n="signOut">Sign out</button>
       <button class="menu-action" id="menuSignIn" type="button" data-i18n="signIn">Sign in</button>
@@ -106,6 +108,7 @@
         <button class="filter-chip" data-category="Skins" data-i18n="skins">Skins</button>
         <button class="filter-chip" data-category="Shaders" data-i18n="shaders">Shaders</button>
       </div>
+      <div class="version-filter"><label for="versionFilter" data-feature-i18n="compatibilityFilter">Minecraft version</label><select class="field" id="versionFilter"><option value="">All Minecraft versions</option></select></div>
       <div id="libraryError" class="notice error-notice" hidden></div>
       <div id="addonGrid" class="addon-grid" aria-live="polite">
         <div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div>
@@ -320,8 +323,44 @@
         <button class="tab" data-owner-tab="addons" data-i18n="addons">Addons</button>
         <button class="tab" data-owner-tab="analytics" data-i18n="analytics">Analytics</button>
         <button class="tab" data-owner-tab="activity" data-i18n="activity">Activity</button>
+        <button class="tab" id="ownerReportsTab" data-owner-tab="reports" type="button">Reports</button>
       </div>
       <div id="ownerPanelContent" class="owner-content"><p data-i18n="loading">Loading…</p></div>
+    </section>
+  </div>
+
+
+  <div class="modal-backdrop" id="communityModal" hidden>
+    <section class="modal modal-wide glass-surface community-modal" role="dialog" aria-modal="true" aria-labelledby="communityModalTitle">
+      <button class="modal-close" data-close="communityModal" aria-label="Close">×</button>
+      <div class="owner-modal-heading"><div><div class="modal-kicker">MINECYBER</div><h2 id="communityModalTitle">My MineCyber</h2></div></div>
+      <div class="tabs hub-tabs">
+        <button class="tab active" data-hub-tab="saved" type="button">Saved</button>
+        <button class="tab" data-hub-tab="updates" type="button">Updates</button>
+        <button class="tab" data-hub-tab="creators" type="button">Creators</button>
+        <button class="tab" data-hub-tab="community" type="button">Community</button>
+      </div>
+      <div id="hubPanelContent" class="hub-content"><p>Loading…</p></div>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="reportModal" hidden>
+    <section class="modal glass-surface" role="dialog" aria-modal="true" aria-labelledby="reportModalTitle">
+      <button class="modal-close" data-close="reportModal" aria-label="Close">×</button>
+      <div class="modal-kicker">MINECYBER SAFETY</div><h2 id="reportModalTitle" data-feature-i18n="reportAddon">Report addon</h2>
+      <p class="modal-description" data-feature-i18n="reportDescription">Send a report to the Owner for review.</p>
+      <form id="addonReportForm">
+        <label class="field-label" for="addonReportReason" data-feature-i18n="reportReason">Reason</label>
+        <select class="field" id="addonReportReason" required>
+          <option value="" data-feature-i18n="selectReason">Choose reason</option><option value="broken_download" data-feature-i18n="broken_download">Broken download</option>
+          <option value="misleading" data-feature-i18n="misleading">Misleading description</option><option value="malware" data-feature-i18n="malware">Suspicious or harmful file</option>
+          <option value="compatibility" data-feature-i18n="compatibility">Compatibility problem</option><option value="copyright" data-feature-i18n="copyright">Copyright concern</option><option value="other" data-feature-i18n="other">Other</option>
+        </select>
+        <label class="field-label" for="addonReportDetails" data-feature-i18n="reportDetails">Additional details</label>
+        <textarea class="field textarea" id="addonReportDetails" rows="4" maxlength="1500" placeholder="Tell the Owner what happened…" data-feature-i18n-placeholder="reportDetailsPlaceholder"></textarea>
+        <button class="primary-btn full-width" type="submit" data-feature-i18n="sendReport">Send report</button>
+      </form>
+      <div class="form-message" id="addonReportMessage" role="status"></div>
     </section>
   </div>
 
