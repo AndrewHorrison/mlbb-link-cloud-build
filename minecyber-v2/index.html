@@ -108,7 +108,7 @@
         <button class="filter-chip" data-category="Skins" data-i18n="skins">Skins</button>
         <button class="filter-chip" data-category="Shaders" data-i18n="shaders">Shaders</button>
       </div>
-      <div class="version-filter"><label for="versionFilter">Minecraft version</label><select class="field" id="versionFilter"><option value="">All Minecraft versions</option></select></div>
+      <div class="version-filter"><label for="versionFilter" data-feature-i18n="compatibilityFilter">Minecraft version</label><select class="field" id="versionFilter"><option value="">All Minecraft versions</option></select></div>
       <div id="libraryError" class="notice error-notice" hidden></div>
       <div id="addonGrid" class="addon-grid" aria-live="polite">
         <div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div>
@@ -347,18 +347,18 @@
   <div class="modal-backdrop" id="reportModal" hidden>
     <section class="modal glass-surface" role="dialog" aria-modal="true" aria-labelledby="reportModalTitle">
       <button class="modal-close" data-close="reportModal" aria-label="Close">×</button>
-      <div class="modal-kicker">MINECYBER SAFETY</div><h2 id="reportModalTitle">Report addon</h2>
-      <p class="modal-description">Send a report to the Owner for review.</p>
+      <div class="modal-kicker">MINECYBER SAFETY</div><h2 id="reportModalTitle" data-feature-i18n="reportAddon">Report addon</h2>
+      <p class="modal-description" data-feature-i18n="reportDescription">Send a report to the Owner for review.</p>
       <form id="addonReportForm">
-        <label class="field-label" for="addonReportReason">Reason</label>
+        <label class="field-label" for="addonReportReason" data-feature-i18n="reportReason">Reason</label>
         <select class="field" id="addonReportReason" required>
-          <option value="">Choose reason</option><option value="broken_download">Broken download</option>
-          <option value="misleading">Misleading description</option><option value="malware">Suspicious or harmful file</option>
-          <option value="compatibility">Compatibility problem</option><option value="copyright">Copyright concern</option><option value="other">Other</option>
+          <option value="" data-feature-i18n="selectReason">Choose reason</option><option value="broken_download" data-feature-i18n="broken_download">Broken download</option>
+          <option value="misleading" data-feature-i18n="misleading">Misleading description</option><option value="malware" data-feature-i18n="malware">Suspicious or harmful file</option>
+          <option value="compatibility" data-feature-i18n="compatibility">Compatibility problem</option><option value="copyright" data-feature-i18n="copyright">Copyright concern</option><option value="other" data-feature-i18n="other">Other</option>
         </select>
-        <label class="field-label" for="addonReportDetails">Additional details</label>
-        <textarea class="field textarea" id="addonReportDetails" rows="4" maxlength="1500" placeholder="Tell the Owner what happened…"></textarea>
-        <button class="primary-btn full-width" type="submit">Send report</button>
+        <label class="field-label" for="addonReportDetails" data-feature-i18n="reportDetails">Additional details</label>
+        <textarea class="field textarea" id="addonReportDetails" rows="4" maxlength="1500" placeholder="Tell the Owner what happened…" data-feature-i18n-placeholder="reportDetailsPlaceholder"></textarea>
+        <button class="primary-btn full-width" type="submit" data-feature-i18n="sendReport">Send report</button>
       </form>
       <div class="form-message" id="addonReportMessage" role="status"></div>
     </section>
