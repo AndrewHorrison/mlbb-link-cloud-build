@@ -4,7 +4,7 @@
   const $ = (id) => document.getElementById(id);
   const state = {
     client: null, connected: false, user: null, profile: null, profileLoading: false, profileError: '', addons: [],
-    category: 'All', search: '', sort: 'newest', lang: 'en', glass: true,
+    category: 'All', search: '', sort: 'newest', lang: 'en', glass: true, minecraftVersion: '', hubTab: 'saved', activeCreatorId: null, collectionTargetAddonId: null, reportAddonId: null,
     selectedAddon: null, editingAddon: null, authMode: 'signin', ownerTab: 'users',
     addonsLoaded: false, addonsLoadPromise: null, uploading: false,
     galleryFiles: [], galleryRemovedPaths: new Set(), galleryPreviewUrls: [],
@@ -214,6 +214,76 @@
   };
 
   const t = (key) => (TEXT[state.lang] && TEXT[state.lang][key]) || TEXT.en[key] || key;
+
+  const FEATURE_TEXT = {
+    en: {
+      communityHub:'Community', mySpace:'My MineCyber', saved:'Saved addons', savedDescription:'Your favourites and personal collections.',
+      updates:'Update center', updatesDescription:'New versions from addons you follow.',
+      creators:'Creators', creatorsDescription:'Discover and follow addon creators.',
+      community:'Community feed', communityDescription:'Share Minecraft builds, screenshots and addon recommendations.',
+      favorites:'Favorites', collections:'Collections', createCollection:'Create collection', collectionName:'Collection name',
+      noFavorites:'No saved addons yet.', noCollections:'Create a collection to organize addons.',
+      addCurrentAddon:'Add this addon to a collection', addToCollection:'Add to collection', added:'Added',
+      remove:'Remove', favorite:'Save', unfavorite:'Saved', followAddon:'Follow updates', unfollowAddon:'Following updates',
+      noUpdates:'No updates yet. Follow an addon and its new versions will appear here.',
+      markRead:'Mark read', creatorsEmpty:'Creator profiles will appear here.',
+      creatorProfile:'Creator profile', creatorBio:'About the creator', creatorBioPlaceholder:'Tell players a little about yourself…',
+      saveProfile:'Save profile', followCreator:'Follow creator', unfollowCreator:'Following', followers:'followers',
+      creatorAddons:'Published addons', noCreatorAddons:'This creator has not published any addons yet.',
+      reviews:'Ratings & reviews', writeReview:'Write a review', rating:'Your rating', reviewPlaceholder:'Share your experience with this addon…',
+      submitReview:'Post review', noReviews:'No reviews yet. Be the first to review this addon.',
+      report:'Report', reportAddon:'Report this addon', reportReason:'What is the problem?', reportDetails:'Additional details',
+      reportDetailsPlaceholder:'Tell the Owner what happened…', sendReport:'Send report', reportSent:'Thanks. Your report was sent to the Owner.',
+      broken_download:'Broken download', misleading:'Misleading description', malware:'Suspicious or harmful file',
+      compatibility:'Compatibility problem', copyright:'Copyright concern', other:'Other',
+      reportQueue:'Addon reports', noReports:'There are no reports right now.', reportStatus:'Report status',
+      allVersions:'All Minecraft versions', compatibilityFilter:'Minecraft version',
+      newPost:'Share with the community', postPlaceholder:'Share a build, screenshot story, or addon recommendation…',
+      screenshot:'Screenshot image', screenshotHelp:'Optional image file · JPG, PNG or WebP · up to 3 MB',
+      publishPost:'Publish post', noPosts:'No community posts yet. Be the first to share something!',
+      commentPlaceholder:'Write a comment…', comment:'Comment', like:'Like', liked:'Liked', deletePost:'Delete post',
+      signInFirst:'Sign in to use this feature.', imageTooLarge:'Choose an image smaller than 3 MB.',
+      imageType:'Use a JPG, PNG or WebP image.', profileSaved:'Creator profile saved.',
+      postPublished:'Your post is live.', reviewSaved:'Your review was saved.', reportReasonRequired:'Choose a report reason.',
+      hubLoadFailed:'Could not load this section. Please retry.', creatorNotFound:'Creator profile not found.',
+      viewProfile:'View creator profile', chooseRating:'Choose a rating'
+    },
+    my: {
+      communityHub:'ကွန်မြူနတီ', mySpace:'ကျွန်ုပ်၏ MineCyber', saved:'သိမ်းထားသော Addon များ', savedDescription:'နှစ်သက်ရာများနှင့် ကိုယ်ပိုင် Collection များ။',
+      updates:'Update အသိပေးချက်', updatesDescription:'Follow လုပ်ထားသော Addon များ၏ Version အသစ်များ။',
+      creators:'ဖန်တီးသူများ', creatorsDescription:'Addon ဖန်တီးသူများကို ရှာဖွေပြီး Follow လုပ်ပါ။',
+      community:'ကွန်မြူနတီ Feed', communityDescription:'Minecraft Build၊ Screenshot နှင့် Addon အကြံပြုချက်များ မျှဝေပါ။',
+      favorites:'နှစ်သက်ရာများ', collections:'Collection များ', createCollection:'Collection အသစ်ဖန်တီးရန်', collectionName:'Collection အမည်',
+      noFavorites:'သိမ်းထားသော Addon မရှိသေးပါ။', noCollections:'Addon များ စုစည်းရန် Collection တစ်ခု ဖန်တီးပါ။',
+      addCurrentAddon:'ဤ Addon ကို Collection ထဲထည့်ပါ', addToCollection:'Collection ထဲထည့်ရန်', added:'ထည့်ပြီးပါပြီ',
+      remove:'ဖယ်ရှားရန်', favorite:'သိမ်းရန်', unfavorite:'သိမ်းထားပြီး', followAddon:'Version အသစ် Follow လုပ်ရန်', unfollowAddon:'Follow လုပ်ထားသည်',
+      noUpdates:'အသိပေးချက် မရှိသေးပါ။ Addon တစ်ခုကို Follow လုပ်ထားပါ။',
+      markRead:'ဖတ်ပြီးကြောင်းမှတ်ရန်', creatorsEmpty:'ဖန်တီးသူ Profile များ မကြာမီ ပေါ်လာပါမည်။',
+      creatorProfile:'ဖန်တီးသူ Profile', creatorBio:'ဖန်တီးသူအကြောင်း', creatorBioPlaceholder:'မိမိအကြောင်း အနည်းငယ် ရေးပါ…',
+      saveProfile:'Profile သိမ်းရန်', followCreator:'ဖန်တီးသူကို Follow လုပ်ရန်', unfollowCreator:'Follow လုပ်ထားသည်', followers:'ဦး Follow လုပ်ထားသည်',
+      creatorAddons:'တင်ထားသော Addon များ', noCreatorAddons:'ဤဖန်တီးသူတွင် Addon မရှိသေးပါ။',
+      reviews:'အဆင့်သတ်မှတ်ချက်နှင့် သုံးသပ်ချက်', writeReview:'သုံးသပ်ချက်ရေးရန်', rating:'သင့်အဆင့်သတ်မှတ်ချက်',
+      reviewPlaceholder:'ဤ Addon အကြောင်း အတွေ့အကြုံကို မျှဝေပါ…', submitReview:'သုံးသပ်ချက်တင်ရန်',
+      noReviews:'သုံးသပ်ချက် မရှိသေးပါ။ ပထမဆုံး ရေးပေးပါ။',
+      report:'တိုင်ကြားရန်', reportAddon:'ဤ Addon ကို တိုင်ကြားရန်', reportReason:'ပြဿနာက ဘာလဲ။', reportDetails:'အသေးစိတ်',
+      reportDetailsPlaceholder:'ဖြစ်ပျက်ခဲ့သည်ကို Owner ထံ ရှင်းပြပါ…', sendReport:'တိုင်ကြားချက်ပို့ရန်', reportSent:'ကျေးဇူးတင်ပါတယ်။ တိုင်ကြားချက်ကို Owner ထံ ပို့ပြီးပါပြီ။',
+      broken_download:'Download မရပါ', misleading:'ဖော်ပြချက် မှားယွင်းနေသည်', malware:'အန္တရာယ်ရှိနိုင်သော ဖိုင်',
+      compatibility:'Minecraft Version မကိုက်ညီပါ', copyright:'မူပိုင်ခွင့်ဆိုင်ရာ ပြဿနာ', other:'အခြား',
+      reportQueue:'Addon တိုင်ကြားချက်များ', noReports:'တိုင်ကြားချက် မရှိသေးပါ။', reportStatus:'တိုင်ကြားချက် အခြေအနေ',
+      allVersions:'Minecraft Version အားလုံး', compatibilityFilter:'Minecraft Version',
+      newPost:'ကွန်မြူနတီတွင် မျှဝေပါ', postPlaceholder:'Build၊ Screenshot သို့မဟုတ် Addon အကြံပြုချက်ကို မျှဝေပါ…',
+      screenshot:'Screenshot ပုံ', screenshotHelp:'ရွေးချယ်နိုင်သည် · JPG, PNG သို့မဟုတ် WebP · 3 MB အထိ',
+      publishPost:'Post တင်ရန်', noPosts:'Community Post မရှိသေးပါ။ ပထမဆုံး မျှဝေလိုက်ပါ!',
+      commentPlaceholder:'မှတ်ချက်ရေးပါ…', comment:'မှတ်ချက်', like:'နှစ်သက်သည်', liked:'နှစ်သက်ပြီး', deletePost:'Post ဖျက်ရန်',
+      signInFirst:'ဤ Feature ကို အသုံးပြုရန် အကောင့်ဝင်ပါ။', imageTooLarge:'3 MB ထက်သေးသော ပုံကို ရွေးပါ။',
+      imageType:'JPG, PNG သို့မဟုတ် WebP ပုံကို အသုံးပြုပါ။', profileSaved:'Creator Profile သိမ်းပြီးပါပြီ။',
+      postPublished:'Post တင်ပြီးပါပြီ။', reviewSaved:'သုံးသပ်ချက် သိမ်းပြီးပါပြီ။', reportReasonRequired:'တိုင်ကြားရသည့် အကြောင်းရင်းကို ရွေးပါ။',
+      hubLoadFailed:'ဤအပိုင်းကို ဖွင့်မရပါ။ ထပ်ကြိုးစားပါ။', creatorNotFound:'Creator Profile မတွေ့ပါ။',
+      viewProfile:'Creator Profile ကြည့်ရန်', chooseRating:'အဆင့်သတ်မှတ်ချက် ရွေးပါ'
+    }
+  };
+  const ft = (key) => (FEATURE_TEXT[state.lang] && FEATURE_TEXT[state.lang][key]) || FEATURE_TEXT.en[key] || key;
+
   const escapeHTML = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const formatBytes = (bytes) => {
     const size = Number(bytes || 0);
@@ -323,7 +393,484 @@
     };
   };
 
-    function setLanguage(language) {
+  
+  function safeHttpsUrl(value) {
+    try {
+      const url = new URL(String(value || '').trim());
+      return url.protocol === 'https:' ? url.href : '';
+    } catch (_) { return ''; }
+  }
+
+  function requireFeatureLogin() {
+    if (state.user) return true;
+    notify(ft('signInFirst'),true);
+    setAuthMode('signin');
+    openModal('authModal');
+    return false;
+  }
+
+  function addonMiniCard(addon, extra='') {
+    if (!addon) return '';
+    const image = publicCover(addon.cover_path);
+    return '<article class="hub-addon-card"><button class="hub-addon-open" type="button" data-hub-addon="' + escapeHTML(addon.id) + '">' +
+      (image ? '<img src="' + escapeHTML(image) + '" alt="" loading="lazy" decoding="async">' : '<span class="hub-addon-placeholder">▧</span>') +
+      '<span><strong>' + escapeHTML(addon.title) + '</strong><small>' + escapeHTML(addon.category || 'Addon') + ' · ' + escapeHTML(addon.latest_version || '1.0.0') + '</small></span></button>' +
+      (extra || '') + '</article>';
+  }
+
+  function openCommunityHub(tab='saved', creatorId=null, addonId=null) {
+    if (['saved','updates'].includes(tab) && !requireFeatureLogin()) return;
+    state.hubTab = tab;
+    state.activeCreatorId = creatorId;
+    state.collectionTargetAddonId = addonId;
+    openModal('communityModal');
+    renderHubPanel();
+  }
+
+  async function renderHubPanel() {
+    const host = $('hubPanelContent');
+    if (!host) return;
+    document.querySelectorAll('[data-hub-tab]').forEach(button => button.classList.toggle('active',button.dataset.hubTab === (state.hubTab === 'creator' ? 'creators' : state.hubTab)));
+    host.innerHTML = '<p class="hub-loading">' + escapeHTML(t('loading')) + '</p>';
+    try {
+      if (state.hubTab === 'saved') await renderHubSaved(host);
+      else if (state.hubTab === 'updates') await renderHubUpdates(host);
+      else if (state.hubTab === 'creators') await renderHubCreators(host);
+      else if (state.hubTab === 'creator') await renderCreatorProfile(host,state.activeCreatorId);
+      else await renderCommunityFeed(host);
+    } catch (error) {
+      console.error('MineCyber community hub failed:',error);
+      host.innerHTML = '<div class="hub-empty">' + escapeHTML(ft('hubLoadFailed')) + '<p>' + escapeHTML(error.message || '') + '</p><button class="outline-btn" id="hubRetryButton" type="button">' + escapeHTML(t('tryAgain')) + '</button></div>';
+      $('hubRetryButton')?.addEventListener('click',renderHubPanel);
+    }
+  }
+
+  async function renderHubSaved(host) {
+    if (!requireFeatureLogin()) return;
+    const [favResult,collectionResult] = await Promise.all([
+      state.client.from('addon_favorites').select('addon_id').eq('user_id',state.user.id),
+      state.client.from('addon_collections').select('id,name,created_at').eq('user_id',state.user.id).order('created_at',{ascending:false})
+    ]);
+    if (favResult.error) throw favResult.error;
+    if (collectionResult.error) throw collectionResult.error;
+    const favoriteIds = new Set((favResult.data || []).map(row => row.addon_id));
+    const collections = collectionResult.data || [];
+    let itemRows = [];
+    if (collections.length) {
+      const result = await state.client.from('addon_collection_items').select('collection_id,addon_id').in('collection_id',collections.map(row => row.id));
+      if (result.error) throw result.error;
+      itemRows = result.data || [];
+    }
+    const favorites = state.addons.filter(addon => favoriteIds.has(addon.id));
+    const collectionAddonIds = new Set(itemRows.map(row => row.addon_id));
+    const target = state.collectionTargetAddonId ? state.addons.find(addon => addon.id === state.collectionTargetAddonId) : null;
+    host.innerHTML =
+      '<div class="hub-section-intro"><h3>' + escapeHTML(ft('saved')) + '</h3><p>' + escapeHTML(ft('savedDescription')) + '</p></div>' +
+      '<section class="hub-section"><div class="hub-section-title"><h3>' + escapeHTML(ft('favorites')) + '</h3><span>' + favorites.length + '</span></div>' +
+      (favorites.length ? '<div class="hub-addon-list">' + favorites.map(addon => addonMiniCard(addon,'<button class="hub-small-action" type="button" data-unfavorite-addon="' + escapeHTML(addon.id) + '">' + escapeHTML(ft('remove')) + '</button>')).join('') + '</div>' :
+        '<p class="hub-empty">' + escapeHTML(ft('noFavorites')) + '</p>') + '</section>' +
+      (target ? '<section class="hub-target-addon"><strong>' + escapeHTML(ft('addCurrentAddon')) + ': ' + escapeHTML(target.title) + '</strong>' +
+        '<button class="hub-small-action" type="button" data-save-current-favorite="' + escapeHTML(target.id) + '">' + escapeHTML(ft('favorite')) + '</button></section>' : '') +
+      '<section class="hub-section"><div class="hub-section-title"><h3>' + escapeHTML(ft('collections')) + '</h3><span>' + collections.length + '</span></div>' +
+      '<form id="newCollectionForm" class="hub-inline-form"><input class="field" id="newCollectionName" maxlength="48" required placeholder="' + escapeHTML(ft('collectionName')) + '">' +
+      '<button class="primary-btn" type="submit">' + escapeHTML(ft('createCollection')) + '</button></form>' +
+      (collections.length ? '<div class="hub-collections">' + collections.map(collection => {
+        const entries = itemRows.filter(row => row.collection_id === collection.id).map(row => state.addons.find(addon => addon.id === row.addon_id)).filter(Boolean);
+        const targetButton = target && !collectionAddonIds.has(target.id)
+          ? '<button class="hub-small-action" type="button" data-add-collection="' + escapeHTML(collection.id) + '" data-addon-id="' + escapeHTML(target.id) + '">' + escapeHTML(ft('addToCollection')) + '</button>'
+          : '';
+        return '<details class="hub-collection"><summary><strong>' + escapeHTML(collection.name) + '</strong><span>' + entries.length + ' · ' + escapeHTML(ft('saved')) + '</span></summary>' +
+          targetButton + (entries.length ? '<div class="hub-collection-items">' + entries.map(addon =>
+            '<div class="hub-collection-item"><button type="button" data-hub-addon="' + escapeHTML(addon.id) + '">' + escapeHTML(addon.title) + '</button>' +
+            '<button type="button" class="hub-icon-action" data-remove-collection-item="' + escapeHTML(collection.id) + '|' + escapeHTML(addon.id) + '" aria-label="' + escapeHTML(ft('remove')) + '">×</button></div>'
+          ).join('') + '</div>' : '<p class="hub-empty">' + escapeHTML(ft('noFavorites')) + '</p>') + '</details>';
+      }).join('') + '</div>' : '<p class="hub-empty">' + escapeHTML(ft('noCollections')) + '</p>') + '</section>';
+    $('newCollectionForm')?.addEventListener('submit',async event => {
+      event.preventDefault();
+      const name = $('newCollectionName').value.trim();
+      if (!name) return;
+      const {error} = await state.client.from('addon_collections').insert({user_id:state.user.id,name});
+      if (error) { notify(error.message,true); return; }
+      state.collectionTargetAddonId = target?.id || null;
+      notify(ft('saved'));
+      await renderHubSaved(host);
+    });
+    host.onclick = async event => {
+      const openButton = event.target.closest('[data-hub-addon]');
+      if (openButton) {
+        const addon = state.addons.find(row => row.id === openButton.dataset.hubAddon);
+        if (addon) { closeModal('communityModal'); openDetail(addon); }
+        return;
+      }
+      const unfavorite = event.target.closest('[data-unfavorite-addon]');
+      const saveCurrent = event.target.closest('[data-save-current-favorite]');
+      if (unfavorite || saveCurrent) {
+        const addonId = (unfavorite || saveCurrent).dataset.unfavoriteAddon || (unfavorite || saveCurrent).dataset.saveCurrentFavorite;
+        if (unfavorite) await state.client.from('addon_favorites').delete().eq('user_id',state.user.id).eq('addon_id',addonId);
+        else await state.client.from('addon_favorites').upsert({user_id:state.user.id,addon_id:addonId},{onConflict:'user_id,addon_id'});
+        await renderHubSaved(host);
+        return;
+      }
+      const add = event.target.closest('[data-add-collection]');
+      if (add) {
+        const {error} = await state.client.from('addon_collection_items').upsert({collection_id:add.dataset.addCollection,addon_id:add.dataset.addonId},{onConflict:'collection_id,addon_id'});
+        if (error) notify(error.message,true); else { notify(ft('added')); await renderHubSaved(host); }
+        return;
+      }
+      const removeItem = event.target.closest('[data-remove-collection-item]');
+      if (removeItem) {
+        const [collectionId,addonId] = removeItem.dataset.removeCollectionItem.split('|');
+        const {error} = await state.client.from('addon_collection_items').delete().eq('collection_id',collectionId).eq('addon_id',addonId);
+        if (error) notify(error.message,true); else await renderHubSaved(host);
+      }
+    };
+  }
+
+  async function renderHubUpdates(host) {
+    if (!requireFeatureLogin()) return;
+    const {data,error} = await state.client.from('addon_notifications')
+      .select('id,addon_id,addon_title,version,changelog,is_read,created_at')
+      .eq('user_id',state.user.id).order('created_at',{ascending:false}).limit(100);
+    if (error) throw error;
+    const rows = data || [];
+    host.innerHTML = '<div class="hub-section-intro"><h3>' + escapeHTML(ft('updates')) + '</h3><p>' + escapeHTML(ft('updatesDescription')) + '</p></div>' +
+      (rows.length ? '<div class="hub-notifications">' + rows.map(row =>
+        '<article class="hub-notification ' + (row.is_read ? '' : 'unread') + '"><div><strong>' + escapeHTML(row.addon_title) + ' · v' + escapeHTML(row.version) + '</strong>' +
+        '<p>' + escapeHTML(row.changelog || ft('updates')) + '</p><small>' + escapeHTML(formatDate(row.created_at)) + '</small></div>' +
+        '<div class="hub-notification-actions"><button class="hub-small-action" type="button" data-open-notification="' + escapeHTML(row.addon_id) + '">' + escapeHTML(t('view')) + '</button>' +
+        (!row.is_read ? '<button class="hub-small-action" type="button" data-mark-notification="' + escapeHTML(row.id) + '">' + escapeHTML(ft('markRead')) + '</button>' : '') + '</div></article>'
+      ).join('') + '</div>' : '<p class="hub-empty">' + escapeHTML(ft('noUpdates')) + '</p>');
+    host.onclick = async event => {
+      const open = event.target.closest('[data-open-notification]');
+      const mark = event.target.closest('[data-mark-notification]');
+      if (mark) {
+        const {error} = await state.client.from('addon_notifications').update({is_read:true}).eq('id',mark.dataset.markNotification).eq('user_id',state.user.id);
+        if (error) notify(error.message,true); else await renderHubUpdates(host);
+      } else if (open) {
+        const addon = state.addons.find(row => row.id === open.dataset.openNotification);
+        if (addon) { closeModal('communityModal'); openDetail(addon); }
+      }
+    };
+  }
+
+  async function renderHubCreators(host) {
+    const [profilesResult,followsResult] = await Promise.all([
+      state.client.from('creator_public_profiles').select('user_id,username,bio,avatar_url').order('username',{ascending:true}).limit(200),
+      state.client.from('creator_follows').select('creator_id')
+    ]);
+    if (profilesResult.error) throw profilesResult.error;
+    if (followsResult.error) throw followsResult.error;
+    const followCounts = new Map();
+    (followsResult.data || []).forEach(row => followCounts.set(row.creator_id,(followCounts.get(row.creator_id) || 0)+1));
+    const creators = profilesResult.data || [];
+    host.innerHTML = '<div class="hub-section-intro"><h3>' + escapeHTML(ft('creators')) + '</h3><p>' + escapeHTML(ft('creatorsDescription')) + '</p></div>' +
+      (creators.length ? '<div class="hub-creator-grid">' + creators.map(creator => {
+        const addonCount = state.addons.filter(addon => addon.creator_id === creator.user_id).length;
+        const avatar = safeHttpsUrl(creator.avatar_url);
+        return '<button class="hub-creator-card" type="button" data-open-creator="' + escapeHTML(creator.user_id) + '">' +
+          (avatar ? '<img src="' + escapeHTML(avatar) + '" alt="" loading="lazy">' : '<span class="hub-creator-avatar">' + escapeHTML((creator.username || 'P').slice(0,1).toUpperCase()) + '</span>') +
+          '<strong>' + escapeHTML(creator.username) + '</strong><small>' + addonCount + ' ' + escapeHTML(ft('creatorAddons')) + '</small>' +
+          '<small>' + Number(followCounts.get(creator.user_id) || 0).toLocaleString() + ' ' + escapeHTML(ft('followers')) + '</small></button>';
+      }).join('') + '</div>' : '<p class="hub-empty">' + escapeHTML(ft('creatorsEmpty')) + '</p>');
+    host.onclick = event => {
+      const button = event.target.closest('[data-open-creator]');
+      if (button) openCreatorProfile(button.dataset.openCreator);
+    };
+  }
+
+  async function openCreatorProfile(creatorId) {
+    if (!creatorId) return;
+    state.hubTab = 'creator';
+    state.activeCreatorId = creatorId;
+    openModal('communityModal');
+    await renderHubPanel();
+  }
+
+  async function renderCreatorProfile(host, creatorId) {
+    if (!creatorId) { host.textContent = ft('creatorNotFound'); return; }
+    const {data:creator,error} = await state.client.from('creator_public_profiles')
+      .select('user_id,username,bio,avatar_url').eq('user_id',creatorId).maybeSingle();
+    if (error) throw error;
+    if (!creator) { host.textContent = ft('creatorNotFound'); return; }
+    const [followersResult,followingResult] = await Promise.all([
+      state.client.from('creator_follows').select('follower_id',{count:'exact',head:true}).eq('creator_id',creatorId),
+      state.user ? state.client.from('creator_follows').select('creator_id').eq('follower_id',state.user.id).eq('creator_id',creatorId).maybeSingle() : Promise.resolve({data:null,error:null})
+    ]);
+    if (followersResult.error) throw followersResult.error;
+    if (followingResult.error) throw followingResult.error;
+    const creatorAddons = state.addons.filter(addon => addon.creator_id === creatorId);
+    const avatar = safeHttpsUrl(creator.avatar_url);
+    const own = state.user?.id === creatorId;
+    host.innerHTML = '<div class="creator-profile-head">' +
+      (avatar ? '<img src="' + escapeHTML(avatar) + '" alt="" class="creator-profile-avatar">' : '<span class="creator-profile-avatar creator-initial">' + escapeHTML((creator.username || 'P').slice(0,1).toUpperCase()) + '</span>') +
+      '<div><span class="hub-kicker">' + escapeHTML(ft('creatorProfile')) + '</span><h3>' + escapeHTML(creator.username) + '</h3><p>' + escapeHTML(creator.bio || '') + '</p>' +
+      '<small>' + Number(followersResult.count || 0).toLocaleString() + ' ' + escapeHTML(ft('followers')) + ' · ' + creatorAddons.length + ' ' + escapeHTML(ft('creatorAddons')) + '</small></div>' +
+      (!own ? '<button class="primary-btn" id="creatorFollowButton" type="button" data-follow-creator="' + escapeHTML(creatorId) + '">' +
+        (followingResult.data ? escapeHTML(ft('unfollowCreator')) : escapeHTML(ft('followCreator'))) + '</button>' : '') + '</div>' +
+      (own ? '<form id="creatorProfileForm" class="hub-profile-form"><label>' + escapeHTML(ft('creatorBio')) + '</label><textarea class="field textarea" id="creatorBioInput" maxlength="500" placeholder="' + escapeHTML(ft('creatorBioPlaceholder')) + '">' + escapeHTML(creator.bio || '') + '</textarea>' +
+        '<button class="primary-btn" type="submit">' + escapeHTML(ft('saveProfile')) + '</button></form>' : '') +
+      '<section class="hub-section"><h3>' + escapeHTML(ft('creatorAddons')) + '</h3>' +
+      (creatorAddons.length ? '<div class="hub-addon-list">' + creatorAddons.map(addon => addonMiniCard(addon)).join('') + '</div>' : '<p class="hub-empty">' + escapeHTML(ft('noCreatorAddons')) + '</p>') + '</section>';
+    $('creatorFollowButton')?.addEventListener('click',async buttonEvent => {
+      const already = !!followingResult.data;
+      const action = already
+        ? state.client.from('creator_follows').delete().eq('follower_id',state.user.id).eq('creator_id',creatorId)
+        : state.client.from('creator_follows').insert({follower_id:state.user.id,creator_id:creatorId});
+      const {error:actionError} = await action;
+      if (actionError) notify(actionError.message,true);
+      else await renderCreatorProfile(host,creatorId);
+    });
+    $('creatorProfileForm')?.addEventListener('submit',async event => {
+      event.preventDefault();
+      const {error:saveError} = await state.client.from('creator_public_profiles')
+        .upsert({user_id:state.user.id,username:creator.username,bio:$('creatorBioInput').value.trim(),avatar_url:creator.avatar_url},{onConflict:'user_id'});
+      if (saveError) notify(saveError.message,true);
+      else { notify(ft('profileSaved')); await renderCreatorProfile(host,creatorId); }
+    });
+    host.querySelectorAll('[data-hub-addon]').forEach(button => button.addEventListener('click',() => {
+      const addon = state.addons.find(row => row.id === button.dataset.hubAddon);
+      if (addon) { closeModal('communityModal'); openDetail(addon); }
+    }));
+  }
+
+  async function renderCommunityFeed(host) {
+    const {data:posts,error} = await state.client.from('community_posts')
+      .select('id,user_id,body,image_url,created_at').eq('status','published').order('created_at',{ascending:false}).limit(30);
+    if (error) throw error;
+    const rows = posts || [];
+    const ids = rows.map(row => row.user_id);
+    const postIds = rows.map(row => row.id);
+    const [profilesResult,commentsResult,likesResult] = await Promise.all([
+      ids.length ? state.client.from('creator_public_profiles').select('user_id,username,avatar_url').in('user_id',ids) : Promise.resolve({data:[],error:null}),
+      postIds.length ? state.client.from('community_comments').select('id,post_id,user_id,body,created_at').in('post_id',postIds).order('created_at',{ascending:true}) : Promise.resolve({data:[],error:null}),
+      postIds.length ? state.client.from('community_likes').select('post_id,user_id').in('post_id',postIds) : Promise.resolve({data:[],error:null})
+    ]);
+    const failed = [profilesResult,commentsResult,likesResult].find(result => result.error);
+    if (failed) throw failed.error;
+    const profileMap = new Map((profilesResult.data || []).map(row => [row.user_id,row]));
+    const likes = likesResult.data || [];
+    const comments = commentsResult.data || [];
+    const postMarkup = rows.map(post => {
+      const author = profileMap.get(post.user_id);
+      const postComments = comments.filter(row => row.post_id === post.id);
+      const postLikes = likes.filter(row => row.post_id === post.id);
+      const liked = state.user && postLikes.some(row => row.user_id === state.user.id);
+      const image = safeHttpsUrl(post.image_url);
+      return '<article class="community-post"><div class="community-post-head"><button type="button" data-open-creator="' + escapeHTML(post.user_id) + '">' +
+        escapeHTML(author?.username || 'Player') + '</button><small>' + escapeHTML(formatDate(post.created_at)) + '</small>' +
+        (state.user?.id === post.user_id || isOwner() ? '<button class="hub-icon-action" type="button" data-delete-post="' + escapeHTML(post.id) + '" aria-label="' + escapeHTML(ft('deletePost')) + '">×</button>' : '') +
+        '</div><p class="community-post-body">' + escapeHTML(post.body).replace(/\n/g,'<br>') + '</p>' +
+        (image ? '<a class="community-post-image" href="' + escapeHTML(image) + '" target="_blank" rel="noopener"><img src="' + escapeHTML(image) + '" alt="Community screenshot" loading="lazy"></a>' : '') +
+        '<div class="community-post-actions"><button type="button" data-post-like="' + escapeHTML(post.id) + '">' + (liked ? '♥ ' + escapeHTML(ft('liked')) : '♡ ' + escapeHTML(ft('like'))) + ' · ' + postLikes.length + '</button>' +
+        '<span>' + postComments.length + ' ' + escapeHTML(ft('comment')) + '</span></div>' +
+        '<div class="community-comments">' + postComments.map(comment => '<div class="community-comment"><strong>' +
+          escapeHTML(profileMap.get(comment.user_id)?.username || 'Player') + '</strong><span>' + escapeHTML(comment.body) + '</span>' +
+          (state.user?.id === comment.user_id || isOwner() ? '<button type="button" data-delete-comment="' + escapeHTML(comment.id) + '">×</button>' : '') +
+          '</div>').join('') + '</div>' +
+        (state.user ? '<form class="community-comment-form" data-comment-form="' + escapeHTML(post.id) + '"><input class="field" maxlength="1000" name="body" required placeholder="' + escapeHTML(ft('commentPlaceholder')) + '">' +
+          '<button class="outline-btn" type="submit">' + escapeHTML(ft('comment')) + '</button></form>' : '') +
+        '</article>';
+    }).join('');
+    host.innerHTML = '<div class="hub-section-intro"><h3>' + escapeHTML(ft('community')) + '</h3><p>' + escapeHTML(ft('communityDescription')) + '</p></div>' +
+      (state.user ? '<form id="communityPostForm" class="community-post-form"><label>' + escapeHTML(ft('newPost')) + '</label><textarea class="field textarea" id="communityPostBody" rows="3" maxlength="2000" required placeholder="' + escapeHTML(ft('postPlaceholder')) + '"></textarea>' +
+        '<div class="community-post-form-bottom"><label class="community-image-picker">' + escapeHTML(ft('screenshot')) + '<input id="communityPostImage" type="file" accept="image/jpeg,image/png,image/webp"><small>' + escapeHTML(ft('screenshotHelp')) + '</small></label>' +
+        '<button class="primary-btn" type="submit">' + escapeHTML(ft('publishPost')) + '</button></div></form>' : '<p class="hub-login-note">' + escapeHTML(ft('signInFirst')) + '</p>') +
+      (rows.length ? '<div class="community-post-list">' + postMarkup + '</div>' : '<p class="hub-empty">' + escapeHTML(ft('noPosts')) + '</p>');
+    $('communityPostForm')?.addEventListener('submit',submitCommunityPost);
+    host.onclick = async event => {
+      const author = event.target.closest('[data-open-creator]');
+      const like = event.target.closest('[data-post-like]');
+      const del = event.target.closest('[data-delete-post]');
+      const delComment = event.target.closest('[data-delete-comment]');
+      if (author) { openCreatorProfile(author.dataset.openCreator); return; }
+      if (like) {
+        if (!requireFeatureLogin()) return;
+        const postId = like.dataset.postLike;
+        const existing = likes.some(row => row.post_id === postId && row.user_id === state.user.id);
+        const response = existing
+          ? await state.client.from('community_likes').delete().eq('post_id',postId).eq('user_id',state.user.id)
+          : await state.client.from('community_likes').insert({post_id:postId,user_id:state.user.id});
+        if (response.error) notify(response.error.message,true); else await renderCommunityFeed(host);
+      } else if (del) {
+        if (!window.confirm(ft('deletePost')+'?')) return;
+        const {error:deleteError} = await state.client.from('community_posts').delete().eq('id',del.dataset.deletePost);
+        if (deleteError) notify(deleteError.message,true); else await renderCommunityFeed(host);
+      } else if (delComment) {
+        const {error:deleteError} = await state.client.from('community_comments').delete().eq('id',delComment.dataset.deleteComment);
+        if (deleteError) notify(deleteError.message,true); else await renderCommunityFeed(host);
+      }
+    };
+    host.querySelectorAll('[data-comment-form]').forEach(form => form.addEventListener('submit',async event => {
+      event.preventDefault();
+      if (!requireFeatureLogin()) return;
+      const body = String(new FormData(form).get('body') || '').trim();
+      if (!body) return;
+      const {error:commentError} = await state.client.from('community_comments').insert({post_id:form.dataset.commentForm,user_id:state.user.id,body});
+      if (commentError) notify(commentError.message,true); else await renderCommunityFeed(host);
+    }));
+  }
+
+  async function submitCommunityPost(event) {
+    event.preventDefault();
+    if (!requireFeatureLogin()) return;
+    const body = $('communityPostBody').value.trim();
+    const file = $('communityPostImage').files?.[0] || null;
+    if (!body) return;
+    let imageUrl = null;
+    let uploadedPath = null;
+    try {
+      if (file) {
+        if (!['image/jpeg','image/png','image/webp'].includes(file.type)) throw new Error(ft('imageType'));
+        if (file.size > 3 * 1024 * 1024) throw new Error(ft('imageTooLarge'));
+        uploadedPath = state.user.id + '/' + Date.now() + '-' + crypto.randomUUID() + '.' + (file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg');
+        const {error:uploadError} = await uploadStorageFile('community-images',uploadedPath,file);
+        if (uploadError) throw uploadError;
+        imageUrl = state.client.storage.from('community-images').getPublicUrl(uploadedPath).data.publicUrl;
+      }
+      const {error} = await state.client.from('community_posts').insert({user_id:state.user.id,body,image_url:imageUrl});
+      if (error) {
+        if (uploadedPath) await state.client.storage.from('community-images').remove([uploadedPath]);
+        throw error;
+      }
+      notify(ft('postPublished'));
+      await renderHubPanel();
+    } catch (error) { notify(error.message || t('actionFailed'),true); }
+  }
+
+  async function toggleAddonFavorite(addonId, forceRemove=false) {
+    if (!requireFeatureLogin()) return;
+    let exists = forceRemove;
+    if (!forceRemove) {
+      const {data,error} = await state.client.from('addon_favorites').select('addon_id').eq('user_id',state.user.id).eq('addon_id',addonId).maybeSingle();
+      if (error) { notify(error.message,true); return; }
+      exists = !!data;
+    }
+    const result = exists
+      ? await state.client.from('addon_favorites').delete().eq('user_id',state.user.id).eq('addon_id',addonId)
+      : await state.client.from('addon_favorites').insert({user_id:state.user.id,addon_id:addonId});
+    if (result.error) notify(result.error.message,true);
+    else { notify(exists ? ft('remove') : ft('saved')); await loadAddonSocial(addonId); }
+  }
+
+  async function toggleAddonFollow(addonId) {
+    if (!requireFeatureLogin()) return;
+    const {data,error} = await state.client.from('addon_follows').select('addon_id').eq('user_id',state.user.id).eq('addon_id',addonId).maybeSingle();
+    if (error) { notify(error.message,true); return; }
+    const result = data
+      ? await state.client.from('addon_follows').delete().eq('user_id',state.user.id).eq('addon_id',addonId)
+      : await state.client.from('addon_follows').insert({user_id:state.user.id,addon_id:addonId});
+    if (result.error) notify(result.error.message,true);
+    else { notify(data ? ft('remove') : ft('followAddon')); await loadAddonSocial(addonId); }
+  }
+
+  async function loadAddonSocial(addonId) {
+    if (!state.client || !$('addonReviewPanel')) return;
+    const [favoriteResult,followResult,reviewsResult] = await Promise.all([
+      state.user ? state.client.from('addon_favorites').select('addon_id').eq('user_id',state.user.id).eq('addon_id',addonId).maybeSingle() : Promise.resolve({data:null,error:null}),
+      state.user ? state.client.from('addon_follows').select('addon_id').eq('user_id',state.user.id).eq('addon_id',addonId).maybeSingle() : Promise.resolve({data:null,error:null}),
+      state.client.from('addon_reviews').select('id,user_id,rating,body,created_at').eq('addon_id',addonId).order('created_at',{ascending:false}).limit(100)
+    ]);
+    const failed = [favoriteResult,followResult,reviewsResult].find(result => result.error);
+    if (failed) { $('addonReviewPanel').innerHTML = '<p class="hub-empty">' + escapeHTML(failed.error.message) + '</p>'; return; }
+    const favoriteButton = $('favoriteAddonButton');
+    const followButton = $('followAddonButton');
+    if (favoriteButton) favoriteButton.textContent = favoriteResult.data ? '♥ ' + ft('unfavorite') : '♡ ' + ft('favorite');
+    if (followButton) followButton.textContent = followResult.data ? '✓ ' + ft('unfollowAddon') : '＋ ' + ft('followAddon');
+    const reviews = reviewsResult.data || [];
+    const avg = reviews.length ? reviews.reduce((sum,row) => sum + Number(row.rating || 0),0) / reviews.length : 0;
+    const summary = $('addonReviewSummary');
+    if (summary) summary.textContent = reviews.length ? '★ ' + avg.toFixed(1) + ' · ' + reviews.length : '★ — · 0';
+    const ids = [...new Set(reviews.map(row => row.user_id))];
+    const profileResult = ids.length ? await state.client.from('creator_public_profiles').select('user_id,username').in('user_id',ids) : {data:[],error:null};
+    if (profileResult.error) { $('addonReviewPanel').innerHTML = '<p class="hub-empty">' + escapeHTML(profileResult.error.message) + '</p>'; return; }
+    const names = new Map((profileResult.data || []).map(row => [row.user_id,row.username]));
+    const ownReview = reviews.find(row => row.user_id === state.user?.id);
+    $('addonReviewPanel').innerHTML =
+      '<div class="review-list">' + (reviews.length ? reviews.map(row => '<article class="review-card"><div><strong>' + escapeHTML(names.get(row.user_id) || 'Player') + '</strong><span>' + '★'.repeat(Number(row.rating)) + '☆'.repeat(5-Number(row.rating)) + '</span></div>' +
+        (row.body ? '<p>' + escapeHTML(row.body) + '</p>' : '') + '<small>' + escapeHTML(formatDate(row.created_at)) + '</small></article>').join('') :
+        '<p class="hub-empty">' + escapeHTML(ft('noReviews')) + '</p>') + '</div>' +
+      (state.user ? '<form id="addonReviewForm" class="addon-review-form"><strong>' + escapeHTML(ft('writeReview')) + '</strong><label>' + escapeHTML(ft('rating')) +
+        '<select class="field" id="addonReviewRating"><option value="">'+escapeHTML(ft('chooseRating'))+'</option>' +
+        [5,4,3,2,1].map(n => '<option value="' + n + '"' + (Number(ownReview?.rating) === n ? ' selected' : '') + '>' + '★'.repeat(n) + ' · ' + n + '/5</option>').join('') +
+        '</select></label><textarea class="field textarea" id="addonReviewBody" rows="3" maxlength="2000" placeholder="' + escapeHTML(ft('reviewPlaceholder')) + '">' + escapeHTML(ownReview?.body || '') + '</textarea>' +
+        '<button class="primary-btn" type="submit">' + escapeHTML(ft('submitReview')) + '</button></form>' :
+        '<button class="outline-btn" id="reviewSignInButton" type="button">' + escapeHTML(ft('signInFirst')) + '</button>');
+    $('addonReviewForm')?.addEventListener('submit',submitAddonReview);
+    $('reviewSignInButton')?.addEventListener('click',requireFeatureLogin);
+  }
+
+  async function submitAddonReview(event) {
+    event.preventDefault();
+    if (!requireFeatureLogin()) return;
+    const addon = state.selectedAddon;
+    const rating = Number($('addonReviewRating').value);
+    if (!addon || !Number.isInteger(rating) || rating < 1 || rating > 5) { notify(ft('chooseRating'),true); return; }
+    const {error} = await state.client.from('addon_reviews').upsert({
+      addon_id:addon.id,user_id:state.user.id,rating,body:$('addonReviewBody').value.trim()
+    },{onConflict:'addon_id,user_id'});
+    if (error) notify(error.message,true);
+    else { notify(ft('reviewSaved')); await loadAddonSocial(addon.id); }
+  }
+
+  function openAddonReport(addonId) {
+    if (!requireFeatureLogin()) return;
+    state.reportAddonId = addonId;
+    $('addonReportForm').reset();
+    $('addonReportMessage').textContent = '';
+    openModal('reportModal');
+  }
+
+  async function submitAddonReport(event) {
+    event.preventDefault();
+    if (!requireFeatureLogin()) return;
+    const reason = $('addonReportReason').value;
+    if (!reason) { notify(ft('reportReasonRequired'),true); return; }
+    const {error} = await state.client.from('addon_reports').insert({
+      addon_id:state.reportAddonId,reporter_id:state.user.id,reason,
+      details:$('addonReportDetails').value.trim(),status:'pending'
+    });
+    if (error) setMessage('addonReportMessage',error.message,true);
+    else {
+      notify(ft('reportSent'));
+      closeModal('reportModal');
+      state.reportAddonId = null;
+    }
+  }
+
+  async function renderOwnerReports(host) {
+    const {data,error} = await state.client.from('addon_reports')
+      .select('id,addon_id,reporter_id,reason,details,status,created_at')
+      .order('created_at',{ascending:false}).limit(200);
+    if (error) { host.textContent = error.message; return; }
+    const reports = data || [];
+    if (!reports.length) { host.innerHTML = '<p class="owner-empty-note">' + escapeHTML(ft('noReports')) + '</p>'; return; }
+    const addonIds = [...new Set(reports.map(row => row.addon_id))];
+    const reporterIds = [...new Set(reports.map(row => row.reporter_id))];
+    const [addonsResult,reportersResult] = await Promise.all([
+      state.client.from('addons').select('id,title').in('id',addonIds),
+      state.client.from('profiles').select('id,username,email').in('id',reporterIds)
+    ]);
+    if (addonsResult.error) throw addonsResult.error;
+    if (reportersResult.error) throw reportersResult.error;
+    const addonMap = new Map((addonsResult.data || []).map(row => [row.id,row.title]));
+    const reporterMap = new Map((reportersResult.data || []).map(row => [row.id,row.username || row.email]));
+    host.innerHTML = '<div class="hub-report-list">' + reports.map(row =>
+      '<article class="hub-report-card"><div><strong>' + escapeHTML(addonMap.get(row.addon_id) || row.addon_id) + '</strong><small>' +
+      escapeHTML(reporterMap.get(row.reporter_id) || 'Player') + ' · ' + escapeHTML(formatDate(row.created_at)) + '</small></div>' +
+      '<span class="hub-report-reason">' + escapeHTML(ft(row.reason)) + '</span>' +
+      (row.details ? '<p>' + escapeHTML(row.details) + '</p>' : '') +
+      '<label>' + escapeHTML(ft('reportStatus')) + '<select class="field" data-report-status="' + escapeHTML(row.id) + '">' +
+      ['pending','under_review','resolved','rejected'].map(status => '<option value="' + status + '"' + (row.status === status ? ' selected' : '') + '>' + escapeHTML(status.replace('_',' ')) + '</option>').join('') +
+      '</select></label></article>'
+    ).join('') + '</div>';
+    host.querySelectorAll('[data-report-status]').forEach(select => select.addEventListener('change',async () => {
+      const {error:updateError} = await state.client.from('addon_reports')
+        .update({status:select.value,reviewed_by:state.user.id,reviewed_at:new Date().toISOString()}).eq('id',select.dataset.reportStatus);
+      if (updateError) notify(updateError.message,true); else notify(t('saved'));
+    }));
+  }
+
+  function setLanguage(language) {
     state.lang = language === 'my' ? 'my' : 'en';
     try { localStorage.setItem('minecyber-language',state.lang); } catch (_) {}
     document.documentElement.lang = state.lang === 'my' ? 'my' : 'en';
@@ -339,6 +886,7 @@
     renderAccount();
     renderAddons();
     if (state.selectedAddon) renderDetail(state.selectedAddon);
+    renderMinecraftVersionOptions();
   }
 
   function setGlass(enabled, remember = true) {
@@ -408,6 +956,10 @@
     $('ownerDashboardButton').hidden = !isOwner();
     $('menuOwner').hidden = !isOwner();
     $('menuOwner').textContent = t('ownerPanel');
+    $('communityHubButton').textContent = ft('communityHub');
+    $('menuHub').textContent = ft('mySpace');
+    $('ownerReportsTab').textContent = ft('reportQueue');
+    document.querySelectorAll('[data-hub-tab]').forEach(button => { const labels = {saved:ft('saved'),updates:ft('updates'),creators:ft('creators'),community:ft('community')}; button.textContent = labels[button.dataset.hubTab] || button.textContent; });
     $('menuHistory').hidden = guest;
     $('menuPremium').hidden = false;
     $('menuSignIn').hidden = !guest;
@@ -546,6 +1098,7 @@
 
         state.addons = data;
         state.addonsLoaded = true;
+        renderMinecraftVersionOptions();
         $('libraryError').hidden = true;
         $('retryButton').hidden = true;
         $('addonCount').textContent = state.addons.length.toLocaleString();
@@ -573,6 +1126,7 @@
     function filteredAddons() {
     let items = state.addons.slice();
     if (state.category !== 'All') items = items.filter(item => item.category === state.category);
+    if (state.minecraftVersion) items = items.filter(item => (item.minecraft_versions || []).some(value => value === state.minecraftVersion || (String(value).endsWith('.x') && state.minecraftVersion.startsWith(String(value).slice(0,-1)))));
     const query = state.search.trim().toLocaleLowerCase();
     if (query) items = items.filter(item => [item.title,item.short_description,item.description,item.category,item.creator_name]
       .some(value => String(value || '').toLocaleLowerCase().includes(query)));
@@ -580,6 +1134,16 @@
     else if (state.sort === 'name') items.sort((a,b) => String(a.title).localeCompare(String(b.title)));
     else items.sort((a,b) => new Date(b.created_at) - new Date(a.created_at));
     return items;
+  }
+
+  function renderMinecraftVersionOptions() {
+    const select = $('versionFilter');
+    if (!select) return;
+    const versions = [...new Set(state.addons.flatMap(addon => Array.isArray(addon.minecraft_versions) ? addon.minecraft_versions : []).filter(Boolean))];
+    versions.sort((a,b) => String(b).localeCompare(String(a),undefined,{numeric:true}));
+    select.innerHTML = '<option value="">' + escapeHTML(ft('allVersions')) + '</option>' +
+      versions.map(version => '<option value="' + escapeHTML(version) + '">' + escapeHTML(version) + '</option>').join('');
+    select.value = state.minecraftVersion;
   }
 
   function renderAddons() {
@@ -742,7 +1306,7 @@
       '<div class="card-meta"><span>Minecraft</span><strong>' + escapeHTML(version) + '</strong></div>' +
       '<div class="card-meta"><span>' + escapeHTML(t('file')) + '</span><strong>' + escapeHTML(addon.file_name || '—') + '</strong></div>' +
       '<div class="card-meta"><span>' + escapeHTML(t('size')) + '</span><strong>' + escapeHTML(formatBytes(addon.file_size)) + '</strong></div>' +
-      '<div class="card-meta"><span>' + escapeHTML(t('creator')) + '</span><strong>' + escapeHTML(addon.creator_name || '—') + '</strong></div>' +
+      '<div class="card-meta"><span>' + escapeHTML(t('creator')) + '</span><button class="creator-inline-link" type="button" data-creator-profile="' + escapeHTML(addon.creator_id || '') + '">' + escapeHTML(addon.creator_name || '—') + '</button></div>' +
       '<div class="detail-metrics"><div><strong id="detailViewCount">' + Number(addon.view_count || 0).toLocaleString() + '</strong><small>◉ ' + escapeHTML(t('views')) + '</small></div><div><strong>' + Number(addon.download_count || 0).toLocaleString() + '</strong><small>↓ ' + escapeHTML(t('downloads')) + '</small></div></div>' +
       '<button class="primary-btn" id="downloadAddonButton" type="button">' + escapeHTML(t('download')) + ' ↓</button>' +
       (life ? '<button class="outline-btn full-width" id="buyLifetimeButton" type="button">' + escapeHTML(t('buyLifetime')) + ' · ' + Number(addon.lifetime_price_mmk).toLocaleString() + ' MMK</button>' : '') +
@@ -756,6 +1320,19 @@
     $('editAddonButton')?.addEventListener('click',() => openUploadModal(addon));
     $('deleteAddonButton')?.addEventListener('click',deleteSelectedAddon);
     $('buyLifetimeButton')?.addEventListener('click',openLifetimeModal);
+    detail.querySelector('[data-creator-profile]')?.addEventListener('click',event => openCreatorProfile(event.currentTarget.dataset.creatorProfile));
+    detail.insertAdjacentHTML('beforeend',
+      '<section class="detail-social"><div class="detail-social-head"><div><span class="hub-kicker">' + escapeHTML(ft('reviews')) + '</span><h2>' + escapeHTML(ft('reviews')) + '</h2><span id="addonReviewSummary" class="addon-review-summary">★ — · 0</span></div>' +
+      '<div class="detail-social-actions"><button class="outline-btn" id="favoriteAddonButton" type="button">' + escapeHTML(ft('favorite')) + '</button>' +
+      '<button class="outline-btn" id="followAddonButton" type="button">' + escapeHTML(ft('followAddon')) + '</button>' +
+      '<button class="outline-btn" id="addCollectionAddonButton" type="button">' + escapeHTML(ft('addToCollection')) + '</button>' +
+      '<button class="text-btn" id="reportAddonButton" type="button">' + escapeHTML(ft('report')) + '</button></div></div>' +
+      '<div id="addonReviewPanel"><p class="hub-loading">' + escapeHTML(t('loading')) + '</p></div></section>');
+    $('favoriteAddonButton').addEventListener('click',() => toggleAddonFavorite(addon.id));
+    $('followAddonButton').addEventListener('click',() => toggleAddonFollow(addon.id));
+    $('addCollectionAddonButton').addEventListener('click',() => openCommunityHub('saved',null,addon.id));
+    $('reportAddonButton').addEventListener('click',() => openAddonReport(addon.id));
+    void loadAddonSocial(addon.id);
   }
 
   function parseDriveId(value) {
@@ -2233,6 +2810,8 @@
         wireLifetimeActions();
       });
       wireLifetimeActions();
+    } else if (requestedTab === 'reports') {
+      await renderOwnerReports(host);
     } else {
       const {data,error} = await state.client.from('addons')
         .select('id,slug,title,short_description,short_description_my,description,description_my,category,minecraft_versions,cover_path,gallery_paths,creator_id,creator_name,latest_version,file_path,drive_file_id,file_name,file_size,instructions,is_premium,lifetime_access_enabled,lifetime_price_mmk,view_count,download_count,status,created_at')
@@ -2294,6 +2873,8 @@
     $('menuSignIn').addEventListener('click',() => { setAccountMenuOpen(false); setAuthMode('signin'); openModal('authModal'); });
     $('menuPremium').addEventListener('click',() => { setAccountMenuOpen(false); openPremium(); });
     $('premiumButton').addEventListener('click',openPremium);
+    $('communityHubButton').addEventListener('click',() => openCommunityHub('community'));
+    $('menuHub').addEventListener('click',() => { setAccountMenuOpen(false); openCommunityHub('saved'); });
     $('menuHistory').addEventListener('click',() => { setAccountMenuOpen(false); openHistory(); });
     $('menuOwner').addEventListener('click',() => { setAccountMenuOpen(false); openOwnerPanel(); });
     $('ownerDashboardButton').addEventListener('click',() => openOwnerPanel());
@@ -2306,6 +2887,9 @@
     $('signOutButton').addEventListener('click',async () => { await state.client.auth.signOut(); $('accountMenu').hidden = true; notify(t('signOutSuccess')); });
     ['uploadButton','uploadFab','heroUploadButton','communityUploadButton'].forEach(id => $(id).addEventListener('click',() => openUploadModal()));
     $('searchInput').addEventListener('input',event => { state.search = event.target.value; renderAddons(); });
+    $('versionFilter').addEventListener('change',event => { state.minecraftVersion = event.target.value; renderAddons(); });
+    document.querySelectorAll('[data-hub-tab]').forEach(button => button.addEventListener('click',() => { state.hubTab = button.dataset.hubTab; state.activeCreatorId = null; state.collectionTargetAddonId = null; renderHubPanel(); }));
+    $('addonReportForm').addEventListener('submit',submitAddonReport);
     $('sortSelect').addEventListener('change',event => { state.sort = event.target.value; renderAddons(); });
     $('categoryRow').addEventListener('click',event => {
       const button = event.target.closest('[data-category]');
