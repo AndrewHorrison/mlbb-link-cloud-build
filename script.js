@@ -336,8 +336,8 @@
     $('menuAvatar').classList.toggle('premium', isPremium());
     $('navAccountLabel').textContent = guest ? 'Sign in' : username;
     const roleTag = $('navRoleTag');
-    roleTag.hidden = guest || !!profile?.is_suspended || !['owner','admin'].includes(currentRole);
-    roleTag.textContent = isOwner() ? 'OWNER' : currentRole === 'admin' ? 'ADMIN' : '';
+    roleTag.hidden = guest || !!profile?.is_suspended || !['owner','admin','creator'].includes(currentRole);
+    roleTag.textContent = isOwner() ? 'OWNER' : currentRole === 'admin' ? 'ADMIN' : currentRole === 'creator' ? 'CREATOR' : '';
     $('menuName').textContent = guest ? 'Guest' : username;
     $('menuEmail').textContent = guest ? 'Browsing as guest' : currentUser.email;
     $('profileStatus').textContent = guest ? 'Guest · Browse only' : profile?.is_suspended ? 'Account suspended' : isOwner() ? 'Owner · Full access' : isAdmin() ? 'Admin · Addon creator' : currentRole === 'creator' ? 'Approved creator · Upload your addons' : isPremium() ? `Premium active · until ${formatDate(profile.premium_until)}` : 'Free account';
@@ -502,7 +502,7 @@
     const addon=selectedAddon;
     const cover=getCoverUrl(addon);
     const art=cover ? `<img data-minecyber-cover src="${escapeHtml(cover)}" alt="${escapeHtml(addon.title)} cover">` : `<div class="detail-art ${escapeHtml(addon.cover_style||'cover-moss')}">${escapeHtml(addon.icon||'🧱')}</div>`;
-    const canManage = !!currentUser && (isOwner() || (isAdmin() && currentRole==='admin' && addon.creator_id===currentUser.id));
+    const canManage = !!currentUser && (isOwner() || (canUploadAddons() && addon.creator_id===currentUser.id));
     let history = []; let screenshots = [];
     let lifetimeOwned = false;
     let lifetimePurchasePending = false;
@@ -563,7 +563,7 @@
             : lifetimeEnabled && lifetimeOwned
               ? '<p class="modal-footnote">Lifetime purchase recorded. Free accounts still have 5 downloads per day.</p>'
               : ''}
-          ${canManage?`<div class="detail-actions"><button class="secondary-button" id="editAddonButton">Edit details</button><button class="secondary-button" id="updateAddonButton">Update version</button><button class="secondary-button danger-text" id="deleteAddonButton">Delete</button></div>`:''}
+          ${canManage?`<div class="detail-actions"><button class="secondary-button" id="editAddonButton">Edit details</button><button class="secondary-button" id="updateAddonButton">Update version</button>${isOwner()?'<button class="secondary-button danger-text" id="deleteAddonButton">Delete</button>':''}</div>`:''}
         </aside>
       </div>`;
     $('downloadAddonButton')?.addEventListener('click',downloadSelectedAddon);
@@ -1058,6 +1058,12 @@
       showToast(approve ? 'Lifetime addon access granted.' : 'Addon purchase request rejected.'); await renderOwnerAddonPurchases();
     }));
   }
+  function updatePremiumPlanPrice() {
+    const months = Math.min(12, Math.max(1, Number($('premiumMonths').value) || 1));
+    $('premiumPrice').textContent = (months * 5000).toLocaleString('en-US');
+    $('premiumPlanLabel').textContent = `${months} month${months === 1 ? '' : 's'}`;
+  }
+
   async function sendPaymentRequest() {
     if (!currentUser) {
       setMessage('paymentMessage','Sign in or create an account first. Your payment must be linked to a MineCyber account.',true);
@@ -1446,6 +1452,8 @@
   $('addonLifetimeEnabled').addEventListener('change',()=>{ $('lifetimePriceField').hidden=!$('addonLifetimeEnabled').checked; if($('addonLifetimeEnabled').checked) $('addonPremiumOnly').checked=false; $('addonPremiumOnly').disabled=$('addonLifetimeEnabled').checked; });
   $('addonCover').addEventListener('change',()=>{const file=$('addonCover').files[0];if(!file){$('coverPreviewWrap').hidden=true;return;}const url=URL.createObjectURL(file);$('coverPreviewImage').src=url;$('coverPreviewWrap').hidden=false;});
   $('sendPaymentRequest').addEventListener('click',sendPaymentRequest);
+  $('premiumMonths').addEventListener('change',updatePremiumPlanPrice);
+  updatePremiumPlanPrice();
   $('copyPaymentAccountId').addEventListener('click',async()=>{
     const accountId=profile?.account_id;
     if(!accountId){showToast('Sign in to view your account ID.','error');return;}
