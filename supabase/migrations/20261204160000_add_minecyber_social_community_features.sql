@@ -1,6 +1,8 @@
 -- MineCyber community and social feature schema.
 -- Safe to run after the existing MineCyber schema.
 
+create schema if not exists private;
+
 create table if not exists public.addon_favorites (
   user_id uuid not null references auth.users(id) on delete cascade,
   addon_id uuid not null references public.addons(id) on delete cascade,
@@ -180,6 +182,7 @@ create policy creator_public_profiles_update_own on public.creator_public_profil
 using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 
 drop policy if exists creator_follows_public_read on public.creator_follows;
+drop policy if exists creator_follows_insert_own on public.creator_follows;
 create policy creator_follows_insert_own on public.creator_follows for insert to authenticated
 with check (follower_id = (select auth.uid()) and follower_id <> creator_id);
 drop policy if exists creator_follows_delete_own on public.creator_follows;
