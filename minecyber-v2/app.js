@@ -931,7 +931,12 @@
 
   function setTheme(enabled, remember = true) {
     state.theme = !!enabled;
+
+    // Skip CSS transitions during the theme swap to avoid repainting every card.
+    const root = document.documentElement;
+    root.classList.add('theme-changing');
     document.body.classList.toggle('theme-dark',state.theme);
+    root.style.colorScheme = state.theme ? 'dark' : 'light';
 
     const toggle = $('themeMenuToggle');
     if (toggle) {
@@ -942,11 +947,12 @@
     if (status) status.textContent = state.theme ? t('darkOn') : t('darkOff');
 
     const themeColor = document.querySelector('meta[name="theme-color"]');
-    if (themeColor) themeColor.setAttribute('content',state.theme ? '#171d18' : '#f2f0e7');
+    if (themeColor) themeColor.setAttribute('content',state.theme ? '#1b231c' : '#f7f5ed');
 
     if (remember) {
       try { localStorage.setItem('minecyber-theme',state.theme ? 'dark' : 'light'); } catch (_) {}
     }
+    requestAnimationFrame(() => root.classList.remove('theme-changing'));
   }
 
   function setAccountMenuOpen(open) {
