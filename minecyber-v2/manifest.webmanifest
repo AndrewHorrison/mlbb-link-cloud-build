@@ -1,0 +1,11 @@
+{
+  "id": "/", "name": "MineCyber — Minecraft Addons", "short_name": "MineCyber",
+  "description": "Discover and share Minecraft Bedrock addons on MineCyber.",
+  "start_url": "/", "scope": "/", "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"], "orientation": "any",
+  "background_color": "#111315", "theme_color": "#111315",
+  "icons": [
+    {"src": "/assets/minecyber-app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"},
+    {"src": "/assets/minecyber-app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable"}
+  ]
+}
