@@ -17,6 +17,8 @@
     client: null, connected: false, user: null, profile: null, profileLoading: false, profileError: '', addons: [],
     category: 'All', search: '', sort: 'newest', lang: 'en', glass: true, theme: true, minecraftVersion: '', visibleAddonLimit: 24, searchRenderTimer: null, hubTab: 'saved', activeCreatorId: null, collectionTargetAddonId: null, reportAddonId: null,
     selectedAddon: null, editingAddon: null, authMode: 'signin', ownerTab: 'users',
+    christmasThemeEnabled: false, snowCanvas: null, snowFrame: 0, snowResizeHandler: null,
+    driveUploading: false, driveUploadResult: null,
     addonsLoaded: false, addonsLoadPromise: null, uploading: false,
     galleryFiles: [], galleryRemovedPaths: new Set(), galleryPreviewUrls: [],
     downloadAbortController: null,
@@ -41,7 +43,7 @@
       welcomeBack:'Welcome back', authDescription:'Sign in to download addons, or create a free account.',
       createAccount:'Create account', email:'Email', username:'Username', password:'Password',
       confirmPassword:'Confirm password', forgotPassword:'Forgot password?', guestFootnote:'Guests can browse. An account is required to download.',
-      shareWithPlayers:'SHARE WITH PLAYERS', uploadDescription:'Add a cover and up to 8 screenshots to show your addon in-game. Keep the archive in Google Drive and paste its share link.',
+      shareWithPlayers:'SHARE WITH PLAYERS', uploadDescription:'Add a cover and up to 8 screenshots. Select your addon archive to upload it directly to Google Drive, or use a manual Drive link as backup.',
       addonName:'Addon name', category:'Category', minecraftVersion:'Minecraft version', addonVersionLabel:'Addon version',
       fileName:'Archive filename', fileSizeMb:'File size (MB · max 10 GB)', fileSizeLimitError:'Archive size must be 10 GB or smaller.', largeDownloadBrowser:'Large-file streaming is unavailable in this browser session. Refresh MineCyber and try again.', downloadProgress:'Downloading {done} / {total}…', downloadPreparing:'Preparing secure download…',
       downloadPanelTitle:'Addon download', downloadPreparingStatus:'Preparing your download…', downloadRunningStatus:'Downloading your file…',
@@ -121,6 +123,9 @@
       noActivity:'No recent activity yet.', recentActivity:'Recent owner activity',
       downloadsPerViewNote:'Downloads per unique addon view. This can exceed 100% when someone downloads more than once.',
       performanceNote:'A view is counted once per browser per addon. Downloads count successful downloads.',
+      siteSettings:'Site settings', christmasTheme:'Christmas snowfall', christmasSnowHint:'Show gentle falling snow and seasonal details to every visitor.', christmasEnabled:'Christmas theme is enabled for everyone.', christmasDisabled:'Christmas theme is currently off.',
+      uploadToGoogleDrive:'Addon archive', chooseAddonFile:'Choose file and upload to Drive', driveUploadHelp:'Your selected file is uploaded directly to your MineCyber Drive folder.', driveUploading:'Uploading to Google Drive…', driveUploadDone:'Uploaded to Google Drive. The backup link is ready.', driveUploadFailed:'Google Drive upload failed: ', manualDriveBackup:'Manual Google Drive link (backup)', manualDriveHelp:'Use this if you already uploaded the archive yourself. An automatic upload fills this link too.',
+      driveFolderLabel:'Google Drive upload folder', driveFolderHelp:'Create a folder in Google Drive, share it with the service account below as Editor, then paste the folder URL or ID.', driveServiceAccount:'MineCyber service account', driveFolderReady:'Drive folder is connected and ready.', driveFolderMissing:'Drive folder is not configured yet.', driveFolderSave:'Save folder and check access', driveFolderPermission:'The service account needs Editor access to this folder.', driveFolderError:'Could not verify Google Drive setup: ',
       paymentHistory:'Payment history', allStatuses:'All statuses', searchUsers:'Search by name, email or account ID…',
       accountProtected:'Protected owner', activeStatus:'Active', viewDetails:'View details'
     },
@@ -144,7 +149,7 @@
       createAccount:'အကောင့်အသစ်ဖွင့်ရန်', email:'အီးမေးလ်', username:'အသုံးပြုသူအမည်', password:'စကားဝှက်',
       confirmPassword:'စကားဝှက် ထပ်ထည့်ပါ', forgotPassword:'စကားဝှက် မေ့နေပါသလား။',
       guestFootnote:'ဧည့်သည်အဖြစ် ကြည့်ရှုနိုင်သည်။ Download အတွက် အကောင့်လိုအပ်သည်။',
-      shareWithPlayers:'ကစားသမားများနှင့် မျှဝေပါ', uploadDescription:'Cover ပုံနှင့် ဂိမ်းထဲမှ Screenshot ၈ ပုံအထိ ထည့်နိုင်ပါသည်။ Addon ဖိုင်ကို Google Drive တွင်ထားပြီး Link ထည့်ပါ။',
+      shareWithPlayers:'ကစားသမားများနှင့် မျှဝေပါ', uploadDescription:'Cover ပုံနှင့် Screenshot ၈ ပုံအထိ ထည့်ပါ။ Addon ဖိုင်ကို ရွေးပြီး Google Drive သို့ တိုက်ရိုက်တင်နိုင်သလို Backup အဖြစ် Drive Link ကို ကိုယ်တိုင်ထည့်နိုင်သည်။',
       addonName:'Addon အမည်', category:'အမျိုးအစား', minecraftVersion:'Minecraft Version', addonVersionLabel:'Addon Version',
       fileName:'Archive ဖိုင်အမည်', fileSizeMb:'ဖိုင်အရွယ်အစား (MB · အများဆုံး 10 GB)', fileSizeLimitError:'Addon ဖိုင်အရွယ်အစားသည် 10 GB ထက် မကျော်ရပါ။', largeDownloadBrowser:'ဤ Browser တွင် ဖိုင်အကြီးစား Streaming မရနိုင်သေးပါ။ MineCyber ကို Refresh လုပ်ပြီး ထပ်စမ်းပါ။', downloadProgress:'Download လုပ်နေသည် {done} / {total}…', downloadPreparing:'လုံခြုံသော Download ပြင်ဆင်နေသည်…',
       downloadPanelTitle:'Addon Download', downloadPreparingStatus:'Download ပြင်ဆင်နေသည်…', downloadRunningStatus:'ဖိုင် Download လုပ်နေသည်…',
@@ -228,6 +233,9 @@
       noActivity:'လတ်တလော လုပ်ဆောင်ချက် မရှိသေးပါ။', recentActivity:'Owner ၏ လတ်တလောလုပ်ဆောင်ချက်',
       downloadsPerViewNote:'Addon တစ်ခုချင်းစီအတွက် ထူးခြားသောကြည့်ရှုမှုအပေါ် မူတည်သော Download နှုန်းဖြစ်သည်။ တစ်ဦးတည်း Download အကြိမ်များလျှင် ၁၀၀% ကျော်နိုင်သည်။',
       performanceNote:'Browser တစ်ခုမှ Addon တစ်ခုကို ပထမဆုံးကြည့်ရှုသည့်အကြိမ်ကိုသာ ရေတွက်သည်။ အောင်မြင်သော Download များကို ရေတွက်သည်။',
+      siteSettings:'ဝဘ်ဆိုက် ဆက်တင်များ', christmasTheme:'ခရစ္စမတ် နှင်းကျအပြင်အဆင်', christmasSnowHint:'အသုံးပြုသူအားလုံးအတွက် နှင်းကျခြင်းနှင့် ရာသီအလိုက် အလှဆင်မှုများ ပြသမည်။', christmasEnabled:'ခရစ္စမတ်အပြင်အဆင်ကို လူတိုင်းအတွက် ဖွင့်ထားသည်။', christmasDisabled:'ခရစ္စမတ်အပြင်အဆင်ကို ပိတ်ထားသည်။',
+      uploadToGoogleDrive:'Addon ဖိုင်', chooseAddonFile:'ဖိုင်ရွေးပြီး Google Drive သို့ တင်ရန်', driveUploadHelp:'ရွေးထားသောဖိုင်ကို MineCyber Google Drive ဖိုလ်ဒါသို့ တိုက်ရိုက်တင်မည်။', driveUploading:'Google Drive သို့ တင်နေသည်…', driveUploadDone:'Google Drive သို့ တင်ပြီးပါပြီ။ Backup Link အဆင်သင့်ဖြစ်ပါပြီ။', driveUploadFailed:'Google Drive တင်ခြင်း မအောင်မြင်ပါ: ', manualDriveBackup:'ကိုယ်တိုင်ထည့်မည့် Google Drive Link (Backup)', manualDriveHelp:'ဖိုင်ကို ကိုယ်တိုင်တင်ထားပါက ဤနေရာတွင် Link ထည့်ပါ။ အလိုအလျောက်တင်ပြီးပါက Link ကို ဖြည့်ပေးမည်။',
+      driveFolderLabel:'Google Drive တင်ရန် ဖိုလ်ဒါ', driveFolderHelp:'Google Drive တွင် ဖိုလ်ဒါတစ်ခုဖန်တီးပြီး အောက်ပါ Service Account ကို Editor အခွင့်အရေးပေးကာ ဖိုလ်ဒါ Link သို့မဟုတ် ID ကို ထည့်ပါ။', driveServiceAccount:'MineCyber Service Account', driveFolderReady:'Google Drive ဖိုလ်ဒါ ချိတ်ဆက်ပြီးပါပြီ။', driveFolderMissing:'Google Drive ဖိုလ်ဒါ မသတ်မှတ်ရသေးပါ။', driveFolderSave:'ဖိုလ်ဒါသိမ်းပြီး စစ်ဆေးရန်', driveFolderPermission:'Service Account ကို ဤဖိုလ်ဒါတွင် Editor အခွင့်အရေးပေးပါ။', driveFolderError:'Google Drive ချိတ်ဆက်မှုကို စစ်ဆေးမရပါ: ',
       paymentHistory:'ငွေပေးချေမှုမှတ်တမ်း', allStatuses:'အခြေအနေအားလုံး', searchUsers:'အမည်၊ အီးမေးလ် သို့မဟုတ် Account ID ဖြင့်ရှာရန်…',
       accountProtected:'Owner အကောင့်ကို ကာကွယ်ထားသည်', activeStatus:'အသုံးပြုနေသည်', viewDetails:'အသေးစိတ်ကြည့်ရန်',
       enableLifetimeAccess:'တစ်သက်တာ အသုံးပြုခွင့် ပေးရန်', lifetimePrice:'တစ်သက်တာ စျေးနှုန်း (ကျပ်)'
@@ -2156,6 +2164,12 @@
     $('addonDriveFileName').value = addon?.file_name || '';
     $('addonFileSize').value = addon?.file_size ? String((Number(addon.file_size) / 1048576).toFixed(2)) : '0';
     $('addonDriveFile').value = '';
+    state.driveUploadResult = null;
+    $('addonDriveUpload').value = '';
+    $('driveUploadProgressWrap').hidden = true;
+    $('driveUploadProgressFill').style.width = '0%';
+    $('driveUploadPercent').textContent = '0%';
+    $('driveUploadStatus').textContent = '';
     $('addonShort').value = addon?.short_description || '';
     $('addonDescription').value = addon?.description || '';
     $('addonInstructions').value = addon?.instructions || '';
@@ -2166,7 +2180,7 @@
     $('addonLifetimePriceField').hidden = !addon?.lifetime_access_enabled;
     $('addonPremiumOnly').disabled = !!addon?.lifetime_access_enabled;
     $('addonCover').required = !addon;
-    $('addonDriveFile').required = !addon;
+    $('addonDriveFile').required = false;
     $('publishAddonButton').textContent = addon ? t('saveChanges') : t('publishAddon');
     if (addon?.cover_path) {
       $('coverPreviewImage').src = publicCover(addon.cover_path);
@@ -2180,6 +2194,7 @@
   async function saveAddon(event) {
     event.preventDefault();
     if (state.uploading) return;
+    if (state.driveUploading) { setMessage('uploadMessage',t('driveUploading'),true); return; }
     if (!canUploadAddons() || !state.user) { setMessage('uploadMessage',t('uploadOnly'),true); return; }
 
     const button = $('publishAddonButton');
@@ -2204,7 +2219,7 @@
     try {
       const title = $('addonTitle').value.trim();
       const driveInput = $('addonDriveFile').value.trim();
-      const driveId = driveInput ? parseDriveId(driveInput) : (editing?.drive_file_id || '');
+      const driveId = driveInput ? parseDriveId(driveInput) : (state.driveUploadResult?.id || editing?.drive_file_id || '');
       const fileName = $('addonDriveFileName').value.trim() || editing?.file_name || '';
       const sizeMb = Number($('addonFileSize').value || 0);
       const sizeBytes = Math.round(sizeMb * 1048576);
@@ -2357,6 +2372,7 @@
       renderAddons();
 
       state.editingAddon = null;
+      state.driveUploadResult = null;
       closeModal('uploadModal');
       notify(versionWarning ? t('uploadPartial') + versionWarning : t('uploadSuccess'),!!versionWarning);
       openDetail(savedAddon);
@@ -2807,7 +2823,352 @@
       }).join('') + '</div></section>';
   }
 
-  let ownerRenderSequence = 0;
+
+  function stopChristmasSnow() {
+    if (state.snowFrame) window.cancelAnimationFrame(state.snowFrame);
+    state.snowFrame = 0;
+    if (state.snowResizeHandler) window.removeEventListener('resize',state.snowResizeHandler);
+    state.snowResizeHandler = null;
+    state.snowCanvas?.remove();
+    state.snowCanvas = null;
+  }
+
+  function startChristmasSnow() {
+    if (state.snowCanvas || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const canvas = document.createElement('canvas');
+    canvas.id = 'christmasSnowCanvas';
+    canvas.setAttribute('aria-hidden','true');
+    const context = canvas.getContext('2d',{alpha:true,desynchronized:true});
+    if (!context) return;
+    state.snowCanvas = canvas;
+    const flakes = [];
+    let width = 0;
+    let height = 0;
+    let pixelRatio = 1;
+    const resize = () => {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      pixelRatio = Math.min(window.devicePixelRatio || 1,1.35);
+      canvas.width = Math.round(width * pixelRatio);
+      canvas.height = Math.round(height * pixelRatio);
+      canvas.style.width = width + 'px';
+      canvas.style.height = height + 'px';
+      context.setTransform(pixelRatio,0,0,pixelRatio,0,0);
+      const lowPower = document.documentElement.classList.contains('low-performance');
+      const count = width < 700 ? 18 : (lowPower ? 26 : 48);
+      flakes.length = 0;
+      for (let i=0;i<count;i++) {
+        flakes.push({
+          x:Math.random()*width, y:Math.random()*height,
+          radius:Math.random()*1.8+0.65, speed:Math.random()*0.65+0.35,
+          drift:Math.random()*0.45-0.225, phase:Math.random()*Math.PI*2,
+          alpha:Math.random()*0.38+0.28
+        });
+      }
+    };
+    state.snowResizeHandler = resize;
+    window.addEventListener('resize',resize,{passive:true});
+    document.body.appendChild(canvas);
+    resize();
+    const draw = () => {
+      if (!state.christmasThemeEnabled || !canvas.isConnected) { stopChristmasSnow(); return; }
+      if (!document.hidden) {
+        context.clearRect(0,0,width,height);
+        for (const flake of flakes) {
+          flake.phase += 0.008;
+          flake.x += flake.drift + Math.sin(flake.phase)*0.18;
+          flake.y += flake.speed;
+          if (flake.y > height+5) { flake.y=-6; flake.x=Math.random()*width; }
+          if (flake.x < -8) flake.x=width+5;
+          if (flake.x > width+8) flake.x=-5;
+          context.beginPath();
+          context.arc(flake.x,flake.y,flake.radius,0,Math.PI*2);
+          context.fillStyle = 'rgba(238,247,252,'+flake.alpha.toFixed(2)+')';
+          context.fill();
+        }
+      }
+      state.snowFrame = window.requestAnimationFrame(draw);
+    };
+    state.snowFrame = window.requestAnimationFrame(draw);
+  }
+
+  function applyChristmasTheme(enabled) {
+    state.christmasThemeEnabled = !!enabled;
+    document.body.classList.toggle('christmas-theme',state.christmasThemeEnabled);
+    if (state.christmasThemeEnabled) startChristmasSnow();
+    else stopChristmasSnow();
+  }
+
+  async function loadChristmasTheme() {
+    if (!state.client) return;
+    try {
+      const {data,error} = await state.client.from('site_settings')
+        .select('setting_value').eq('setting_key','christmas_theme_enabled').maybeSingle();
+      if (error) throw error;
+      const value = data?.setting_value;
+      applyChristmasTheme(value === true || value?.enabled === true || value === 'true');
+    } catch (error) {
+      console.warn('MineCyber Christmas theme setting could not load:',error?.message || error);
+      applyChristmasTheme(false);
+    }
+  }
+
+  function parseDriveFolderId(value) {
+    const raw = String(value || '').trim();
+    if (/^[A-Za-z0-9_-]{10,}$/.test(raw)) return raw;
+    try {
+      const url = new URL(raw);
+      if (url.hostname !== 'drive.google.com') return '';
+      const match = url.pathname.match(/\/(?:drive\/)?folders\/([A-Za-z0-9_-]+)/);
+      const id = match?.[1] || url.searchParams.get('id') || '';
+      return /^[A-Za-z0-9_-]{10,}$/.test(id) ? id : '';
+    } catch (_) { return ''; }
+  }
+
+  async function driveUploadRequest(action,accessToken,{body=null,headers={},signal}={}) {
+    const config = window.MINECYBER_CONFIG || {};
+    const response = await fetch(config.supabaseUrl + '/functions/v1/minecyber-drive-upload?action=' + encodeURIComponent(action),{
+      method:'POST',
+      headers:{
+        Authorization:'Bearer ' + accessToken,
+        apikey:config.supabaseAnonKey,
+        Accept:'application/json',
+        ...(body !== null ? {'Content-Type':'application/json'} : {}),
+        ...headers
+      },
+      body:body !== null ? JSON.stringify(body) : undefined,
+      cache:'no-store',
+      signal
+    });
+    const raw = await response.text();
+    let payload = {};
+    try { payload = raw ? JSON.parse(raw) : {}; } catch (_) {}
+    if (!response.ok) throw new Error(payload.error || payload.message || ('Google Drive upload service returned HTTP ' + response.status + '.'));
+    return payload;
+  }
+
+  function driveUploadErrorText(code) {
+    const messages = {
+      GOOGLE_DRIVE_NOT_CONFIGURED:'Google Drive service account is not configured on the server.',
+      GOOGLE_DRIVE_UPLOAD_FOLDER_NOT_SET:'Open Owner panel → Site settings and connect a Google Drive folder first.',
+      GOOGLE_DRIVE_FOLDER_PERMISSION_DENIED:'Give the MineCyber service account Editor access to the selected folder.',
+      GOOGLE_DRIVE_AUTH_FAILED:'Google Drive authentication failed. Check the service account key.',
+      GOOGLE_DRIVE_UPLOAD_START_FAILED:'Google Drive could not start the upload. Check folder access and try again.',
+      GOOGLE_DRIVE_UPLOAD_PERMISSION_DENIED:'Google Drive denied permission to write this file.',
+      UPLOAD_SESSION_EXPIRED:'The Google Drive upload session expired. Please select the file again.',
+      UNSUPPORTED_ADDON_FILE_TYPE:'Choose a supported Bedrock addon archive (.mcaddon, .mcpack, .mcworld, or .zip).',
+      ADDON_FILE_SIZE_INVALID:'Choose a file larger than 0 bytes and no larger than 10 GB.',
+      UPLOAD_NOT_ALLOWED:'Your account does not have addon upload permission.',
+      AUTH_REQUIRED:'Your login session expired. Sign in again and retry.'
+    };
+    return messages[code] || code || 'Unknown upload error.';
+  }
+
+  async function getCurrentAccessToken() {
+    const {data,error} = await state.client.auth.getSession();
+    if (error) throw error;
+    const token = data?.session?.access_token;
+    if (!token) throw new Error('Your login session expired. Sign in again and retry.');
+    return token;
+  }
+
+  function sendDriveChunk(uploadUrl,accessToken,fileBlob,start,total,onProgress) {
+    return new Promise((resolve,reject) => {
+      const xhr = new XMLHttpRequest();
+      const end = start + fileBlob.size - 1;
+      xhr.open('POST',(window.MINECYBER_CONFIG.supabaseUrl + '/functions/v1/minecyber-drive-upload?action=chunk'),true);
+      xhr.timeout = 180000;
+      xhr.setRequestHeader('Authorization','Bearer ' + accessToken);
+      xhr.setRequestHeader('apikey',window.MINECYBER_CONFIG.supabaseAnonKey);
+      xhr.setRequestHeader('Accept','application/json');
+      xhr.setRequestHeader('Content-Range','bytes ' + start + '-' + end + '/' + total);
+      xhr.setRequestHeader('x-drive-upload-session',uploadUrl);
+      xhr.setRequestHeader('x-upload-file-size',String(total));
+      xhr.upload.onprogress = event => {
+        if (event.lengthComputable && onProgress) onProgress(start + event.loaded,total);
+      };
+      xhr.onload = () => {
+        let payload = {};
+        try { payload = xhr.responseText ? JSON.parse(xhr.responseText) : {}; } catch (_) {}
+        if (xhr.status < 200 || xhr.status >= 300) return reject(new Error(payload.error || ('Upload chunk returned HTTP ' + xhr.status + '.')));
+        resolve(payload);
+      };
+      xhr.onerror = () => reject(new Error('NETWORK_UPLOAD_INTERRUPTED'));
+      xhr.ontimeout = () => reject(new Error('NETWORK_UPLOAD_INTERRUPTED'));
+      xhr.onabort = () => reject(new Error('Upload cancelled.'));
+      xhr.send(fileBlob);
+    });
+  }
+
+  async function uploadDriveArchive(file) {
+    if (!file || state.driveUploading) return;
+    if (!canUploadAddons() || !state.user) { notify(t('uploadOnly'),true); return; }
+    const allowed = /\.(mcaddon|mceditoraddon|mcpack|mcworld|mctemplate|mcproject|mcstructure|mcfunction|mcmeta|mcshortcut|zip)$/i;
+    if (!allowed.test(file.name)) { notify(t('fileExtError'),true); return; }
+    if (!Number.isSafeInteger(file.size) || file.size < 1 || file.size > 10 * 1024 * 1024 * 1024) {
+      notify(t('fileSizeLimitError'),true); return;
+    }
+    const button = $('chooseAddonDriveFile');
+    const input = $('addonDriveUpload');
+    state.driveUploading = true;
+    state.driveUploadResult = null;
+    button.disabled = true;
+    input.disabled = true;
+    $('driveUploadProgressWrap').hidden = false;
+    $('driveUploadProgressFill').style.width = '0%';
+    $('driveUploadPercent').textContent = '0%';
+    $('driveUploadTrack')?.setAttribute('aria-valuenow','0');
+    const showProgress = (loaded,total,status) => {
+      const percent = total > 0 ? Math.min(100,Math.max(0,loaded/total*100)) : 0;
+      $('driveUploadProgressFill').style.width = percent.toFixed(2) + '%';
+      $('driveUploadPercent').textContent = percent.toFixed(0) + '%';
+      $('driveUploadProgressTrack').setAttribute('aria-valuenow',String(Math.round(percent)));
+      $('driveUploadStatus').textContent = status || (t('driveUploading') + ' ' + formatBytes(loaded) + ' / ' + formatBytes(total));
+    };
+    try {
+      $('driveUploadStatus').textContent = t('driveUploading') + ' 0%';
+      const accessToken = await getCurrentAccessToken();
+      const init = await driveUploadRequest('init',accessToken,{
+        body:{fileName:file.name,fileSize:file.size,mimeType:file.type || 'application/octet-stream'}
+      });
+      const uploadUrl = String(init.uploadUrl || '');
+      const chunkSize = Math.max(256 * 1024,Math.min(Number(init.chunkSize) || 16 * 1024 * 1024,16 * 1024 * 1024));
+      if (!uploadUrl.startsWith('https://www.googleapis.com/upload/drive/v3/files')) throw new Error('The Drive service returned an invalid upload session.');
+      let offset = 0;
+      let uploadedFile = null;
+      let retryCount = 0;
+      while (offset < file.size && !uploadedFile) {
+        const chunk = file.slice(offset,Math.min(offset + chunkSize,file.size));
+        let result;
+        try {
+          result = await sendDriveChunk(uploadUrl,accessToken,chunk,offset,file.size,(loaded,total) => {
+            showProgress(loaded,total,t('driveUploading') + ' ' + formatBytes(loaded) + ' / ' + formatBytes(total));
+          });
+        } catch (chunkError) {
+          if (retryCount >= 2) throw chunkError;
+          retryCount += 1;
+          const resumed = await driveUploadRequest('resume',accessToken,{
+            headers:{'x-drive-upload-session':uploadUrl,'x-upload-file-size':String(file.size)}
+          });
+          if (resumed.complete && resumed.file?.id) {
+            uploadedFile = resumed.file;
+            break;
+          }
+          const nextOffset = Number(resumed.nextOffset);
+          if (!Number.isSafeInteger(nextOffset) || nextOffset < offset || nextOffset > file.size) throw chunkError;
+          if (nextOffset === offset && retryCount >= 2) throw chunkError;
+          offset = nextOffset;
+          continue;
+        }
+        retryCount = 0;
+        if (result.complete && result.file?.id) {
+          uploadedFile = result.file;
+          offset = file.size;
+        } else {
+          const nextOffset = Number(result.nextOffset);
+          if (!Number.isSafeInteger(nextOffset) || nextOffset <= offset || nextOffset > file.size) {
+            throw new Error('Google Drive returned an invalid upload position. Please retry.');
+          }
+          offset = nextOffset;
+          showProgress(offset,file.size,t('driveUploading') + ' ' + formatBytes(offset) + ' / ' + formatBytes(file.size));
+        }
+      }
+      if (!uploadedFile?.id) throw new Error('Google Drive did not confirm the uploaded file.');
+      const backupUrl = uploadedFile.webViewLink || ('https://drive.google.com/file/d/' + uploadedFile.id + '/view');
+      state.driveUploadResult = uploadedFile;
+      $('addonDriveFile').value = backupUrl;
+      $('addonDriveFile').required = false;
+      $('addonDriveFileName').value = uploadedFile.name || file.name;
+      $('addonFileSize').value = (Number(uploadedFile.size || file.size) / 1048576).toFixed(2);
+      showProgress(file.size,file.size,t('driveUploadDone'));
+      notify(t('driveUploadDone'));
+    } catch (error) {
+      console.error('MineCyber Google Drive upload failed:',error);
+      const message = t('driveUploadFailed') + driveUploadErrorText(error?.message);
+      $('driveUploadStatus').textContent = message;
+      notify(message,true);
+    } finally {
+      state.driveUploading = false;
+      button.disabled = false;
+      input.disabled = false;
+      input.value = '';
+    }
+  }
+
+  async function renderOwnerSiteSettings(host) {
+    const [christmasResult,folderResult] = await Promise.all([
+      state.client.from('site_settings').select('setting_value').eq('setting_key','christmas_theme_enabled').maybeSingle(),
+      state.client.from('site_settings').select('setting_value').eq('setting_key','drive_upload_folder_id').maybeSingle()
+    ]);
+    if (christmasResult.error) throw christmasResult.error;
+    if (folderResult.error) throw folderResult.error;
+    const raw = christmasResult.data?.setting_value;
+    const enabled = raw === true || raw?.enabled === true || raw === 'true';
+    let driveStatus = null;
+    let driveError = '';
+    try {
+      const token = await getCurrentAccessToken();
+      driveStatus = await driveUploadRequest('status',token);
+    } catch (error) { driveError = driveUploadErrorText(error?.message || String(error)); }
+
+    const folderValue = typeof folderResult.data?.setting_value === 'string' ? folderResult.data.setting_value : '';
+    const serviceAccount = driveStatus?.serviceAccountEmail || '';
+    const folderReady = driveStatus?.folderReady === true;
+    host.innerHTML = '<div class="owner-settings-grid">' +
+      '<section class="owner-settings-card"><h3>❄ ' + escapeHTML(t('christmasTheme')) + '</h3><p>' + escapeHTML(t('christmasSnowHint')) + '</p>' +
+      '<div class="owner-settings-toggle"><div><strong id="christmasSettingStatus">' + escapeHTML(enabled ? t('christmasEnabled') : t('christmasDisabled')) + '</strong></div>' +
+      '<button class="glass-switch" id="ownerChristmasToggle" type="button" role="switch" aria-checked="' + enabled + '" aria-label="' + escapeHTML(t('christmasTheme')) + '"><span></span></button></div></section>' +
+      '<section class="owner-settings-card"><h3>☁ ' + escapeHTML(t('driveUploadSettings')) + '</h3><p>' + escapeHTML(t('driveFolderHelp')) + '</p>' +
+      '<div class="owner-drive-status ' + (folderReady ? 'ready' : 'warning') + '" id="ownerDriveStatus">' +
+      (driveError ? escapeHTML(t('driveFolderError') + driveError) : escapeHTML(folderReady ? t('driveFolderReady') : t('driveFolderMissing'))) +
+      (serviceAccount ? '<small>' + escapeHTML(t('driveServiceAccount')) + ': <strong>' + escapeHTML(serviceAccount) + '</strong></small>' : '') +
+      (driveStatus?.folderName ? '<small>Folder: ' + escapeHTML(driveStatus.folderName) + '</small>' : '') +
+      '</div>' +
+      '<form class="owner-drive-form" id="ownerDriveFolderForm">' +
+      '<label class="field-label" for="ownerDriveFolderId">' + escapeHTML(t('driveFolderLabel')) + '</label>' +
+      '<input class="field" id="ownerDriveFolderId" value="' + escapeHTML(folderValue) + '" placeholder="https://drive.google.com/drive/folders/…">' +
+      '<button class="primary-btn" type="submit" id="saveDriveFolderButton">' + escapeHTML(t('driveFolderSave')) + '</button>' +
+      '<small>' + escapeHTML(t('driveFolderPermission')) + '</small>' +
+      '</form></section></div>';
+
+    $('ownerChristmasToggle').addEventListener('click',async () => {
+      const next = !state.christmasThemeEnabled;
+      const toggle = $('ownerChristmasToggle');
+      toggle.disabled = true;
+      const {error} = await state.client.from('site_settings').upsert({
+        setting_key:'christmas_theme_enabled',setting_value:next,is_public:true,updated_at:new Date().toISOString()
+      },{onConflict:'setting_key'});
+      toggle.disabled = false;
+      if (error) { notify(t('actionFailed') + error.message,true); return; }
+      applyChristmasTheme(next);
+      toggle.setAttribute('aria-checked',String(next));
+      $('christmasSettingStatus').textContent = next ? t('christmasEnabled') : t('christmasDisabled');
+      notify(t('saved'));
+    });
+
+    $('ownerDriveFolderForm').addEventListener('submit',async event => {
+      event.preventDefault();
+      const input = $('ownerDriveFolderId');
+      const folderId = parseDriveFolderId(input.value);
+      if (!folderId) { notify('Paste a valid Google Drive folder URL or folder ID.',true); return; }
+      const button = $('saveDriveFolderButton');
+      button.disabled = true;
+      button.textContent = t('loading');
+      const {error} = await state.client.from('site_settings').upsert({
+        setting_key:'drive_upload_folder_id',setting_value:folderId,is_public:false,updated_at:new Date().toISOString()
+      },{onConflict:'setting_key'});
+      if (error) {
+        button.disabled = false;
+        button.textContent = t('driveFolderSave');
+        notify(t('actionFailed') + error.message,true);
+        return;
+      }
+      notify(t('saved'));
+      await renderOwnerSiteSettings(host);
+    });
+  }
+
+  let ownerRenderSequence = 0;  let ownerRenderSequence = 0;
 
   async function renderOwnerPanel() {
     clearPaymentProofPreviews();
@@ -2979,6 +3340,8 @@
       wireLifetimeActions();
     } else if (requestedTab === 'reports') {
       await renderOwnerReports(host);
+    } else if (requestedTab === 'site') {
+      await renderOwnerSiteSettings(host);
     } else {
       const {data,error} = await state.client.from('addons')
         .select('id,slug,title,short_description,short_description_my,description,description_my,category,minecraft_versions,cover_path,gallery_paths,creator_id,creator_name,latest_version,file_path,drive_file_id,file_name,file_size,instructions,is_premium,lifetime_access_enabled,lifetime_price_mmk,view_count,download_count,status,created_at')
@@ -3100,6 +3463,11 @@
     $('forgotPasswordButton').addEventListener('click',forgotPassword);
     document.querySelectorAll('[data-auth-mode]').forEach(button => button.addEventListener('click',() => setAuthMode(button.dataset.authMode)));
     $('uploadForm').addEventListener('submit',saveAddon);
+    $('chooseAddonDriveFile').addEventListener('click',() => $('addonDriveUpload').click());
+    $('addonDriveUpload').addEventListener('change',() => {
+      const file = $('addonDriveUpload').files?.[0];
+      if (file) void uploadDriveArchive(file);
+    });
     $('addonLifetimeEnabled').addEventListener('change',() => {
       $('addonLifetimePriceField').hidden = !$('addonLifetimeEnabled').checked;
       $('addonPremiumOnly').disabled = $('addonLifetimeEnabled').checked;
@@ -3279,7 +3647,14 @@
       }
     });
 
-    await Promise.allSettled([loadAddons(),loadProfile()]);
+    state.client.channel('minecyber-site-settings')
+      .on('postgres_changes',{event:'*',schema:'public',table:'site_settings',filter:'setting_key=eq.christmas_theme_enabled'},payload => {
+        if (payload.eventType === 'DELETE') { applyChristmasTheme(false); return; }
+        const value = payload.new?.setting_value;
+        applyChristmasTheme(value === true || value?.enabled === true || value === 'true');
+      }).subscribe();
+
+    await Promise.allSettled([loadAddons(),loadProfile(),loadChristmasTheme()]);
     if (new URLSearchParams(window.location.search).get('minecyber') === 'payments' && isOwner()) {
       window.history.replaceState({},'',window.location.pathname);
       await openOwnerPanel('payments');
