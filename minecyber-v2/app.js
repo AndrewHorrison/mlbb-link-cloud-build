@@ -4,7 +4,7 @@
   const $ = (id) => document.getElementById(id);
   const state = {
     client: null, connected: false, user: null, profile: null, profileLoading: false, profileError: '', addons: [],
-    category: 'All', search: '', sort: 'newest', lang: 'en', glass: true, minecraftVersion: '', hubTab: 'saved', activeCreatorId: null, collectionTargetAddonId: null, reportAddonId: null,
+    category: 'All', search: '', sort: 'newest', lang: 'en', glass: true, theme: false, minecraftVersion: '', hubTab: 'saved', activeCreatorId: null, collectionTargetAddonId: null, reportAddonId: null,
     selectedAddon: null, editingAddon: null, authMode: 'signin', ownerTab: 'users',
     addonsLoaded: false, addonsLoadPromise: null, uploading: false,
     galleryFiles: [], galleryRemovedPaths: new Set(), galleryPreviewUrls: [],
@@ -86,6 +86,7 @@
       manageAddons:'Manage published addons', confirmApprove:'Approve this payment and activate Premium?',
       confirmReject:'Reject this payment request?', actionFailed:'Action failed: ', saved:'Saved.',
       emptyHistory:'No downloads yet.', liquidGlass:'Liquid Glass', glassOn:'Liquid Glass on', glassOff:'Liquid Glass off',
+      darkTheme:'Dark theme', darkOn:'Dark theme on', darkOff:'Dark theme off',
       searchCount:'Showing {count} addon(s)', guestBadge:'Browsing as guest', copySuccess:'Copied.',
       uploadNeedsDrive:'Upload your archive to Google Drive first, then share it with the MineCyber service account.',
       loginFirstPayment:'Sign in before submitting payment.', paymentNotReady:'Your account information is still loading.',
@@ -191,6 +192,7 @@
       confirmReject:'ဒီငွေပေးချေမှု တောင်းဆိုချက်ကို ပယ်ချမလား။', actionFailed:'လုပ်ဆောင်မရပါ: ',
       saved:'သိမ်းဆည်းပြီးပါပြီ။', emptyHistory:'Download လုပ်ထားတာ မရှိသေးပါ။', liquidGlass:'Liquid Glass',
       glassOn:'Liquid Glass ဖွင့်ထားသည်', glassOff:'Liquid Glass ပိတ်ထားသည်',
+      darkTheme:'အမှောင် အပြင်အဆင်', darkOn:'အမှောင် Theme ဖွင့်ထားသည်', darkOff:'အမှောင် Theme ပိတ်ထားသည်',
       searchCount:'Addon {count} ခု ပြသနေသည်', guestBadge:'ဧည့်သည်အဖြစ် ကြည့်ရှုနေသည်',
       copySuccess:'ကူးယူပြီးပါပြီ။', uploadNeedsDrive:'Archive ကို Google Drive သို့ အရင်တင်ပြီး MineCyber Service Account အား မျှဝေပါ။',
       loginFirstPayment:'ငွေပေးချေမှု မတင်မီ အကောင့်ဝင်ပါ။', paymentNotReady:'သင့်အကောင့်အချက်အလက် ဖွင့်နေဆဲဖြစ်သည်။',
@@ -924,6 +926,26 @@
 
     if (remember) {
       try { localStorage.setItem('minecyber-glass',state.glass ? '1' : '0'); } catch (_) {}
+    }
+  }
+
+  function setTheme(enabled, remember = true) {
+    state.theme = !!enabled;
+    document.body.classList.toggle('theme-dark',state.theme);
+
+    const toggle = $('themeMenuToggle');
+    if (toggle) {
+      toggle.setAttribute('aria-checked',String(state.theme));
+      toggle.setAttribute('aria-label',state.theme ? t('darkOn') : t('darkOff'));
+    }
+    const status = $('themeSettingStatus');
+    if (status) status.textContent = state.theme ? t('darkOn') : t('darkOff');
+
+    const themeColor = document.querySelector('meta[name="theme-color"]');
+    if (themeColor) themeColor.setAttribute('content',state.theme ? '#171d18' : '#f2f0e7');
+
+    if (remember) {
+      try { localStorage.setItem('minecyber-theme',state.theme ? 'dark' : 'light'); } catch (_) {}
     }
   }
 
@@ -2909,6 +2931,7 @@
     $('languageToggle').addEventListener('click',() => setLanguage(state.lang === 'en' ? 'my' : 'en'));
     $('glassToggle').addEventListener('click',() => setGlass(!state.glass));
     $('glassMenuToggle').addEventListener('click',() => setGlass(!state.glass));
+    $('themeMenuToggle').addEventListener('click',() => setTheme(!state.theme));
     $('accountButton').addEventListener('click',() => setAccountMenuOpen($('accountMenu').hidden));
     document.addEventListener('click',event => {
       if (!$('accountMenu').contains(event.target) && !$('accountButton').contains(event.target)) setAccountMenuOpen(false);
@@ -3078,9 +3101,12 @@
       if (savedLang === 'my' || savedLang === 'en') state.lang = savedLang;
       const savedGlass = localStorage.getItem('minecyber-glass');
       if (savedGlass === '1' || savedGlass === '0') state.glass = savedGlass === '1';
+      const savedTheme = localStorage.getItem('minecyber-theme');
+      if (savedTheme === 'dark' || savedTheme === 'light') state.theme = savedTheme === 'dark';
     } catch (_) {}
     setLanguage(state.lang);
     setGlass(state.glass,false);
+    setTheme(state.theme,false);
     bindEvents();
     const config = window.MINECYBER_CONFIG || {};
     if (!window.supabase?.createClient || !config.supabaseUrl || !config.supabaseAnonKey) {
