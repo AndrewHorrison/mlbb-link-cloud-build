@@ -4,16 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101713">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="MineCyber">
+  <link rel="manifest" href="/manifest.webmanifest">
   <meta name="description" content="Discover and share Minecraft Bedrock addons on MineCyber.">
   <title>MineCyber — Minecraft Addons</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&family=Nunito+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=minecyber-charcoal-dark-20261204-7">
+  <link rel="stylesheet" href="style.css?v=minecyber-pwa-apk-20261204-8">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2" defer></script>
   <script src="config.js?v=minecyber-v2-13" defer></script>
   <script src="download-worker/StreamSaver.js?v=2.0.5-minecyber" defer></script>
-  <script src="app.js?v=minecyber-layout-fix-20261204-6" defer></script>
+  <script src="app.js?v=minecyber-pwa-apk-20261204-8" defer></script>
 </head>
 <body>
   <div class="glow glow-a" aria-hidden="true"></div>
@@ -61,6 +65,13 @@
           <small id="themeSettingStatus">Dark theme off</small>
         </div>
         <button class="glass-switch" id="themeMenuToggle" type="button" role="switch" aria-checked="false" aria-label="Dark theme off"><span></span></button>
+      </div>
+      <div class="appearance-setting payment-alert-setting" id="paymentAlertsSetting" hidden>
+        <div class="appearance-copy">
+          <strong data-i18n="paymentAlerts">Payment alerts</strong>
+          <small id="paymentAlertsStatus" data-i18n="paymentAlertsHint">Get notified when a payment request arrives.</small>
+        </div>
+        <button class="soft-btn payment-alert-button" id="enablePaymentAlerts" type="button" data-i18n="enableAlerts">Enable alerts</button>
       </div>
       <div class="account-id" id="accountIdWrap" hidden><small>ACCOUNT ID</small><strong id="accountIdText">MC-000000</strong></div>
       <div class="account-id user-id-block" id="userIdWrap" hidden>
