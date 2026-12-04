@@ -1366,3 +1366,16 @@ body.glass-off .request-account-id{
     -webkit-overflow-scrolling:touch;
   }
 }
+
+
+/* Premium plan duration selector */
+.premium-duration-picker{
+  display:grid;
+  gap:9px;
+  margin:14px 0 18px;
+}
+.premium-duration-picker .form-input{
+  width:100%;
+  min-height:48px;
+}
+.premium-duration-picker .modal-footnote{margin:0}
