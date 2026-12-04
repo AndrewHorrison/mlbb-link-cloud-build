@@ -1,6 +1,17 @@
 'use strict';
 
 (() => {
+  // Detect constrained hardware early and use a lighter visual profile automatically.
+  const deviceInfo = window.navigator || {};
+  const networkInfo = deviceInfo.connection || deviceInfo.mozConnection || deviceInfo.webkitConnection;
+  const limitedMemory = Number(deviceInfo.deviceMemory || 0);
+  const limitedCores = Number(deviceInfo.hardwareConcurrency || 0);
+  const slowNetwork = !!networkInfo?.saveData || /^(slow-2g|2g)$/.test(networkInfo?.effectiveType || '');
+  if ((limitedMemory > 0 && limitedMemory <= 4) ||
+      (limitedCores > 0 && limitedCores <= 4) || slowNetwork) {
+    document.documentElement.classList.add('low-performance');
+  }
+
   const $ = (id) => document.getElementById(id);
   const state = {
     client: null, connected: false, user: null, profile: null, profileLoading: false, profileError: '', addons: [],
