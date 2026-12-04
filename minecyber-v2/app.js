@@ -4,7 +4,7 @@
   const $ = (id) => document.getElementById(id);
   const state = {
     client: null, connected: false, user: null, profile: null, profileLoading: false, profileError: '', addons: [],
-    category: 'All', search: '', sort: 'newest', lang: 'en', glass: true, theme: false, minecraftVersion: '', hubTab: 'saved', activeCreatorId: null, collectionTargetAddonId: null, reportAddonId: null,
+    category: 'All', search: '', sort: 'newest', lang: 'en', glass: true, theme: true, minecraftVersion: '', hubTab: 'saved', activeCreatorId: null, collectionTargetAddonId: null, reportAddonId: null,
     selectedAddon: null, editingAddon: null, authMode: 'signin', ownerTab: 'users',
     addonsLoaded: false, addonsLoadPromise: null, uploading: false,
     galleryFiles: [], galleryRemovedPaths: new Set(), galleryPreviewUrls: [],
