@@ -947,7 +947,7 @@
     if (status) status.textContent = state.theme ? t('darkOn') : t('darkOff');
 
     const themeColor = document.querySelector('meta[name="theme-color"]');
-    if (themeColor) themeColor.setAttribute('content',state.theme ? '#1b231c' : '#f7f5ed');
+    if (themeColor) themeColor.setAttribute('content',state.theme ? '#101713' : '#f4f3ed');
 
     if (remember) {
       try { localStorage.setItem('minecyber-theme',state.theme ? 'dark' : 'light'); } catch (_) {}
