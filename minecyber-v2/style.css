@@ -2135,3 +2135,167 @@ body.theme-dark:not(.no-glass) .glass-surface{
     backdrop-filter:blur(16px) saturate(155%)!important;
   }
 }
+
+
+/* MineCyber performance-first glass: rich surfaces, fewer costly compositing layers. */
+body:not(.no-glass) .site-header{
+  -webkit-backdrop-filter:blur(14px) saturate(145%)!important;
+  backdrop-filter:blur(14px) saturate(145%)!important;
+  background:rgba(18,29,22,.78)!important;
+  border-bottom:1px solid rgba(210,238,207,.18)!important;
+}
+body:not(.theme-dark):not(.no-glass) .site-header{
+  background:rgba(248,249,242,.78)!important;
+  border-bottom-color:rgba(56,83,58,.15)!important;
+}
+body:not(.no-glass) .glass-surface,
+body:not(.no-glass) .account-menu,
+body:not(.no-glass) .modal{
+  -webkit-backdrop-filter:blur(14px) saturate(145%)!important;
+  backdrop-filter:blur(14px) saturate(145%)!important;
+}
+body.theme-dark:not(.no-glass) .glass-surface,
+body.theme-dark:not(.no-glass) .account-menu,
+body.theme-dark:not(.no-glass) .modal{
+  background:linear-gradient(145deg,rgba(33,49,37,.94),rgba(17,29,22,.94))!important;
+  border:1px solid rgba(207,235,202,.20)!important;
+  box-shadow:inset 0 1px 0 rgba(245,255,241,.12),0 18px 44px rgba(0,0,0,.30)!important;
+}
+body:not(.theme-dark):not(.no-glass) .glass-surface,
+body:not(.theme-dark):not(.no-glass) .account-menu,
+body:not(.theme-dark):not(.no-glass) .modal{
+  background:linear-gradient(145deg,rgba(255,255,251,.95),rgba(239,245,235,.91))!important;
+  border:1px solid rgba(255,255,255,.78)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 18px 42px rgba(37,55,40,.14)!important;
+}
+
+/* Cards are not overlays, so give them a glass finish without backdrop blur. */
+body:not(.no-glass) .addon-card,
+body:not(.no-glass) .quick-stats,
+body:not(.no-glass) .detail-panel,
+body:not(.no-glass) .community-strip,
+body:not(.no-glass) .request-card,
+body:not(.no-glass) .hub-report-card,
+body:not(.no-glass) .hub-addon-card{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.018)),rgba(246,249,241,.84)!important;
+  border-color:rgba(255,255,255,.68)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.78),0 8px 24px rgba(35,54,38,.075)!important;
+  contain:layout paint style;
+}
+body.theme-dark:not(.no-glass) .addon-card,
+body.theme-dark:not(.no-glass) .quick-stats,
+body.theme-dark:not(.no-glass) .detail-panel,
+body.theme-dark:not(.no-glass) .community-strip,
+body.theme-dark:not(.no-glass) .request-card,
+body.theme-dark:not(.no-glass) .hub-report-card,
+body.theme-dark:not(.no-glass) .hub-addon-card{
+  background:
+    radial-gradient(130% 120% at 0% 0%,rgba(151,206,144,.10),transparent 57%),
+    linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.012)),
+    rgba(20,34,25,.94)!important;
+  border-color:rgba(202,232,198,.18)!important;
+  box-shadow:inset 0 1px 0 rgba(245,255,241,.11),0 9px 25px rgba(0,0,0,.20)!important;
+}
+body:not(.no-glass) .addon-card::before,
+body:not(.no-glass) .detail-panel::before,
+body:not(.no-glass) .quick-stats::before,
+body:not(.no-glass) .community-strip::before{
+  content:"";
+  position:absolute;
+  inset:0 0 auto;
+  height:1px;
+  pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.82),transparent);
+}
+body.theme-dark:not(.no-glass) .addon-card::before,
+body.theme-dark:not(.no-glass) .detail-panel::before,
+body.theme-dark:not(.no-glass) .quick-stats::before,
+body.theme-dark:not(.no-glass) .community-strip::before{
+  background:linear-gradient(90deg,transparent,rgba(223,247,218,.32),transparent);
+}
+.addon-card{
+  content-visibility:auto;
+  contain-intrinsic-size:auto 330px;
+}
+.addon-cover{aspect-ratio:16/9}
+@media(hover:hover) and (pointer:fine){
+  body:not(.no-glass) .addon-card:hover{
+    border-color:rgba(159,203,151,.34)!important;
+    box-shadow:inset 0 1px 0 rgba(245,255,241,.14),0 13px 30px rgba(0,0,0,.20)!important;
+  }
+}
+@media(max-width:700px){
+  body:not(.no-glass) .site-header{
+    -webkit-backdrop-filter:blur(8px) saturate(125%)!important;
+    backdrop-filter:blur(8px) saturate(125%)!important;
+  }
+  body:not(.no-glass) .glass-surface,
+  body:not(.no-glass) .account-menu,
+  body:not(.no-glass) .modal{
+    -webkit-backdrop-filter:blur(8px) saturate(125%)!important;
+    backdrop-filter:blur(8px) saturate(125%)!important;
+  }
+  .modal-backdrop{
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+    background:rgba(3,8,5,.78)!important;
+  }
+  .addon-card{contain-intrinsic-size:auto 360px}
+  body:not(.no-glass) .addon-card,
+  body:not(.no-glass) .quick-stats,
+  body:not(.no-glass) .detail-panel,
+  body:not(.no-glass) .community-strip,
+  body:not(.no-glass) .request-card,
+  body:not(.no-glass) .hub-report-card,
+  body:not(.no-glass) .hub-addon-card{
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 5px 16px rgba(0,0,0,.12)!important;
+  }
+  .addon-card:hover{transform:none!important}
+}
+@media(max-width:700px) and (prefers-reduced-motion:no-preference){
+  html{scroll-behavior:auto}
+}
+@media(max-width:700px),(update:slow){
+  .addon-card,.primary-btn,.soft-btn,.icon-btn,.filter-chip{
+    transition:none!important;
+  }
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  body:not(.theme-dark):not(.no-glass) .site-header{background:rgba(248,249,242,.96)!important}
+  body.theme-dark:not(.no-glass) .site-header{background:rgba(18,29,22,.96)!important}
+  body:not(.no-glass) .glass-surface,
+  body:not(.no-glass) .account-menu,
+  body:not(.no-glass) .modal{background:rgba(24,38,28,.97)!important}
+}
+/* Automatic lighter rendering for devices with limited memory, CPU or data. */
+.low-performance body:not(.no-glass) .site-header,
+.low-performance body:not(.no-glass) .glass-surface,
+.low-performance body:not(.no-glass) .account-menu,
+.low-performance body:not(.no-glass) .modal{
+  -webkit-backdrop-filter:blur(6px) saturate(115%)!important;
+  backdrop-filter:blur(6px) saturate(115%)!important;
+}
+.low-performance body:not(.no-glass) .addon-card,
+.low-performance body:not(.no-glass) .quick-stats,
+.low-performance body:not(.no-glass) .detail-panel,
+.low-performance body:not(.no-glass) .community-strip{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  box-shadow:0 5px 14px rgba(0,0,0,.12)!important;
+}
+.low-performance .addon-card,
+.low-performance .primary-btn,
+.low-performance .soft-btn,
+.low-performance .icon-btn,
+.low-performance .filter-chip{
+  animation:none!important;
+  transition:none!important;
+}
+.low-performance body{background:var(--bg)!important}
+@media(prefers-reduced-motion:reduce){
+  .addon-card,.primary-btn,.soft-btn,.icon-btn,.filter-chip{transition:none!important}
+}
