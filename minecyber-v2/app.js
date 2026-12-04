@@ -20,7 +20,7 @@
     addonsLoaded: false, addonsLoadPromise: null, uploading: false,
     galleryFiles: [], galleryRemovedPaths: new Set(), galleryPreviewUrls: [],
     downloadAbortController: null,
-    lightboxImages: [], lightboxIndex: 0, lightboxTitle: '', lightboxTouchStartX: 0
+    lightboxImages: [], lightboxIndex: 0, lightboxTitle: '', lightboxTouchStartX: 0, serviceWorkerPromise: null
   };
 
   const TEXT = {
@@ -99,6 +99,7 @@
       emptyHistory:'No downloads yet.', liquidGlass:'Liquid Glass', glassOn:'Liquid Glass on', glassOff:'Liquid Glass off',
       darkTheme:'Dark theme', darkOn:'Dark theme on', darkOff:'Dark theme off',
       searchCount:'Showing {shown} of {total} addons', loadMoreAddons:'Load more addons', guestBadge:'Browsing as guest', copySuccess:'Copied.',
+      paymentAlerts:'Payment alerts', paymentAlertsHint:'Get notified when a payment request arrives.', enableAlerts:'Enable alerts', alertsEnabled:'Payment alerts are enabled.', alertsPermissionDenied:'Notification permission was not granted.', alertsUnsupported:'Push notifications are not supported here.', alertsEnableError:'Could not enable payment alerts: ',
       uploadNeedsDrive:'Upload your archive to Google Drive first, then share it with the MineCyber service account.',
       loginFirstPayment:'Sign in before submitting payment.', paymentNotReady:'Your account information is still loading.',
       alreadyPremium:'Your Premium membership is active.', accountIdLoading:'Your account ID is loading.',
@@ -205,6 +206,7 @@
       glassOn:'Liquid Glass ဖွင့်ထားသည်', glassOff:'Liquid Glass ပိတ်ထားသည်',
       darkTheme:'အမှောင် အပြင်အဆင်', darkOn:'အမှောင် Theme ဖွင့်ထားသည်', darkOff:'အမှောင် Theme ပိတ်ထားသည်',
       searchCount:'Addon {total} ခုအနက် {shown} ခု ပြသနေသည်', loadMoreAddons:'နောက်ထပ် Addon များ ကြည့်ရန်', guestBadge:'ဧည့်သည်အဖြစ် ကြည့်ရှုနေသည်',
+      paymentAlerts:'ငွေပေးချေမှု အသိပေးချက်များ', paymentAlertsHint:'ငွေပေးချေမှု တောင်းဆိုချက်အသစ်ရောက်လျှင် အသိပေးမည်။', enableAlerts:'အသိပေးချက် ဖွင့်ရန်', alertsEnabled:'ငွေပေးချေမှု အသိပေးချက် ဖွင့်ပြီးပါပြီ။', alertsPermissionDenied:'အသိပေးချက် ခွင့်ပြုချက် မရရှိပါ။', alertsUnsupported:'ဤနေရာတွင် Push အသိပေးချက် မထောက်ပံ့ပါ။', alertsEnableError:'အသိပေးချက် ဖွင့်မရပါ: ',
       copySuccess:'ကူးယူပြီးပါပြီ။', uploadNeedsDrive:'Archive ကို Google Drive သို့ အရင်တင်ပြီး MineCyber Service Account အား မျှဝေပါ။',
       loginFirstPayment:'ငွေပေးချေမှု မတင်မီ အကောင့်ဝင်ပါ။', paymentNotReady:'သင့်အကောင့်အချက်အလက် ဖွင့်နေဆဲဖြစ်သည်။',
       alreadyPremium:'သင့် Premium အဖွဲ့ဝင်မှု အသက်ဝင်နေပါပြီ။', accountIdLoading:'သင့် Account ID ဖွင့်နေဆဲဖြစ်သည်။',
@@ -1014,6 +1016,8 @@
     $('ownerDashboardButton').hidden = !isOwner();
     $('menuOwner').hidden = !isOwner();
     $('menuOwner').textContent = t('ownerPanel');
+    const paymentAlertsSetting = $('paymentAlertsSetting');
+    if (paymentAlertsSetting) paymentAlertsSetting.hidden = !isOwner();
     $('communityHubButton').textContent = ft('communityHub');
     $('menuHub').textContent = ft('mySpace');
     $('ownerReportsTab').textContent = ft('reportQueue');
@@ -1027,6 +1031,71 @@
     $('navAvatar').classList.toggle('premium-avatar',isPremium());
     $('paymentAccountIdWrap').hidden = guest || !state.profile?.account_id;
     $('paymentAccountId').textContent = state.profile?.account_id || '—';
+  }
+
+
+  function pushKeyToUint8Array(base64String) {
+    const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g,'+').replace(/_/g,'/');
+    const raw = window.atob(base64);
+    return Uint8Array.from(raw,character => character.charCodeAt(0));
+  }
+
+  async function enableOwnerPaymentAlerts() {
+    const button = $('enablePaymentAlerts');
+    const status = $('paymentAlertsStatus');
+    if (!state.user || !isOwner() || !state.client) { notify(t('signInRequired'),true); return; }
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+      if (status) status.textContent = t('alertsUnsupported');
+      notify(t('alertsUnsupported'),true);
+      return;
+    }
+    const config = window.MINECYBER_CONFIG || {};
+    if (!config.vapidPublicKey) { notify(t('alertsUnsupported'),true); return; }
+    if (button) { button.disabled = true; button.textContent = t('loading'); }
+    try {
+      const permission = await Notification.requestPermission();
+      if (permission !== 'granted') {
+        if (status) status.textContent = t('alertsPermissionDenied');
+        notify(t('alertsPermissionDenied'),true);
+        return;
+      }
+      const registration = await (state.serviceWorkerPromise || navigator.serviceWorker.ready);
+      if (!registration) throw new Error('The MineCyber notification service could not start. Reload the app and retry.');
+      let subscription = await registration.pushManager.getSubscription();
+      if (!subscription) subscription = await registration.pushManager.subscribe({
+        userVisibleOnly:true,
+        applicationServerKey:pushKeyToUint8Array(config.vapidPublicKey)
+      });
+      const value = subscription.toJSON();
+      if (!value.endpoint || !value.keys?.p256dh || !value.keys?.auth) throw new Error('The push service returned an incomplete subscription.');
+      const {error} = await state.client.from('owner_push_subscriptions').upsert({
+        user_id:state.user.id,endpoint:value.endpoint,p256dh:value.keys.p256dh,auth:value.keys.auth,
+        updated_at:new Date().toISOString()
+      },{onConflict:'endpoint'});
+      if (error) throw error;
+      if (status) status.textContent = t('alertsEnabled');
+      notify(t('alertsEnabled'));
+    } catch (error) {
+      console.warn('MineCyber owner push subscription failed:',error);
+      const message = t('alertsEnableError') + (error?.message || 'Please retry.');
+      if (status) status.textContent = message;
+      notify(message,true);
+    } finally {
+      if (button) { button.disabled = false; button.textContent = t('enableAlerts'); }
+    }
+  }
+
+  async function notifyOwnerPaymentRequest(requestId,requestType) {
+    if (!state.client || !requestId) return;
+    try {
+      const {data,error} = await state.client.functions.invoke('notify-owner-payment',{body:{requestId,requestType}});
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      console.info('MineCyber owner payment notification sent:',data?.sent || 0);
+    } catch (error) {
+      console.warn('MineCyber owner payment notification failed:',error?.message || error);
+    }
   }
 
   function showLibraryError(message) {
@@ -2490,6 +2559,7 @@
       if (requestTimedOut) throw new Error('Saving the payment information timed out. Please retry.');
       if (result.error) throw result.error;
       if (!result.data?.id) throw new Error('Payment request confirmation failed.');
+      void notifyOwnerPaymentRequest(result.data.id,'premium');
       $('paymentForm').reset();
       setMessage('paymentMessage',t('paymentSent'));
       notify(t('paymentSent'));
@@ -2568,6 +2638,7 @@
       if (requestTimedOut) throw new Error('Saving the lifetime purchase information timed out. Please retry.');
       if (result.error) throw result.error;
       if (!result.data?.id) throw new Error('The lifetime purchase request could not be confirmed.');
+      void notifyOwnerPaymentRequest(result.data.id,'lifetime');
       setMessage('lifetimeMessage',t('paymentSent'));
       $('lifetimeForm').reset();
       notify(t('paymentSent'));
@@ -2959,6 +3030,7 @@
   }
 
   function bindEvents() {
+    $('enablePaymentAlerts')?.addEventListener('click',() => { void enableOwnerPaymentAlerts(); });
     $('languageToggle').addEventListener('click',() => setLanguage(state.lang === 'en' ? 'my' : 'en'));
     $('glassToggle').addEventListener('click',() => setGlass(!state.glass));
     $('glassMenuToggle').addEventListener('click',() => setGlass(!state.glass));
@@ -3154,6 +3226,12 @@
     setGlass(state.glass,false);
     setTheme(state.theme,false);
     bindEvents();
+    if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
+      state.serviceWorkerPromise = navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(error => {
+        console.warn('MineCyber service worker registration failed:',error);
+        return null;
+      });
+    }
     const config = window.MINECYBER_CONFIG || {};
     if (!window.supabase?.createClient || !config.supabaseUrl || !config.supabaseAnonKey) {
       state.connected = false;
@@ -3202,6 +3280,10 @@
     });
 
     await Promise.allSettled([loadAddons(),loadProfile()]);
+    if (new URLSearchParams(window.location.search).get('minecyber') === 'payments' && isOwner()) {
+      window.history.replaceState({},'',window.location.pathname);
+      await openOwnerPanel('payments');
+    }
     if (window.location.hash.startsWith('#addon/')) {
       const slug = decodeURIComponent(window.location.hash.slice(7));
       const addon = state.addons.find(item => item.slug === slug || item.id === slug);
