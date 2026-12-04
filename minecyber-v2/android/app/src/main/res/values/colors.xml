@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="minecyber_dark">#111315</color>
+    <color name="minecyber_surface">#202326</color>
+    <color name="minecyber_accent">#D3D0C7</color>
+</resources>
