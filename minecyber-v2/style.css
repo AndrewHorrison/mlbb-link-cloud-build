@@ -2023,3 +2023,11 @@ body.theme-dark .empty-state{background:rgba(255,255,255,.025);border-color:rgba
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}
 }
+
+/* Keep the light header translucent too, so glass reads clearly in both themes. */
+body:not(.theme-dark):not(.no-glass) .site-header{
+  background:rgba(247,248,240,.76)!important;
+  border-bottom-color:rgba(54,78,57,.12)!important;
+  box-shadow:0 8px 26px rgba(42,61,44,.07);
+}
+body:not(.theme-dark).no-glass .site-header{background:#f4f3ed!important}
