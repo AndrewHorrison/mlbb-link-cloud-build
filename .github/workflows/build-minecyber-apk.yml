@@ -1,0 +1,165 @@
+name: Build MineCyber Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - minecyber-v2
+    paths:
+      - "minecyber-v2/android/**"
+      - "minecyber-v2/manifest.webmanifest"
+      - "minecyber-v2/sw.js"
+      - "minecyber-v2/assets/minecyber-app-icon.svg"
+      - ".github/workflows/build-minecyber-apk.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out MineCyber
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platform and build tools
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      # A stable signing identity is cached between builds. Keep the signing
+      # backup artifact safe; losing this key means future APK upgrades need
+      # a new package signature and users would have to reinstall.
+      - name: Restore persistent signing key
+        uses: actions/cache@v4
+        with:
+          path: minecyber-v2/android/signing
+          key: minecyber-release-signing-key-v1
+
+      - name: Create or load APK signing identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          SIGN_DIR="$GITHUB_WORKSPACE/minecyber-v2/android/signing"
+          mkdir -p "$SIGN_DIR"
+          KEYSTORE="$SIGN_DIR/minecyber-release.jks"
+          CREDS="$SIGN_DIR/credentials.properties"
+
+          if [[ ! -f "$KEYSTORE" || ! -f "$CREDS" ]]; then
+            STORE_PASSWORD="$(openssl rand -hex 24)"
+            KEY_PASSWORD="$(openssl rand -hex 24)"
+            keytool -genkeypair -v \
+              -keystore "$KEYSTORE" \
+              -storetype JKS \
+              -storepass "$STORE_PASSWORD" \
+              -keypass "$KEY_PASSWORD" \
+              -alias minecyber \
+              -dname "CN=MineCyber Android,O=MineCyber" \
+              -keyalg RSA -keysize 2048 -validity 10000
+            printf 'STORE_PASSWORD=%s\nKEY_PASSWORD=%s\n' "$STORE_PASSWORD" "$KEY_PASSWORD" > "$CREDS"
+            chmod 600 "$KEYSTORE" "$CREDS"
+          fi
+
+          # Values are hex strings generated above, so they are safe to source.
+          source "$CREDS"
+          echo "::add-mask::$STORE_PASSWORD"
+          echo "::add-mask::$KEY_PASSWORD"
+          echo "MINECYBER_KEYSTORE=$KEYSTORE" >> "$GITHUB_ENV"
+          echo "MINECYBER_STORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "MINECYBER_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+          echo "MINECYBER_KEY_ALIAS=minecyber" >> "$GITHUB_ENV"
+
+          FINGERPRINT="$(keytool -list -v -keystore "$KEYSTORE" -storepass "$STORE_PASSWORD" -alias minecyber | awk -F': ' '/SHA256:/{print $2; exit}')"
+          if [[ -z "$FINGERPRINT" ]]; then
+            echo "Could not read the signing certificate SHA-256 fingerprint."
+            exit 1
+          fi
+          echo "MINECYBER_SHA256=$FINGERPRINT" >> "$GITHUB_ENV"
+
+      - name: Publish Digital Asset Links for fullscreen TWA
+        uses: actions/github-script@v7
+        env:
+          CERT_SHA256: ${{ env.MINECYBER_SHA256 }}
+        with:
+          script: |
+            const path = "minecyber-v2/.well-known/assetlinks.json";
+            const statement = [{
+              relation: ["delegate_permission/common.handle_all_urls"],
+              target: {
+                namespace: "android_app",
+                package_name: "com.minecyber.app",
+                sha256_cert_fingerprints: [process.env.CERT_SHA256]
+              }
+            }];
+            const content = JSON.stringify(statement, null, 2) + "\n";
+            const branch = context.ref.replace("refs/heads/", "");
+            let sha;
+            try {
+              const current = await github.rest.repos.getContent({
+                owner: context.repo.owner, repo: context.repo.repo, path, ref: branch
+              });
+              if (!Array.isArray(current.data) && current.data.type === "file") sha = current.data.sha;
+              if (!Array.isArray(current.data) && Buffer.from(current.data.content, "base64").toString("utf8") === content) {
+                core.info("Digital Asset Links is already current.");
+                return;
+              }
+            } catch (error) {
+              if (error.status !== 404) throw error;
+            }
+            await github.rest.repos.createOrUpdateFileContents({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              path,
+              branch,
+              sha,
+              message: "Configure MineCyber Android Digital Asset Links",
+              content: Buffer.from(content).toString("base64")
+            });
+
+      - name: Build signed release APK
+        run: gradle --no-daemon --stacktrace -p minecyber-v2/android clean assembleRelease
+
+      - name: Prepare APK download
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp minecyber-v2/android/app/build/outputs/apk/release/app-release.apk dist/MineCyber.apk
+          cat > dist/INSTALL.txt <<'EOF'
+          MineCyber Android APK
+          1. Download MineCyber.apk to your Android phone.
+          2. Open the APK and allow installation from your browser or file manager when Android asks.
+          3. Open MineCyber and sign in.
+          4. In your account menu, choose Enable alerts to receive Owner payment notifications.
+          
+          The app loads the live MineCyber website. Website releases appear automatically;
+          ordinary website updates do not need a replacement APK.
+          EOF
+
+      - name: Upload MineCyber APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: minecyber-android-apk
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload private signing backup
+        uses: actions/upload-artifact@v4
+        with:
+          name: minecyber-signing-backup
+          path: minecyber-v2/android/signing/
+          if-no-files-found: error
+          retention-days: 30
