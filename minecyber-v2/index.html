@@ -209,7 +209,7 @@
     <section class="modal modal-wide glass-surface" role="dialog" aria-modal="true" aria-labelledby="uploadTitle">
       <button class="modal-close" data-close="uploadModal" aria-label="Close">×</button>
       <div class="modal-kicker" data-i18n="shareWithPlayers">SHARE WITH PLAYERS</div><h2 id="uploadTitle" data-i18n="uploadAddon">Upload an addon</h2>
-      <p class="modal-description" data-i18n="uploadDescription">Add the information and cover image. Keep your addon archive in Google Drive and paste its share link.</p>
+      <p class="modal-description" data-i18n="uploadDescription">Add your addon details and cover. Choose an archive to upload it straight to Google Drive, or paste a Drive link below as a backup.</p>
       <form id="uploadForm" class="form-grid">
         <div class="field-span"><label class="field-label" for="addonTitle" data-i18n="addonName">Addon name</label><input class="field" id="addonTitle" required maxlength="90"></div>
         <div><label class="field-label" for="addonCategory" data-i18n="category">Category</label><select class="field" id="addonCategory"><option>Mods</option><option>Texture Packs</option><option>Maps</option><option>Skins</option><option>Shaders</option></select></div>
@@ -217,7 +217,23 @@
         <div><label class="field-label" for="addonReleaseVersion" data-i18n="addonVersionLabel">Addon version</label><input class="field" id="addonReleaseVersion" required value="1.0.0"></div>
         <div><label class="field-label" for="addonDriveFileName" data-i18n="fileName">Archive filename</label><input class="field" id="addonDriveFileName" required placeholder="My-Addon.mcaddon"><small class="gallery-upload-help" data-i18n="fileTypesHelp">Supported Bedrock file types: .mcaddon, .mceditoraddon, .mcpack, .mcworld, .mctemplate, .mcproject, .mcstructure, .mcfunction, .mcmeta, .mcshortcut and .zip. Individual pack components may need to be packaged inside a behavior or resource pack.</small></div>
         <div><label class="field-label" for="addonFileSize" data-i18n="fileSizeMb">File size (MB)</label><input class="field" id="addonFileSize" type="number" min="0" max="10240" step="0.01" value="0"></div>
-        <div class="field-span"><label class="field-label" for="addonDriveFile" data-i18n="googleDriveLink">Google Drive link or file ID</label><input class="field" id="addonDriveFile" required placeholder="https://drive.google.com/file/d/..."></div>
+        <div class="field-span drive-upload-field">
+          <label class="field-label" for="addonDriveUpload" data-i18n="uploadToGoogleDrive">Addon archive</label>
+          <input class="drive-upload-input" id="addonDriveUpload" type="file" accept=".mcaddon,.mceditoraddon,.mcpack,.mcworld,.mctemplate,.mcproject,.mcstructure,.mcfunction,.mcmeta,.mcshortcut,.zip" hidden>
+          <div class="drive-upload-actions">
+            <button class="soft-btn drive-upload-button" id="chooseAddonDriveFile" type="button" data-i18n="chooseAddonFile">Choose file and upload to Drive</button>
+            <small data-i18n="driveUploadHelp">Your selected file is uploaded directly to your MineCyber Drive folder.</small>
+          </div>
+          <div class="drive-upload-progress-wrap" id="driveUploadProgressWrap" hidden>
+            <div class="drive-upload-status-row"><span id="driveUploadStatus" role="status" aria-live="polite"></span><strong id="driveUploadPercent">0%</strong></div>
+            <div class="drive-upload-progress-track" id="driveUploadProgressTrack" role="progressbar" aria-label="Google Drive upload progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="driveUploadProgressFill"></span></div>
+          </div>
+          <div class="drive-backup-field">
+            <label class="field-label" for="addonDriveFile" data-i18n="manualDriveBackup">Manual Google Drive link (backup)</label>
+            <input class="field" id="addonDriveFile" placeholder="https://drive.google.com/file/d/...">
+            <small class="gallery-upload-help" data-i18n="manualDriveHelp">Use this when you already uploaded the archive yourself. A completed automatic upload fills this link for backup.</small>
+          </div>
+        </div>
         <div class="field-span"><label class="field-label" for="addonShort" data-i18n="shortDescription">Short description</label><input class="field" id="addonShort" maxlength="150" required></div>
         <div class="field-span"><label class="field-label" for="addonDescription" data-i18n="fullDescription">Full description</label><textarea class="field textarea" id="addonDescription" rows="4" required></textarea></div>
         <div class="field-span"><label class="field-label" for="addonInstructions" data-i18n="installInstructions">Installation instructions</label><textarea class="field textarea" id="addonInstructions" rows="3"></textarea></div>
@@ -357,6 +373,7 @@
         <button class="tab" data-owner-tab="addons" data-i18n="addons">Addons</button>
         <button class="tab" data-owner-tab="analytics" data-i18n="analytics">Analytics</button>
         <button class="tab" data-owner-tab="activity" data-i18n="activity">Activity</button>
+        <button class="tab" data-owner-tab="site" data-i18n="siteSettings">Site settings</button>
         <button class="tab" id="ownerReportsTab" data-owner-tab="reports" type="button">Reports</button>
       </div>
       <div id="ownerPanelContent" class="owner-content"><p data-i18n="loading">Loading…</p></div>
