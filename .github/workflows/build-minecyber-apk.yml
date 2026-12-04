@@ -43,12 +43,12 @@ jobs:
           set +o pipefail
           yes | "$SDKMANAGER" --licenses >/dev/null
           set -o pipefail
-          "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          "$SDKMANAGER" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.9"
+          gradle-version: "8.11.1"
 
       # A stable signing identity is cached between builds. Keep the signing
       # backup artifact safe; losing this key means future APK upgrades need
@@ -167,10 +167,3 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Upload private signing backup
-        uses: actions/upload-artifact@v4
-        with:
-          name: minecyber-signing-backup
-          path: minecyber-v2/android/signing/
-          if-no-files-found: error
-          retention-days: 30
