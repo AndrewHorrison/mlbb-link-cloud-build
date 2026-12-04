@@ -2415,3 +2415,72 @@ body.theme-dark .addon-load-more{
 @media(prefers-reduced-motion:reduce){
   .addon-load-more{transition:none!important}
 }
+
+
+/* Neutral charcoal dark theme — intentional, quiet and consistent. */
+body.theme-dark{
+ color-scheme:dark;--bg:#111315;--surface:rgba(30,33,36,.84);--surface-2:#202326;
+ --line:rgba(237,239,235,.105);--text:#ECEDEB;--muted:#A4A8A6;
+ --accent:#D3D0C7;--accent-2:#B6A98F;--shadow:0 18px 48px rgba(0,0,0,.34);
+ background:#111315!important;color:#ECEDEB!important
+}
+html:has(body.theme-dark){background:#111315!important}
+body.theme-dark .site-header{background:rgba(20,22,24,.90)!important;border-bottom:1px solid rgba(240,241,238,.10)!important;box-shadow:0 8px 24px rgba(0,0,0,.22)!important}
+body.theme-dark:not(.no-glass) .site-header{background:rgba(25,27,29,.78)!important;border-bottom-color:rgba(245,245,242,.12)!important;backdrop-filter:blur(14px) saturate(112%)!important;-webkit-backdrop-filter:blur(14px) saturate(112%)!important}
+body.theme-dark .site-footer{background:#17191B!important;border-top-color:rgba(240,241,238,.10)!important}
+body.theme-dark .hero h1,body.theme-dark .section-heading h2,body.theme-dark .community-strip h2,body.theme-dark .detail-section h3,body.theme-dark .detail-copy h1,body.theme-dark .modal h2{color:#F0F0ED!important}
+body.theme-dark .hero h1 em,body.theme-dark .eyebrow,body.theme-dark .muted-eyebrow,body.theme-dark .modal-kicker{color:#C4BBA9!important}
+body.theme-dark .hero-description,body.theme-dark .hero-note,body.theme-dark .section-heading p,body.theme-dark .sort-control,body.theme-dark .detail-copy p,body.theme-dark .detail-section p,body.theme-dark .footer-inner>span,body.theme-dark .footer-inner>small{color:#A6AAA8!important}
+body.theme-dark .live-dot{background:#B9B7AD!important;box-shadow:0 0 0 4px rgba(206,205,196,.10)!important}
+body.theme-dark .search-box,body.theme-dark .account-btn,body.theme-dark .lang-btn,body.theme-dark .icon-btn,body.theme-dark .soft-btn,body.theme-dark .outline-btn,body.theme-dark .filter-chip{background:#202326!important;border-color:#3A3E41!important;color:#E2E4E1!important;box-shadow:none!important}
+body.theme-dark .search-box input{color:#ECEDEB!important}body.theme-dark .search-box input::placeholder{color:#898F8C!important}
+body.theme-dark .ghost-btn{color:#D5D7D3!important}body.theme-dark .ghost-btn:hover{color:#F0F0ED!important}
+body.theme-dark .primary-btn{background:linear-gradient(135deg,#E4E1D8,#C8C4B9)!important;color:#242522!important;border:1px solid rgba(255,255,255,.36)!important;box-shadow:0 5px 16px rgba(0,0,0,.18)!important}
+body.theme-dark .primary-btn:hover{background:linear-gradient(135deg,#F0EEE6,#D8D4C9)!important;filter:none!important}
+body.theme-dark .quick-stats,body.theme-dark .addon-card,body.theme-dark .detail-panel,body.theme-dark .request-card,body.theme-dark .hub-report-card,body.theme-dark .hub-addon-card,body.theme-dark .detail-social,body.theme-dark .community-post,body.theme-dark .community-strip{background:#1D2023!important;border-color:#363A3D!important;color:#E7E8E5!important;box-shadow:0 8px 22px rgba(0,0,0,.17)!important}
+body.theme-dark:not(.no-glass) .addon-card,body.theme-dark:not(.no-glass) .quick-stats,body.theme-dark:not(.no-glass) .detail-panel,body.theme-dark:not(.no-glass) .request-card,body.theme-dark:not(.no-glass) .hub-report-card,body.theme-dark:not(.no-glass) .hub-addon-card,body.theme-dark:not(.no-glass) .detail-social,body.theme-dark:not(.no-glass) .community-post,body.theme-dark:not(.no-glass) .community-strip{background:linear-gradient(145deg,rgba(255,255,255,.035),rgba(255,255,255,.008)),rgba(29,32,35,.90)!important;border-color:rgba(239,240,236,.12)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.055),0 10px 26px rgba(0,0,0,.20)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.theme-dark .addon-card:hover{background:#24282B!important;border-color:#555B5E!important;box-shadow:0 12px 26px rgba(0,0,0,.23)!important}
+body.theme-dark .addon-card::before,body.theme-dark .addon-card::after,body.theme-dark .detail-panel::before,body.theme-dark .detail-panel::after,body.theme-dark .quick-stats::before,body.theme-dark .quick-stats::after,body.theme-dark .community-strip::before,body.theme-dark .community-strip::after{background:none!important}
+body.theme-dark .addon-body h3{color:#ECEDEB!important}
+body.theme-dark .addon-body p,body.theme-dark .card-meta,body.theme-dark .card-bottom,body.theme-dark .request-card p,body.theme-dark .hub-report-card p{color:#A7ACA9!important}
+body.theme-dark .card-bottom{border-top-color:rgba(240,241,238,.10)!important}
+body.theme-dark .category-tag,body.theme-dark .premium-tag{color:#D8D3C7!important;background:#303236!important;border:1px solid #4A4C4C!important}
+body.theme-dark .filter-chip.active{background:#373B3E!important;border-color:#626568!important;color:#F0F0ED!important}
+body.theme-dark .quick-stats strong,body.theme-dark .card-bottom strong,body.theme-dark .price-line strong,body.theme-dark .account-id strong,body.theme-dark .account-id-payment strong{color:#D6CFBE!important}
+body.theme-dark .sort-control select,body.theme-dark .field,body.theme-dark .owner-table select,body.theme-dark .owner-user-tools select{background:#191C1F!important;border:1px solid #3A3E41!important;color:#E8E9E6!important}
+body.theme-dark .field::placeholder,body.theme-dark textarea::placeholder{color:#818784!important}
+body.theme-dark .field:focus{border-color:#85877F!important;box-shadow:0 0 0 3px rgba(207,205,193,.08)!important}
+body.theme-dark .field-label{color:#D1D3CF!important}
+body.theme-dark .field option,body.theme-dark .sort-control select option,body.theme-dark .owner-table select option{background:#202326!important;color:#ECEDEB!important}
+body.theme-dark .glass-surface,body.theme-dark .account-menu,body.theme-dark .modal{background:#202326!important;border-color:#414548!important;color:#ECEDEB!important;box-shadow:0 18px 46px rgba(0,0,0,.36)!important}
+body.theme-dark:not(.no-glass) .glass-surface,body.theme-dark:not(.no-glass) .account-menu,body.theme-dark:not(.no-glass) .modal{background:rgba(31,34,37,.91)!important;border:1px solid rgba(244,245,241,.14)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.075),0 18px 46px rgba(0,0,0,.36)!important;backdrop-filter:blur(14px) saturate(115%)!important;-webkit-backdrop-filter:blur(14px) saturate(115%)!important}
+body.theme-dark .account-menu-head small,body.theme-dark .account-status,body.theme-dark .modal-description,body.theme-dark .modal-footnote,body.theme-dark .appearance-copy small,body.theme-dark .payment-instructions small,body.theme-dark .payment-note{color:#A5AAA7!important}
+body.theme-dark .account-status,body.theme-dark .appearance-setting,body.theme-dark .payment-instructions,body.theme-dark .account-id-payment,body.theme-dark .detail-metrics,body.theme-dark .tabs{background:#191C1F!important;border-color:#383D40!important}
+body.theme-dark .menu-action{color:#E0E2DE!important;border-bottom-color:rgba(245,245,241,.075)!important}
+body.theme-dark .menu-action:hover{color:#F4F3EE!important}
+body.theme-dark .modal-backdrop{background:rgba(0,0,0,.70)!important}
+body.theme-dark .toast{background:#292D30!important;border-color:#4A4F52!important;color:#ECEDEB!important}
+body.theme-dark .notice{background:#292D30!important;border-color:#454A4D!important;color:#E3E4E1!important}
+body.theme-dark .error-notice{background:#382725!important;border-color:#70463F!important;color:#F0C0B6!important}
+body.theme-dark .empty-state{background:#191C1F!important;border-color:#45494B!important;color:#A8ADAA!important}
+body.theme-dark .empty-state strong{color:#ECEDEB!important}
+body.theme-dark .skeleton-card{background:linear-gradient(100deg,#202326 25%,#292D30 40%,#202326 55%)!important;border-color:#383D40!important}
+body.theme-dark .addon-cover{background:#151719!important}
+body.theme-dark .detail-image{background:#191C1F!important;border-color:#3B4043!important}
+body.theme-dark .owner-table th,body.theme-dark .owner-table td{border-bottom-color:#3A3E41!important;color:#D4D6D2!important}
+body.theme-dark .owner-table th{color:#A4A9A6!important}
+body.theme-dark .copy-btn,body.theme-dark .owner-action{background:#292D30!important;border-color:#484D50!important;color:#E6E7E3!important}
+body.theme-dark .payment-method-card{background:#202326!important;border-color:#41464A!important}
+body.theme-dark .payment-method-copy strong{color:#ECEDEB!important}body.theme-dark .payment-method-copy small{color:#A5AAA7!important}
+body.theme-dark .glass-switch{background:#41464A!important;border-color:#5D6265!important}body.theme-dark .glass-switch span{background:#E6E7E3!important}
+body.theme-dark .glass-switch[aria-checked="true"]{background:#77786F!important;border-color:#A5A59B!important}
+body.theme-dark .brand-logo{background:#F7F8F4!important;border-color:rgba(225,228,222,.26)!important;box-shadow:0 4px 15px rgba(0,0,0,.24)!important}
+body.theme-dark .addon-load-more{color:#ECEDEB!important;background:#292D30!important;border-color:#50565A!important;box-shadow:0 5px 16px rgba(0,0,0,.18)!important}
+body.theme-dark .addon-load-more:hover{background:#34393D!important;border-color:#70767A!important}
+body.theme-dark.no-glass .site-header{background:#17191B!important}
+body.theme-dark.no-glass .glass-surface,body.theme-dark.no-glass .account-menu,body.theme-dark.no-glass .modal,body.theme-dark.no-glass .addon-card,body.theme-dark.no-glass .quick-stats,body.theme-dark.no-glass .detail-panel,body.theme-dark.no-glass .request-card,body.theme-dark.no-glass .hub-report-card,body.theme-dark.no-glass .hub-addon-card,body.theme-dark.no-glass .detail-social,body.theme-dark.no-glass .community-post,body.theme-dark.no-glass .community-strip{background:#1D2023!important;border-color:#363A3D!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+@media(max-width:700px){
+ body.theme-dark:not(.no-glass) .site-header{background:rgba(24,26,28,.88)!important;backdrop-filter:blur(8px) saturate(110%)!important;-webkit-backdrop-filter:blur(8px) saturate(110%)!important}
+ body.theme-dark:not(.no-glass) .glass-surface,body.theme-dark:not(.no-glass) .account-menu,body.theme-dark:not(.no-glass) .modal{background:rgba(31,34,37,.95)!important;backdrop-filter:blur(8px) saturate(110%)!important;-webkit-backdrop-filter:blur(8px) saturate(110%)!important}
+ body.theme-dark .quick-stats,body.theme-dark .addon-card,body.theme-dark .detail-panel,body.theme-dark .community-strip{box-shadow:0 5px 16px rgba(0,0,0,.17)!important}
+}
