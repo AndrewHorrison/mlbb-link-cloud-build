@@ -349,7 +349,7 @@
     roleTag.textContent = isOwner() ? 'OWNER' : currentRole === 'admin' ? 'ADMIN' : currentRole === 'creator' ? 'CREATOR' : '';
     $('menuName').textContent = guest ? 'Guest' : username;
     $('menuEmail').textContent = guest ? 'Browsing as guest' : currentUser.email;
-    $('profileStatus').textContent = guest ? 'Guest · Browse only' : profile?.is_suspended ? 'Account suspended' : isOwner() ? 'Owner · Full access' : isAdmin() ? 'Admin · Addon creator' : currentRole === 'creator' ? 'Approved creator · Upload your own addons' : isPremium() ? `Premium active · until ${formatDate(profile.premium_until)}` : 'Free account';
+    $('profileStatus').textContent = guest ? 'Guest · Browse only' : profile?.is_suspended ? 'Account suspended' : isOwner() ? 'Owner · Full access' : isAdmin() ? 'Admin · Addon creator' : currentRole === 'creator' ? 'Approved creator · Upload your own addons' : isPremium() ? `Premium active · until ${formatDate(profile.premium_until)}` : 'Free account · Ask the Owner for Creator permission to upload';
     const accountId = profile?.account_id || '';
     $('accountIdMenu').hidden = guest || !accountId;
     $('menuAccountId').textContent = accountId || '—';
