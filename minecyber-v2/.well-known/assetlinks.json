@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.minecyber.app",
+      "sha256_cert_fingerprints": [
+        "0A:21:11:D8:E7:A7:26:64:6A:70:BF:68:ED:E9:F2:1B:E9:AF:2F:00:60:F2:14:31:D6:7D:08:3B:5B:04:66:20"
+      ]
+    }
+  }
+]
