@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&family=Nunito+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=minecyber-pwa-apk-20261204-9">
+  <link rel="stylesheet" href="style.css?v=minecyber-owner-alert-button-20261204-10">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2" defer></script>
   <script src="config.js?v=minecyber-v2-13" defer></script>
   <script src="download-worker/StreamSaver.js?v=2.0.5-minecyber" defer></script>
@@ -343,7 +343,11 @@
       <button class="modal-close" data-close="ownerModal" aria-label="Close">×</button>
       <div class="owner-modal-heading">
         <div><div class="modal-kicker" data-i18n="management">MANAGEMENT</div><h2 id="ownerTitle" data-i18n="ownerPanel">Owner panel</h2></div>
-        <button class="owner-refresh-button" id="ownerRefreshButton" type="button" title="Refresh dashboard" aria-label="Refresh dashboard">↻ <span data-i18n="refreshDashboard">Refresh dashboard</span></button>
+        <div class="owner-header-actions">
+          <button class="owner-refresh-button owner-alert-button" id="enablePaymentAlerts" type="button" title="Enable payment alerts" aria-label="Enable payment alerts">♢ <span data-i18n="enableAlerts">Enable alerts</span></button>
+          <button class="owner-refresh-button" id="ownerRefreshButton" type="button" title="Refresh dashboard" aria-label="Refresh dashboard">↻ <span data-i18n="refreshDashboard">Refresh dashboard</span></button>
+          <small class="owner-alert-status" id="paymentAlertsStatus" role="status" aria-live="polite"></small>
+        </div>
       </div>
       <div class="tabs owner-tabs">
         <button class="tab active" data-owner-tab="overview" data-i18n="overview">Overview</button>
