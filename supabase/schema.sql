@@ -9,7 +9,7 @@ create table if not exists public.profiles (
   email text not null,
   username text not null default 'Player',
   avatar_url text,
-  role text not null default 'user' check (role in ('user','admin','owner')),
+  role text not null default 'user' check (role in ('user','creator','admin','owner')),
   plan text not null default 'free' check (plan in ('free','premium')),
   premium_until timestamptz,
   is_suspended boolean not null default false,
@@ -88,11 +88,14 @@ create table if not exists public.premium_payment_requests (
   user_id uuid not null references public.profiles(id) on delete cascade,
   proof_path text not null,
   reference text,
-  amount_mmk integer not null default 5000 check (amount_mmk = 5000),
+  months integer not null default 1,
+  amount_mmk integer not null default 5000,
   status text not null default 'pending' check (status in ('pending','approved','rejected')),
   reviewed_by uuid references public.profiles(id) on delete set null,
   reviewed_at timestamptz,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  constraint premium_payment_requests_months_check check (months >= 1 and months <= 12),
+  constraint premium_payment_requests_amount_months_check check (amount_mmk = months * 5000)
 );
 
 create table if not exists public.audit_logs (
@@ -127,7 +130,7 @@ returns boolean
 language sql stable security definer
 set search_path = public
 as $$
-  select exists (select 1 from public.profiles where id = auth.uid() and role in ('admin','owner') and is_suspended = false);
+  select exists (select 1 from public.profiles where id = auth.uid() and role in ('creator','admin','owner') and is_suspended = false);
 $$;
 
 revoke all on function public.current_user_role() from public;
@@ -216,9 +219,9 @@ create policy addons_insert_admin_owner on public.addons for insert to authentic
 with check (creator_id = auth.uid() and public.can_upload_addons());
 drop policy if exists addons_update_creator_or_owner on public.addons;
 drop policy if exists addons_update_owner_only on public.addons;
-create policy addons_update_owner_only on public.addons for update to authenticated
-using ((select public.is_owner()))
-with check ((select public.is_owner()));
+create policy addons_update_creator_or_owner on public.addons for update to authenticated
+using ((select public.is_owner()) or (creator_id = auth.uid() and public.current_user_role() in ('creator','admin') and public.can_upload_addons()))
+with check ((select public.is_owner()) or (creator_id = auth.uid() and public.current_user_role() in ('creator','admin') and public.can_upload_addons()));
 drop policy if exists addons_delete_creator_or_owner on public.addons;
 drop policy if exists addons_delete_owner_only on public.addons;
 create policy addons_delete_owner_only on public.addons for delete to authenticated
@@ -233,7 +236,7 @@ create policy addon_versions_insert_creator_or_owner on public.addon_versions fo
 with check (
   created_by = auth.uid() and exists (
     select 1 from public.addons a where a.id = addon_id
-    and (public.is_owner() or (a.creator_id = auth.uid() and public.current_user_role() = 'admin' and public.can_upload_addons()))
+    and (public.is_owner() or (a.creator_id = auth.uid() and public.current_user_role() in ('creator','admin') and public.can_upload_addons()))
   )
 );
 
@@ -244,10 +247,10 @@ create policy addon_screenshots_read_public on public.addon_screenshots for sele
 using (exists(select 1 from public.addons a where a.id=addon_id and (a.status='published' or a.creator_id=auth.uid() or public.is_owner())));
 drop policy if exists addon_screenshots_insert_creator_or_owner on public.addon_screenshots;
 create policy addon_screenshots_insert_creator_or_owner on public.addon_screenshots for insert to authenticated
-with check (exists(select 1 from public.addons a where a.id=addon_id and (public.is_owner() or (a.creator_id=auth.uid() and public.current_user_role()='admin' and public.can_upload_addons()))));
+with check (exists(select 1 from public.addons a where a.id=addon_id and (public.is_owner() or (a.creator_id=auth.uid() and public.current_user_role() in ('creator','admin') and public.can_upload_addons()))));
 drop policy if exists addon_screenshots_delete_creator_or_owner on public.addon_screenshots;
 create policy addon_screenshots_delete_creator_or_owner on public.addon_screenshots for delete to authenticated
-using (exists(select 1 from public.addons a where a.id=addon_id and (public.is_owner() or (a.creator_id=auth.uid() and public.current_user_role()='admin' and public.can_upload_addons()))));
+using (exists(select 1 from public.addons a where a.id=addon_id and (public.is_owner() or (a.creator_id=auth.uid() and public.current_user_role() in ('creator','admin') and public.can_upload_addons()))));
 
 -- Download records are written only by the secure Edge Function's database RPC.
 drop policy if exists downloads_read_self_or_owner on public.downloads;
@@ -362,7 +365,7 @@ as $$
 declare v_target_role text;
 begin
   if not public.is_owner() then raise exception 'OWNER_ONLY'; end if;
-  if p_role not in ('user','admin') then raise exception 'INVALID_ROLE'; end if;
+  if p_role not in ('user','creator','admin') then raise exception 'INVALID_ROLE'; end if;
   select role into v_target_role from public.profiles where id = p_user_id for update;
   if not found then raise exception 'USER_NOT_FOUND'; end if;
   if v_target_role = 'owner' then raise exception 'OWNER_PROTECTED'; end if;
@@ -421,12 +424,15 @@ begin
   select * into v_request from public.premium_payment_requests where id=p_request_id for update;
   if not found then raise exception 'REQUEST_NOT_FOUND'; end if;
   if v_request.status <> 'pending' then raise exception 'REQUEST_ALREADY_REVIEWED'; end if;
+  if v_request.months < 1 or v_request.months > 12 or v_request.amount_mmk <> v_request.months * 5000 then
+    raise exception 'INVALID_PREMIUM_PLAN';
+  end if;
 
   if p_approve then
     select premium_until into v_current_until from public.profiles where id=v_request.user_id for update;
     update public.profiles
       set plan='premium',
-          premium_until=greatest(coalesce(v_current_until,now()),now()) + interval '1 month',
+          premium_until=greatest(coalesce(v_current_until,now()),now()) + make_interval(months => v_request.months),
           updated_at=now()
       where id=v_request.user_id;
     update public.premium_payment_requests set status='approved',reviewed_by=auth.uid(),reviewed_at=now() where id=p_request_id;
@@ -434,7 +440,8 @@ begin
     update public.premium_payment_requests set status='rejected',reviewed_by=auth.uid(),reviewed_at=now() where id=p_request_id;
   end if;
   insert into public.audit_logs(actor_id,action,target_user_id,details)
-  values(auth.uid(),case when p_approve then 'approve_premium' else 'reject_premium' end,v_request.user_id,jsonb_build_object('request_id',p_request_id,'amount_mmk',v_request.amount_mmk));
+  values(auth.uid(),case when p_approve then 'approve_premium' else 'reject_premium' end,v_request.user_id,
+    jsonb_build_object('request_id',p_request_id,'amount_mmk',v_request.amount_mmk,'months',v_request.months));
 end;
 $$;
 revoke all on function public.review_premium_request(uuid,boolean) from public;
@@ -447,7 +454,7 @@ values
   ('payment-proofs','payment-proofs',false,10485760,array['image/png','image/jpeg','image/webp'])
 on conflict (id) do update set public=excluded.public,file_size_limit=excluded.file_size_limit,allowed_mime_types=excluded.allowed_mime_types;
 
--- Covers: public read; Admin/Owner uploads only into their own folder.
+-- Covers: public read; Owner-approved Creators, Admins and Owner upload into their own folder.
 drop policy if exists cover_upload_admin_owner on storage.objects;
 create policy cover_upload_admin_owner on storage.objects for insert to authenticated
 with check (bucket_id='addon-covers' and (storage.foldername(name))[1]=auth.uid()::text and public.can_upload_addons());
