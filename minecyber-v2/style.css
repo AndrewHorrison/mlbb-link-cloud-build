@@ -2484,3 +2484,5 @@ body.theme-dark.no-glass .glass-surface,body.theme-dark.no-glass .account-menu,b
  body.theme-dark:not(.no-glass) .glass-surface,body.theme-dark:not(.no-glass) .account-menu,body.theme-dark:not(.no-glass) .modal{background:rgba(31,34,37,.95)!important;backdrop-filter:blur(8px) saturate(110%)!important;-webkit-backdrop-filter:blur(8px) saturate(110%)!important}
  body.theme-dark .quick-stats,body.theme-dark .addon-card,body.theme-dark .detail-panel,body.theme-dark .community-strip{box-shadow:0 5px 16px rgba(0,0,0,.17)!important}
 }
+
+.payment-alert-setting{gap:10px;align-items:center}.payment-alert-setting .appearance-copy{min-width:0}.payment-alert-setting .appearance-copy small{max-width:220px}.payment-alert-button{min-height:36px;flex:none;padding:0 11px;font-size:11px;white-space:nowrap}.payment-alert-button:disabled{opacity:.65}@media(max-width:380px){.payment-alert-setting .appearance-copy small{max-width:150px}}
