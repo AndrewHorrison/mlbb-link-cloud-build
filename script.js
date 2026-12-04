@@ -18,8 +18,17 @@
       return /^[A-Za-z0-9_-]{10,}$/.test(id) ? id : '';
     } catch { return ''; }
   }
+  // Bedrock importable archives plus common files used inside Bedrock packs.
+  // ZIP remains accepted for older MineCyber uploads.
+  const BEDROCK_FILE_EXTENSIONS = Object.freeze([
+    'mcaddon', 'mceditoraddon', 'mcmeta', 'mcpack', 'mcproject',
+    'mcshortcut', 'mcstructure', 'mctemplate', 'mcworld', 'mcfunction', 'zip'
+  ]);
+  const BEDROCK_FILE_TYPES_LABEL = '.mcaddon, .mceditoraddon, .mcpack, .mcworld, .mctemplate, .mcproject, .mcstructure, .mcfunction, .mcmeta, .mcshortcut and .zip';
+
   function validAddonFileName(name = '') {
-    return /\.(mcaddon|mcpack|mcworld|zip)$/i.test(String(name).trim());
+    const extension = String(name).trim().toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] || '';
+    return BEDROCK_FILE_EXTENSIONS.includes(extension);
   }
 
   // Replace failed remote cover loads with a visible built-in placeholder.
@@ -340,7 +349,7 @@
     roleTag.textContent = isOwner() ? 'OWNER' : currentRole === 'admin' ? 'ADMIN' : currentRole === 'creator' ? 'CREATOR' : '';
     $('menuName').textContent = guest ? 'Guest' : username;
     $('menuEmail').textContent = guest ? 'Browsing as guest' : currentUser.email;
-    $('profileStatus').textContent = guest ? 'Guest · Browse only' : profile?.is_suspended ? 'Account suspended' : isOwner() ? 'Owner · Full access' : isAdmin() ? 'Admin · Addon creator' : currentRole === 'creator' ? 'Approved creator · Upload your addons' : isPremium() ? `Premium active · until ${formatDate(profile.premium_until)}` : 'Free account';
+    $('profileStatus').textContent = guest ? 'Guest · Browse only' : profile?.is_suspended ? 'Account suspended' : isOwner() ? 'Owner · Full access' : isAdmin() ? 'Admin · Addon creator' : currentRole === 'creator' ? 'Approved creator · Upload your own addons' : isPremium() ? `Premium active · until ${formatDate(profile.premium_until)}` : 'Free account';
     const accountId = profile?.account_id || '';
     $('accountIdMenu').hidden = guest || !accountId;
     $('menuAccountId').textContent = accountId || '—';
@@ -720,7 +729,7 @@
     $('lifetimePriceField').hidden=!addon?.lifetime_access_enabled;
     $('addonPremiumOnly').disabled=!!addon?.lifetime_access_enabled;
     if(addon?.cover_path&&isConnected){const existingCover=getStoragePublicUrl('addon-covers', addon.cover_path);$('coverPreviewImage').src=existingCover;$('coverPreviewWrap').hidden=false;}
-    setMessage('uploadMessage',addon?'Paste a new Drive link only if you are replacing the current archive.':'Keep the archive private in Drive and share it as Viewer with the GOOGLE_SERVICE_ACCOUNT_EMAIL configured in Supabase Edge Function secrets.');
+    setMessage('uploadMessage',addon?'Paste a new Drive link only if you are replacing the current archive.':'Creator uploads require Owner approval. Supported file types: ' + BEDROCK_FILE_TYPES_LABEL + '. Keep the file private in Drive and share it as Viewer with MineCyber’s configured Google service account.');
     openModal('uploadModal');
   }
 
@@ -731,7 +740,7 @@
   }
   async function saveAddon(event) {
     event.preventDefault();
-    if (!isConnected || !canUploadAddons() || !currentUser) { setMessage('uploadMessage','Your account needs Creator permission from the Owner before uploading.',true); return; }
+    if (!isConnected || !canUploadAddons() || !currentUser) { setMessage('uploadMessage','Only Owner-approved Creator accounts can upload. Ask the Owner to grant your account Creator permission.',true); return; }
     const button=$('publishAddonButton');button.disabled=true;setMessage('uploadMessage','Saving addon details…');
     try {
       const title=$('addonTitle').value.trim();
@@ -743,7 +752,7 @@
       const sizeInput=$('addonDriveFileSize').value.trim();
       const fileSize=sizeInput?Math.round(Number(sizeInput)*1048576):(currentEditAddon?.file_size||0);
       if(!driveId)throw new Error('Paste a valid Google Drive file link or file ID.');
-      if(!validAddonFileName(fileName))throw new Error('File name must end in .mcaddon, .mcpack, .mcworld or .zip.');
+      if(!validAddonFileName(fileName))throw new Error('File name must end in one of these supported Bedrock types: ' + BEDROCK_FILE_TYPES_LABEL + '.');
       if(fileSize>100*1024*1024)throw new Error('Addon archives must be 100 MB or smaller.');
       if(!Number.isFinite(fileSize)||fileSize<0)throw new Error('Enter a valid file size in MB.');
       if(coverFile&&coverFile.size>5*1024*1024)throw new Error('Cover image must be 5 MB or smaller.');
@@ -785,7 +794,7 @@
     const sizeInput=$('newDriveFileSize').value.trim();
     const fileSize=sizeInput?Math.round(Number(sizeInput)*1048576):0;
     if(!driveId){setMessage('updateMessage','Paste a valid Google Drive file link or file ID.',true);return;}
-    if(!validAddonFileName(fileName)){setMessage('updateMessage','File name must end in .mcaddon, .mcpack, .mcworld or .zip.',true);return;}
+    if(!validAddonFileName(fileName)){setMessage('updateMessage','File name must end in one of these supported Bedrock types: ' + BEDROCK_FILE_TYPES_LABEL + '.',true);return;}
     if(fileSize>100*1024*1024){setMessage('updateMessage','Addon archives must be 100 MB or smaller.',true);return;}
     if(!Number.isFinite(fileSize)||fileSize<0){setMessage('updateMessage','Enter a valid file size in MB.',true);return;}
     const button=$('updateForm').querySelector('button[type="submit"]');button.disabled=true;setMessage('updateMessage','Saving version…');
@@ -1058,10 +1067,24 @@
       showToast(approve ? 'Lifetime addon access granted.' : 'Addon purchase request rejected.'); await renderOwnerAddonPurchases();
     }));
   }
+  const PREMIUM_PLAN_PRICES = Object.freeze({
+    1: 5000, 2: 10000, 3: 15000, 4: 20000, 5: 25000, 6: 30000,
+    7: 35000, 8: 40000, 9: 45000, 10: 50000, 11: 55000, 12: 60000
+  });
+
+  function getSelectedPremiumPlan() {
+    const requestedMonths = Number($('premiumMonths')?.value || 1);
+    const months = Number.isInteger(requestedMonths) && Object.prototype.hasOwnProperty.call(PREMIUM_PLAN_PRICES, requestedMonths)
+      ? requestedMonths
+      : 1;
+    return { months, amount: PREMIUM_PLAN_PRICES[months] };
+  }
+
   function updatePremiumPlanPrice() {
-    const months = Math.min(12, Math.max(1, Number($('premiumMonths').value) || 1));
-    $('premiumPrice').textContent = (months * 5000).toLocaleString('en-US');
-    $('premiumPlanLabel').textContent = `${months} month${months === 1 ? '' : 's'}`;
+    const plan = getSelectedPremiumPlan();
+    $('premiumMonths').value = String(plan.months);
+    $('premiumPrice').textContent = plan.amount.toLocaleString('en-US');
+    $('premiumPlanLabel').textContent = `${plan.months} month${plan.months === 1 ? '' : 's'}`;
   }
 
   async function sendPaymentRequest() {
@@ -1091,6 +1114,7 @@
       setMessage('paymentMessage','Payment screenshot must be 10 MB or smaller.',true);
       return;
     }
+    const plan = getSelectedPremiumPlan();
     const button = $('sendPaymentRequest');
     const originalLabel = button.textContent;
     let uploadedPath = '';
@@ -1113,8 +1137,8 @@
           account_id: profile.account_id,
           proof_path: uploadedPath,
           reference: transactionNote || null,
-          amount_mmk: Number($('premiumMonths').value) * 5000,
-          months: Number($('premiumMonths').value),
+          amount_mmk: plan.amount,
+          months: plan.months,
           status: 'pending'
         })
         .select('id,account_id,proof_path,status,created_at,months,amount_mmk')
@@ -1149,7 +1173,7 @@
     if(tab==='users') {
       const {data,error}=await supabase.from('profiles').select('id,account_id,username,email,role,plan,premium_until,is_suspended').order('created_at',{ascending:false}).limit(100);
       if(error){$('ownerPanelContent').textContent=error.message;return;}
-      $('ownerPanelContent').innerHTML=`<div class="table-scroll"><table class="owner-table"><thead><tr><th>User / Account ID</th><th>Plan</th><th>Role</th><th>Access</th></tr></thead><tbody>${(data||[]).map(user=>`<tr><td><strong>${escapeHtml(user.username||user.email||'User')}</strong><br><span class="muted-inline">${escapeHtml(user.email||'')}</span><br><span class="account-id-inline">${escapeHtml(user.account_id||'—')}</span></td><td>${user.plan==='premium'&&user.premium_until&&new Date(user.premium_until)>new Date()?'Premium':'Free'}<br><button class="owner-action" data-premium-user="${escapeHtml(user.id)}" data-premium-active="${user.plan==='premium'&&user.premium_until&&new Date(user.premium_until)>new Date()?'true':'false'}">${user.plan==='premium'&&user.premium_until&&new Date(user.premium_until)>new Date()?'Remove':'Add 1 month'}</button></td><td><select data-role-user="${escapeHtml(user.id)}" ${user.role==='owner'?'disabled':''}><option value="user" ${user.role==='user'?'selected':''}>User</option><option value="creator" ${user.role==='creator'?'selected':''}>Creator · Upload own addons</option><option value="admin" ${user.role==='admin'?'selected':''}>Admin</option></select></td><td>${user.role==='owner'?'Protected':`<button class="owner-action" data-suspend-user="${escapeHtml(user.id)}" data-suspended="${user.is_suspended?'true':'false'}">${user.is_suspended?'Restore':'Suspend'}</button>`}</td></tr>`).join('')}</tbody></table></div><p class="modal-footnote">The MineCyber ID is permanent and can be used to match payment receipts to an account.</p>`;
+      $('ownerPanelContent').innerHTML=`<div class="table-scroll"><table class="owner-table"><thead><tr><th>User / Account ID</th><th>Plan</th><th>Role</th><th>Access</th></tr></thead><tbody>${(data||[]).map(user=>`<tr><td><strong>${escapeHtml(user.username||user.email||'User')}</strong><br><span class="muted-inline">${escapeHtml(user.email||'')}</span><br><span class="account-id-inline">${escapeHtml(user.account_id||'—')}</span></td><td>${user.plan==='premium'&&user.premium_until&&new Date(user.premium_until)>new Date()?'Premium':'Free'}<br><button class="owner-action" data-premium-user="${escapeHtml(user.id)}" data-premium-active="${user.plan==='premium'&&user.premium_until&&new Date(user.premium_until)>new Date()?'true':'false'}">${user.plan==='premium'&&user.premium_until&&new Date(user.premium_until)>new Date()?'Remove':'Add 1 month'}</button></td><td><select data-role-user="${escapeHtml(user.id)}" ${user.role==='owner'?'disabled':''}><option value="user" ${user.role==='user'?'selected':''}>User</option><option value="creator" ${user.role==='creator'?'selected':''}>Creator · Owner-approved uploads</option><option value="admin" ${user.role==='admin'?'selected':''}>Admin</option></select></td><td>${user.role==='owner'?'Protected':`<button class="owner-action" data-suspend-user="${escapeHtml(user.id)}" data-suspended="${user.is_suspended?'true':'false'}">${user.is_suspended?'Restore':'Suspend'}</button>`}</td></tr>`).join('')}</tbody></table></div><p class="modal-footnote">Only the Owner can grant Creator permission. Approved Creators can upload and update their own addons; the database checks this permission on every save. The MineCyber ID is permanent and can be used to match payment receipts to an account.</p>`;
       $('ownerPanelContent').querySelectorAll('[data-role-user]').forEach(select=>select.addEventListener('change',async()=>{const {error}=await supabase.rpc('set_user_role',{p_user_id:select.dataset.roleUser,p_role:select.value});if(error){showToast(error.message,'error');return;}showToast('User role updated.');}));
       $('ownerPanelContent').querySelectorAll('[data-suspend-user]').forEach(button=>button.addEventListener('click',async()=>{const suspend=button.dataset.suspended!=='true';if(!window.confirm(`${suspend?'Suspend':'Restore'} this account?`))return;const {error}=await supabase.rpc('set_user_suspension',{p_user_id:button.dataset.suspendUser,p_suspended:suspend});if(error){showToast(error.message,'error');return;}showToast(suspend?'Account suspended.':'Account restored.');await renderOwnerTab('users');}));
       $('ownerPanelContent').querySelectorAll('[data-premium-user]').forEach(button=>button.addEventListener('click',async()=>{const active=button.dataset.premiumActive!=='true';if(!window.confirm(`${active?'Grant one month of Premium':'Remove Premium from'} this account?`))return;const {error}=await supabase.rpc('set_user_premium',{p_user_id:button.dataset.premiumUser,p_active:active});if(error){showToast(error.message,'error');return;}showToast(active?'One month of Premium added.':'Premium removed.');await renderOwnerTab('users');}));
