@@ -1329,3 +1329,275 @@ body.no-glass .field,body.no-glass select.field{background:#fffefa!important;col
 @media(prefers-reduced-motion:reduce){
   .addon-card,.primary-btn{transition:none!important}
 }
+
+
+/* Independent dark theme: works with Liquid Glass both on and off. */
+body.theme-dark{
+  color-scheme:dark;
+  --bg:#171c17;
+  --surface:#222a22;
+  --surface-2:#293329;
+  --line:#3a4538;
+  --text:#e8eadf;
+  --muted:#a6ad9d;
+  --accent:#a9bf88;
+  --accent-2:#d4a47b;
+  --shadow:0 14px 36px rgba(0,0,0,.30);
+  background:#171c17!important;
+  color:#e8eadf!important;
+}
+body.theme-dark::before{opacity:.08}
+body.theme-dark .site-header{
+  background:#1c241d!important;
+  border-bottom-color:#394437!important;
+  box-shadow:0 3px 12px rgba(0,0,0,.20);
+}
+body.theme-dark .brand{color:#e2e8d9}
+body.theme-dark .brand-accent{color:#d4a47b}
+body.theme-dark .brand-icon{background:#283529;border-color:#647951}
+body.theme-dark .brand-icon i{background:#a9bf88}
+body.theme-dark .brand-icon i:nth-child(2){background:#d4a47b}
+body.theme-dark .search-box,
+body.theme-dark .account-btn,
+body.theme-dark .lang-btn,
+body.theme-dark .icon-btn,
+body.theme-dark .soft-btn,
+body.theme-dark .outline-btn{
+  background:#242d24!important;
+  border-color:#465241!important;
+  color:#dce2d4!important;
+  box-shadow:none!important;
+}
+body.theme-dark .search-box input{color:#eef0e6}
+body.theme-dark .search-box input::placeholder{color:#9ba594}
+body.theme-dark .search-box kbd{border-color:#4c5947;color:#aeb8a4}
+body.theme-dark .ghost-btn{color:#d6ddcd}
+body.theme-dark .ghost-btn:hover{color:#d4a47b}
+body.theme-dark .avatar{background:#526946;color:#f2f3e9}
+body.theme-dark .primary-btn{background:#829965;color:#151d14;box-shadow:none}
+body.theme-dark .primary-btn:hover{background:#94a975}
+body.theme-dark .hero h1,
+body.theme-dark .section-heading h2,
+body.theme-dark .community-strip h2,
+body.theme-dark .detail-section h3,
+body.theme-dark .detail-copy h1{color:#e5e9dc}
+body.theme-dark .hero h1 em{color:#d4a47b}
+body.theme-dark .hero-description,
+body.theme-dark .hero-note,
+body.theme-dark .section-heading p,
+body.theme-dark .sort-control,
+body.theme-dark .detail-copy p,
+body.theme-dark .detail-section p{color:#a7af9f}
+body.theme-dark .eyebrow{color:#b0c38f}
+body.theme-dark .live-dot{background:#a9bf88}
+body.theme-dark .hero-art::before{
+  border-color:#7e9466;
+  box-shadow:7px 7px 0 #333d31;
+  background-color:#39483a;
+  background-image:
+    radial-gradient(circle at 77% 22%,#d69a60 0 17px,transparent 18px),
+    linear-gradient(180deg,transparent 0 65%,#62784d 65% 100%),
+    linear-gradient(150deg,transparent 0 44%,#879b6b 44.3% 67%,transparent 67.3%),
+    linear-gradient(35deg,transparent 0 47%,#536e48 47.3% 68%,transparent 68.3%);
+}
+body.theme-dark .quick-stats{
+  border-color:#3a4538;
+  background:transparent;
+}
+body.theme-dark .quick-stats div{border-right-color:#3a4538}
+body.theme-dark .quick-stats strong{color:#b5c995}
+body.theme-dark .quick-stats span{color:#a6ad9d}
+body.theme-dark .sort-control select,
+body.theme-dark .field{
+  background:#242d24!important;
+  border-color:#465241!important;
+  color:#e7ebdf!important;
+}
+body.theme-dark .field::placeholder{color:#98a391}
+body.theme-dark .field option{background:#242d24;color:#e7ebdf}
+body.theme-dark .field:focus{border-color:#8da675;box-shadow:0 0 0 3px rgba(169,191,136,.13)}
+body.theme-dark .filter-chip{
+  background:#232c23;
+  border-color:#414d3e;
+  color:#c3cbbb;
+}
+body.theme-dark .filter-chip:hover{background:#2c3929;border-color:#71845c}
+body.theme-dark .filter-chip.active{
+  background:#35452f;
+  border-color:#71875b;
+  color:#d5e2c2;
+}
+body.theme-dark .addon-card,
+body.theme-dark .detail-panel,
+body.theme-dark .request-card,
+body.theme-dark .hub-report-card,
+body.theme-dark .hub-addon-card,
+body.theme-dark .detail-social,
+body.theme-dark .community-post{
+  background:#222b22;
+  border-color:#3b4739;
+  color:#e7ebdf;
+}
+body.theme-dark .addon-card:hover{background:#273228;border-color:#71865b}
+body.theme-dark .addon-cover{background:#303c30}
+body.theme-dark .addon-body h3{color:#e4e9dc}
+body.theme-dark .addon-body p,
+body.theme-dark .card-meta,
+body.theme-dark .card-bottom,
+body.theme-dark .request-card p,
+body.theme-dark .hub-report-card p{color:#a6ad9d}
+body.theme-dark .category-tag{
+  background:#34422f;
+  border-color:#516544;
+  color:#c9d9b1;
+}
+body.theme-dark .card-bottom{border-top-color:#394337}
+body.theme-dark .card-bottom strong{color:#b5c995}
+body.theme-dark .skeleton-card{
+  border-color:#3a4538;
+  background:linear-gradient(100deg,#252e25 25%,#303b30 40%,#252e25 55%);
+}
+body.theme-dark .empty-state{border-color:#4a5747;color:#a6ad9d}
+body.theme-dark .empty-state strong{color:#e7ebdf}
+body.theme-dark .empty-icon{color:#b6c894}
+body.theme-dark .community-strip{
+  background:#263326;
+  border-color:#43513e;
+}
+body.theme-dark .community-strip p{color:#aab3a1}
+body.theme-dark .site-footer{
+  background:#1b231c;
+  border-top-color:#3b4538;
+}
+body.theme-dark .footer-inner>span,
+body.theme-dark .footer-inner>small{color:#a0a998}
+body.theme-dark .detail-image{border-color:#3b4739;background:#273227}
+body.theme-dark .modal-backdrop{background:rgba(0,0,0,.68)}
+body.theme-dark .modal{
+  background:#222b22;
+  border-color:#465241;
+  color:#e7ebdf;
+}
+body.theme-dark .modal h2{color:#e5e9dc}
+body.theme-dark .modal-kicker{color:#c1ce9f}
+body.theme-dark .modal-description,
+body.theme-dark .modal-footnote{color:#a6ad9d}
+body.theme-dark .modal-close{background:#303a30;color:#c2cbbb}
+body.theme-dark .tabs{background:#192119}
+body.theme-dark .tab{color:#a6ad9d}
+body.theme-dark .tab.active{background:#35452f;color:#d5e2c2}
+body.theme-dark .field-label{color:#c9d1c0}
+body.theme-dark .benefit-list{color:#cbd3c3}
+body.theme-dark .payment-instructions,
+body.theme-dark .account-id-payment,
+body.theme-dark .detail-metrics{
+  background:#1d261e;
+  border-color:#3b4739;
+}
+body.theme-dark .payment-instructions small,
+body.theme-dark .payment-note{color:#a6ad9d}
+body.theme-dark .price-line strong,
+body.theme-dark .account-id-payment strong,
+body.theme-dark .account-id strong{color:#b7cb98}
+body.theme-dark .account-menu{
+  background:#222b22!important;
+  border-color:#465241!important;
+  color:#e7ebdf;
+}
+body.theme-dark .account-menu-head small,
+body.theme-dark .account-status{color:#a6ad9d}
+body.theme-dark .account-status{background:#1b241c}
+body.theme-dark .account-id{border-color:#3b4739}
+body.theme-dark .menu-action{color:#dce3d4;border-bottom-color:#374236}
+body.theme-dark .menu-action:hover{color:#d4a47b}
+body.theme-dark .appearance-setting{background:#1d261e;border-color:#3b4739}
+body.theme-dark .appearance-copy strong{color:#e7ebdf}
+body.theme-dark .appearance-copy small{color:#a6ad9d}
+body.theme-dark .glass-switch{background:#3a4439;border-color:#596653}
+body.theme-dark .glass-switch span{background:#e7ebdf}
+body.theme-dark .glass-switch[aria-checked="true"]{background:#788d5d;border-color:#9eaf83}
+body.theme-dark .copy-btn,
+body.theme-dark .owner-action{
+  background:#263126;
+  border-color:#465241;
+  color:#dce3d4;
+}
+body.theme-dark .owner-table th,
+body.theme-dark .owner-table td{border-bottom-color:#3b4739;color:#d0d7c9}
+body.theme-dark .owner-table select,
+body.theme-dark .owner-user-tools select{background:#242d24;border-color:#465241;color:#e7ebdf}
+body.theme-dark .notice{background:#2a3428;color:#d8dfce}
+body.theme-dark .error-notice{background:#392724;border-color:#70463e;color:#f0c0b6}
+body.theme-dark .toast{
+  background:#263126;
+  border-color:#465241;
+  color:#e7ebdf;
+}
+body.theme-dark .toast.error{border-color:#82534a;color:#f0c0b6}
+body.theme-dark .payment-method-card{background:#202a21;border-color:#414d3e}
+body.theme-dark .payment-method-copy strong{color:#e5e9dc}
+body.theme-dark .payment-method-copy small{color:#a6ad9d}
+
+/* Dark glass keeps a restrained tint instead of restoring the old bright glass. */
+body.theme-dark:not(.no-glass) .site-header{
+  background:rgba(28,36,29,.86)!important;
+  border-bottom-color:rgba(181,199,161,.16);
+  -webkit-backdrop-filter:blur(12px) saturate(120%);
+  backdrop-filter:blur(12px) saturate(120%);
+}
+body.theme-dark:not(.no-glass) .glass-surface,
+body.theme-dark:not(.no-glass) .glass-surface:not(.account-menu),
+body.theme-dark:not(.no-glass) .account-menu,
+body.theme-dark:not(.no-glass) .modal{
+  background:rgba(34,43,34,.90)!important;
+  border-color:rgba(181,199,161,.20);
+  box-shadow:0 15px 40px rgba(0,0,0,.30);
+  -webkit-backdrop-filter:blur(14px) saturate(125%);
+  backdrop-filter:blur(14px) saturate(125%);
+}
+body.theme-dark:not(.no-glass) .addon-card,
+body.theme-dark:not(.no-glass) .quick-stats,
+body.theme-dark:not(.no-glass) .community-strip,
+body.theme-dark:not(.no-glass) .detail-panel{
+  background:rgba(34,43,34,.88);
+  border-color:#3e4a3b;
+  box-shadow:0 7px 20px rgba(0,0,0,.19);
+  -webkit-backdrop-filter:blur(5px);
+  backdrop-filter:blur(5px);
+}
+body.theme-dark:not(.no-glass) .search-box,
+body.theme-dark:not(.no-glass) .account-btn,
+body.theme-dark:not(.no-glass) .lang-btn,
+body.theme-dark:not(.no-glass) .icon-btn,
+body.theme-dark:not(.no-glass) .soft-btn{
+  background:rgba(36,45,36,.88)!important;
+  border-color:#465241!important;
+  box-shadow:none!important;
+}
+/* Opaque, low-cost variant when Liquid Glass is disabled. */
+body.theme-dark.no-glass .site-header,
+body.theme-dark.no-glass .glass-surface,
+body.theme-dark.no-glass .account-menu,
+body.theme-dark.no-glass .modal{
+  background:#222b22!important;
+  border-color:#3b4739!important;
+  box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+body.theme-dark.no-glass .site-header{background:#1b231c!important}
+body.theme-dark.no-glass .search-box,
+body.theme-dark.no-glass .account-btn,
+body.theme-dark.no-glass .lang-btn,
+body.theme-dark.no-glass .icon-btn,
+body.theme-dark.no-glass .soft-btn,
+body.theme-dark.no-glass .addon-card,
+body.theme-dark.no-glass .quick-stats,
+body.theme-dark.no-glass .community-strip,
+body.theme-dark.no-glass .detail-panel{
+  background:#222b22!important;
+  border-color:#3b4739!important;
+  box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
