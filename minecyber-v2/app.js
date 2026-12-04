@@ -46,7 +46,7 @@
       unlimitedDownloads:'Unlimited addon downloads', supportCreators:'Support addon creators',
       accountBenefits:'Your Premium status on your profile', payWith:'Choose your payment app', manualReview:'Manual review', kbzPayHint:'KBZPay mobile wallet', wavePayHint:'WavePay mobile wallet',
       transferToNumber:'Transfer to this phone number', copyNumber:'Copy number',
-      paymentStepOne:'Choose the wallet you will use.', paymentStepTwo:'Send exactly 5,000 MMK to the number above.',
+      paymentStepOne:'Choose the wallet you will use.', paymentStepTwo:'Send the selected plan amount to the number above.',
       paymentStepThree:'Save a screenshot of the successful transfer.', paymentStepFour:'Attach the screenshot and transaction reference, then send for review.',
       copy:'Copy', paymentNote:'Confirm the recipient name in your wallet app before paying. Premium starts after Owner approval.',
       yourAccountId:'YOUR ACCOUNT ID', paymentMethod:'Payment method', transactionReference:'Transaction reference (optional)',
@@ -54,14 +54,17 @@
       users:'Users', payments:'Payments', addons:'Addons', loading:'Loading…', yourLibrary:'YOUR LIBRARY',
       guest:'Guest', browseOnly:'Guest · Browse only', freeAccount:'Free account', userIdLabel:'USER ID', loadingAccount:'Checking account access…', profileUnavailable:'Account role could not be loaded. Refresh to retry.', ownerLoadFailed:'The Owner dashboard could not load this section. Check your connection and try again.', ownerRetry:'Retry',
       premiumUntil:'Premium active', owner:'Owner · Full access', admin:'Admin · Addon uploader',
+      approvedCreator:'Approved Creator · Upload your own addons',
       signInRequired:'Please sign in first.', accountUnavailable:'Account service is not available. Try again later.',
       noConnection:'Could not connect to the addon library.', published:'Published', premiumTag:'PREMIUM',
       views:'views', viewAddon:'View addon', download:'Download addon', downloadLimit:'Free accounts have 5 downloads each day.',
       signInToDownload:'Sign in to download this addon.', loadingDetail:'Loading addon…',
       noDetails:'No description has been added yet.', coverUnavailable:'Cover image could not be displayed.', install:'Installation instructions', creator:'Creator',
       version:'Version', file:'File', size:'Size', uploaded:'Uploaded', addonNotFound:'This addon could not be found.',
-      uploadOnly:'Only an Owner or Admin can upload addons.', driveIdError:'Enter a valid Google Drive file link or file ID.',
-      fileExtError:'Archive file must end in .mcaddon, .mcpack, .mcworld or .zip.',
+      uploadOnly:'The Owner must approve your account as a Creator before you can upload addons.', driveIdError:'Enter a valid Google Drive file link or file ID.',
+      fileExtError:'Use a supported Bedrock filename: .mcaddon, .mceditoraddon, .mcpack, .mcworld, .mctemplate, .mcproject, .mcstructure, .mcfunction, .mcmeta, .mcshortcut or .zip.',
+      fileTypesHelp:'Supported Bedrock file types: .mcaddon, .mceditoraddon, .mcpack, .mcworld, .mctemplate, .mcproject, .mcstructure, .mcfunction, .mcmeta, .mcshortcut and .zip. Individual pack components such as .mcstructure and .mcfunction may need to be packaged inside a behavior or resource pack.',
+      choosePlan:'Choose Premium duration', planAmount:'Selected payment amount',
       coverRequired:'Choose a cover image.', uploadWorking:'Uploading cover and saving addon…',
       uploadCoverStep:'Uploading cover image…', saveAddonStep:'Saving addon details…', saveVersionStep:'Saving version history…',
       uploadSuccess:'Your addon has been published.', uploadPartial:'Addon published, but version history could not be saved: ',
@@ -144,7 +147,7 @@
       unlimitedDownloads:'Addon များ အကန့်အသတ်မရှိ Download လုပ်နိုင်သည်', supportCreators:'Addon ဖန်တီးသူများကို ပံ့ပိုးနိုင်သည်',
       accountBenefits:'Profile တွင် Premium အခြေအနေ ပြသမည်', payWith:'အသုံးပြုမည့် ငွေပေးချေမှု App ကို ရွေးပါ', manualReview:'Owner မှ စစ်ဆေးမည်', kbzPayHint:'KBZPay Mobile Wallet', wavePayHint:'WavePay Mobile Wallet',
       transferToNumber:'ဤဖုန်းနံပါတ်သို့ ငွေလွှဲပါ', copyNumber:'နံပါတ်ကူးယူရန်',
-      paymentStepOne:'အသုံးပြုမည့် Wallet ကို ရွေးပါ။', paymentStepTwo:'အပေါ်ပါ နံပါတ်သို့ ၅,၀၀၀ ကျပ် အတိအကျ လွှဲပါ။',
+      paymentStepOne:'အသုံးပြုမည့် Wallet ကို ရွေးပါ။', paymentStepTwo:'ရွေးချယ်ထားသော Plan ၏ ငွေပမာဏကို အပေါ်ပါ နံပါတ်သို့ လွှဲပါ။',
       paymentStepThree:'ငွေလွှဲအောင်မြင်ကြောင်း Screenshot သိမ်းပါ။', paymentStepFour:'Screenshot နှင့် Transaction Reference ကို ထည့်ပြီး စစ်ဆေးရန် ပို့ပါ။',
       copy:'ကူးယူရန်', paymentNote:'ငွေမလွှဲမီ Wallet App တွင် လက်ခံသူအမည်ကို သေချာစစ်ဆေးပါ။ Owner အတည်ပြုပြီးမှ Premium စတင်မည်။',
       yourAccountId:'သင့်အကောင့် ID', paymentMethod:'ငွေပေးချေမှုနည်းလမ်း', transactionReference:'ငွေလွှဲအမှတ်အသား (မဖြစ်မနေ မဟုတ်ပါ)',
@@ -152,16 +155,19 @@
       users:'အသုံးပြုသူများ', payments:'ငွေပေးချေမှုများ', addons:'Addon များ', loading:'ဖွင့်နေသည်…',
       yourLibrary:'သင့်စာကြည့်တိုက်', guest:'ဧည့်သည်', browseOnly:'ဧည့်သည် · ကြည့်ရှုရန်သာ',
       freeAccount:'အခမဲ့အကောင့်', userIdLabel:'အသုံးပြုသူ ID', loadingAccount:'အကောင့်ခွင့်ပြုချက် စစ်ဆေးနေသည်…', profileUnavailable:'အကောင့် Role ဖတ်မရပါ။ Refresh ပြန်လုပ်ပါ။', ownerLoadFailed:'Owner Dashboard အချက်အလက် မဖွင့်နိုင်ပါ။ အင်တာနက်ချိတ်ဆက်မှု စစ်ပြီး ပြန်ကြိုးစားပါ။', ownerRetry:'ပြန်ကြိုးစားရန်', premiumUntil:'Premium အသုံးပြုနေသည်', owner:'Owner · အပြည့်အဝထိန်းချုပ်ခွင့်',
-      admin:'Admin · Addon တင်ခွင့်', signInRequired:'အရင်ဆုံး အကောင့်ဝင်ပါ။',
+      admin:'Admin · Addon တင်ခွင့်', approvedCreator:'Creator ခွင့်ပြုချက် ရရှိပြီး · ကိုယ်ပိုင် Addon များ တင်နိုင်သည်',
+      signInRequired:'အရင်ဆုံး အကောင့်ဝင်ပါ။',
       accountUnavailable:'အကောင့်ဝန်ဆောင်မှုကို ချိတ်ဆက်မရပါ။ နောက်မှ ပြန်ကြိုးစားပါ။',
       noConnection:'Addon စာကြည့်တိုက်ကို ချိတ်ဆက်မရပါ။', published:'ထုတ်ဝေပြီး', premiumTag:'ပရီမီယံ',
       views:'ကြည့်ရှုမှု', viewAddon:'Addon ကြည့်ရန်', download:'Addon Download', downloadLimit:'အခမဲ့အကောင့်ဖြင့် တစ်ရက်လျှင် ၅ ခု Download လုပ်နိုင်သည်။',
       signInToDownload:'ဒီ Addon ကို Download လုပ်ရန် အကောင့်ဝင်ပါ။', loadingDetail:'Addon အချက်အလက် ဖွင့်နေသည်…',
       noDetails:'အသေးစိတ် မထည့်ရသေးပါ။', coverUnavailable:'Cover ပုံကို ပြသမရပါ။', install:'ထည့်သွင်းနည်း', creator:'ဖန်တီးသူ',
       version:'Version', file:'ဖိုင်', size:'အရွယ်အစား', uploaded:'တင်သွင်းသည့်ရက်',
-      addonNotFound:'ဒီ Addon ကို ရှာမတွေ့ပါ။', uploadOnly:'Owner သို့မဟုတ် Admin သာ Addon တင်နိုင်သည်။',
+      addonNotFound:'ဒီ Addon ကို ရှာမတွေ့ပါ။', uploadOnly:'Addon တင်ရန် Owner ထံမှ Creator ခွင့်ပြုချက် ရယူပါ။',
       driveIdError:'မှန်ကန်တဲ့ Google Drive Link သို့မဟုတ် File ID ထည့်ပါ။',
-      fileExtError:'ဖိုင်အမည်အဆုံးမှာ .mcaddon, .mcpack, .mcworld သို့မဟုတ် .zip ဖြစ်ရမည်။',
+      fileExtError:'Bedrock ဖိုင်အမျိုးအစားကို အသုံးပြုပါ: .mcaddon, .mceditoraddon, .mcpack, .mcworld, .mctemplate, .mcproject, .mcstructure, .mcfunction, .mcmeta, .mcshortcut သို့မဟုတ် .zip။',
+      fileTypesHelp:'လက်ခံသော Bedrock ဖိုင်အမျိုးအစားများ: .mcaddon, .mceditoraddon, .mcpack, .mcworld, .mctemplate, .mcproject, .mcstructure, .mcfunction, .mcmeta, .mcshortcut နှင့် .zip။ .mcstructure နှင့် .mcfunction ကဲ့သို့ ဖိုင်အစိတ်အပိုင်းများကို Behavior သို့မဟုတ် Resource Pack ထဲတွင် ထည့်သွင်းရန် လိုအပ်နိုင်သည်။',
+      choosePlan:'Premium ကာလ ရွေးချယ်ပါ', planAmount:'ရွေးချယ်ထားသော ငွေပမာဏ',
       coverRequired:'Cover ပုံ ရွေးချယ်ပါ။', uploadWorking:'Cover တင်ပြီး Addon သိမ်းဆည်းနေသည်…',
       uploadCoverStep:'Cover ပုံ တင်နေသည်…', saveAddonStep:'Addon အချက်အလက် သိမ်းနေသည်…', saveVersionStep:'Version မှတ်တမ်း သိမ်းနေသည်…',
       uploadSuccess:'သင့် Addon ကို ထုတ်ဝေပြီးပါပြီ။', uploadPartial:'Addon ထုတ်ဝေပြီးပါပြီ၊ Version မှတ်တမ်းကို သိမ်းမရပါ: ',
@@ -316,6 +322,7 @@
     return !state.profile && state.user?.id === PRIMARY_OWNER_USER_ID;
   };
   const isAdmin = () => isOwner() || (currentRole() === 'admin' && state.profile?.is_suspended !== true);
+  const canUploadAddons = () => isOwner() || (['creator','admin'].includes(currentRole()) && state.profile?.is_suspended !== true);
   const isPremium = () => isOwner() || (state.profile?.plan === 'premium' && (!state.profile?.premium_until || new Date(state.profile.premium_until) > new Date()));
   const openModal = (id) => { $(id).hidden = false; document.body.classList.add('modal-open'); };
   const closeModal = (id) => {
@@ -948,6 +955,7 @@
     const profileStatus = guest ? t('browseOnly')
       : state.profile?.is_suspended ? t('suspended')
       : isOwner() ? t('owner')
+      : currentRole() === 'creator' ? t('approvedCreator')
       : currentRole() === 'admin' ? t('admin')
       : state.profileLoading || !state.profile ? t('loadingAccount')
       : state.profileError ? t('profileUnavailable')
@@ -957,11 +965,11 @@
     $('accountIdText').textContent = state.profile?.account_id || '—';
     $('userIdWrap').hidden = guest || !state.user?.id;
     $('userIdText').textContent = state.user?.id || '—';
-    $('uploadButton').hidden = !isAdmin();
-    $('uploadFab').hidden = !isAdmin();
+    $('uploadButton').hidden = !canUploadAddons();
+    $('uploadFab').hidden = !canUploadAddons();
     $('uploadFab').setAttribute('aria-label',t('uploadAddon'));
-    $('heroUploadButton').hidden = !isAdmin();
-    $('communityUploadButton').hidden = !isAdmin();
+    $('heroUploadButton').hidden = !canUploadAddons();
+    $('communityUploadButton').hidden = !canUploadAddons();
     $('ownerDashboardButton').hidden = !isOwner();
     $('menuOwner').hidden = !isOwner();
     $('menuOwner').textContent = t('ownerPanel');
@@ -1300,11 +1308,12 @@
             escapeHTML(imageUrl) + '" alt="' + escapeHTML(addon.title + ' screenshot ' + (index + 1)) + '" loading="lazy" decoding="async"></button>';
         }).join('') + '</div></section>'
       : '';
-    const canEdit = isOwner();
+    const canEdit = isOwner() || (canUploadAddons() && addon.creator_id === state.user?.id);
     const version = (addon.minecraft_versions || []).join(', ') || '—';
     const life = addon.lifetime_access_enabled && Number(addon.lifetime_price_mmk) > 0;
     let panelActions = '';
-    if (canEdit) panelActions += '<button class="outline-btn full-width" id="editAddonButton" type="button">' + escapeHTML(t('edit')) + '</button><button class="owner-action full-width" id="deleteAddonButton" type="button">' + escapeHTML(t('delete')) + '</button>';
+    if (canEdit) panelActions += '<button class="outline-btn full-width" id="editAddonButton" type="button">' + escapeHTML(t('edit')) + '</button>';
+    if (isOwner()) panelActions += '<button class="owner-action full-width" id="deleteAddonButton" type="button">' + escapeHTML(t('delete')) + '</button>';
     const detail = $('detailContent');
     detail.innerHTML =
       '<div class="detail-layout"><div>' + (cover
@@ -2013,7 +2022,8 @@
   }
 
   async function openUploadModal(addon = null) {
-    if (!isAdmin()) { notify(t('uploadOnly'),true); return; }
+    if (!canUploadAddons()) { notify(t('uploadOnly'),true); return; }
+    if (addon && !isOwner() && addon.creator_id !== state.user?.id) { notify('You can only edit your own addons.',true); return; }
     resetGalleryEditor();
     state.editingAddon = addon;
     $('uploadForm').reset();
@@ -2048,10 +2058,11 @@
   async function saveAddon(event) {
     event.preventDefault();
     if (state.uploading) return;
-    if (!isAdmin() || !state.user) { setMessage('uploadMessage',t('uploadOnly'),true); return; }
+    if (!canUploadAddons() || !state.user) { setMessage('uploadMessage',t('uploadOnly'),true); return; }
 
     const button = $('publishAddonButton');
     const editing = state.editingAddon;
+    if (editing && !isOwner() && editing.creator_id !== state.user.id) { setMessage('uploadMessage','You can only edit your own addons.',true); return; }
     let uploadedCover = '';
     let uploadedImagePaths = [];
     let accessToken = '';
@@ -2085,7 +2096,7 @@
       }
 
       if (!driveId) throw new Error(t('driveIdError'));
-      if (!/\.(mcaddon|mcpack|mcworld|zip)$/i.test(fileName)) throw new Error(t('fileExtError'));
+      if (!/\.(mcaddon|mceditoraddon|mcpack|mcworld|mctemplate|mcproject|mcstructure|mcfunction|mcmeta|mcshortcut|zip)$/i.test(fileName)) throw new Error(t('fileExtError'));
       if (!Number.isFinite(sizeMb) || sizeMb < 0 || sizeMb > 10240) throw new Error(t('fileSizeLimitError'));
       if (!editing && !coverFile) throw new Error(t('coverRequired'));
       if (coverFile && coverFile.size > 5 * 1024 * 1024) throw new Error('Cover image must be 5 MB or smaller.');
@@ -2252,7 +2263,7 @@
     async function deleteSelectedAddon() {
     const addon = state.selectedAddon;
     if (!addon) return;
-    const allowed = isOwner() || (state.profile?.role === 'admin' && addon.creator_id === state.user?.id);
+    const allowed = isOwner();
     if (!allowed) return;
     if (!window.confirm(t('deleteConfirm'))) return;
     const {error} = await state.client.from('addons').delete().eq('id',addon.id);
@@ -2366,6 +2377,25 @@
     openModal('premiumModal');
   }
 
+  const PREMIUM_PLAN_PRICES = Object.freeze({
+    1:5000, 2:10000, 3:15000, 4:20000, 5:25000, 6:30000,
+    7:35000, 8:40000, 9:45000, 10:50000, 11:55000, 12:60000
+  });
+
+  function getSelectedPremiumPlan() {
+    const raw = Number($('premiumMonths')?.value || 1);
+    const months = Number.isInteger(raw) && Object.prototype.hasOwnProperty.call(PREMIUM_PLAN_PRICES,raw) ? raw : 1;
+    return {months,amount:PREMIUM_PLAN_PRICES[months]};
+  }
+
+  function updatePremiumPlanPrice() {
+    const plan = getSelectedPremiumPlan();
+    $('premiumMonths').value = String(plan.months);
+    $('premiumPrice').textContent = plan.amount.toLocaleString('en-US');
+    $('premiumPlanLabel').textContent = plan.months + (plan.months === 1 ? ' month' : ' months');
+    $('paymentPlanAmount').textContent = plan.amount.toLocaleString('en-US') + ' MMK';
+  }
+
   async function submitPayment(event) {
     event.preventDefault();
     if (!state.user) { setMessage('paymentMessage',t('loginFirstPayment'),true); return; }
@@ -2378,6 +2408,7 @@
     if (!['image/jpeg','image/png','image/webp'].includes(proof.type) || proof.size > 10 * 1024 * 1024) {
       setMessage('paymentMessage','Use a JPG, PNG or WebP image smaller than 10 MB.',true); return;
     }
+    const plan = getSelectedPremiumPlan();
     const button = $('sendPaymentRequest');
     if (button.disabled) return;
     button.disabled = true;
@@ -2399,8 +2430,9 @@
       let result;
       try {
         result = await state.client.from('premium_payment_requests').insert({
-          user_id:state.user.id,account_id:state.profile.account_id,proof_path:path,reference:reference || null,amount_mmk:5000,status:'pending'
-        }).select('id,account_id').single().abortSignal(requestController.signal);
+          user_id:state.user.id,account_id:state.profile.account_id,proof_path:path,reference:reference || null,
+          amount_mmk:plan.amount,months:plan.months,status:'pending'
+        }).select('id,account_id,months,amount_mmk').single().abortSignal(requestController.signal);
       } finally { window.clearTimeout(requestTimer); }
       if (requestTimedOut) throw new Error('Saving the payment information timed out. Please retry.');
       if (result.error) throw result.error;
@@ -2685,7 +2717,7 @@
           const accountStatus = user.is_suspended ? t('suspended') : t('activeStatus');
           const roleEditor = user.role === 'owner'
             ? '<span class="owner-protected">' + t('accountProtected') + '</span>'
-            : '<select data-role-user="' + escapeHTML(user.id) + '"><option value="user" ' + (user.role === 'user' ? 'selected' : '') + '>User</option><option value="admin" ' + (user.role === 'admin' ? 'selected' : '') + '>Admin</option></select>';
+            : '<select data-role-user="' + escapeHTML(user.id) + '"><option value="user" ' + (user.role === 'user' ? 'selected' : '') + '>User</option><option value="creator" ' + (user.role === 'creator' ? 'selected' : '') + '>Creator · Upload own addons</option><option value="admin" ' + (user.role === 'admin' ? 'selected' : '') + '>Admin</option></select>';
           return '<tr><td><strong>' + escapeHTML(user.username || user.email || 'Player') + '</strong><br><small>' + escapeHTML(user.email || '') +
             '</small><br><small>' + escapeHTML(user.account_id || '') + '</small></td><td><span class="owner-status-pill ' +
             (premium ? 'premium' : 'free') + '">' + premiumLabel + '</span>' + (premium && user.premium_until ? '<small class="owner-subtext">' + escapeHTML(formatDate(user.premium_until)) + '</small>' : '') +
@@ -2728,7 +2760,7 @@
       wireUserActions();
     } else if (requestedTab === 'payments') {
       const {data,error} = await state.client.from('premium_payment_requests')
-        .select('id,user_id,account_id,proof_path,reference,amount_mmk,status,created_at,profiles!premium_payment_requests_user_id_fkey(username,email)')
+        .select('id,user_id,account_id,proof_path,reference,amount_mmk,months,status,created_at,profiles!premium_payment_requests_user_id_fkey(username,email)')
         .order('created_at',{ascending:false}).limit(100);
       if (error) { host.textContent = error.message; return; }
       const rows = await buildPaymentProofRows(data || []);
@@ -2738,7 +2770,7 @@
         return visible.map(({item,url,proofLoadFailed}) => '<article class="request-card"><div class="request-card-head"><strong>' +
           escapeHTML(item.account_id || '—') + '</strong><strong>' + Number(item.amount_mmk || 5000).toLocaleString() + ' MMK</strong></div><p>' +
           escapeHTML(item.profiles?.username || item.profiles?.email || 'User') + ' · ' + escapeHTML(formatDate(item.created_at)) + '</p><p>' +
-          escapeHTML(item.reference || '') + '</p>' + (url ? '<a href="' + escapeHTML(url) + '" target="_blank" rel="noopener"><img src="' + escapeHTML(url) +
+          escapeHTML(Number(item.months || 1) + ' month(s) · ' + Number(item.amount_mmk || 5000).toLocaleString() + ' MMK') + '</p><p>' + escapeHTML(item.reference || '') + '</p>' + (url ? '<a href="' + escapeHTML(url) + '" target="_blank" rel="noopener"><img src="' + escapeHTML(url) +
           '" alt="Payment proof" loading="eager" decoding="sync"></a>' : '<p class="owner-empty-note">' + escapeHTML(item.status === 'pending' ? (proofLoadFailed ? t('proofLoadFailed') : t('proofExpired')) : t('proofDeleted')) + '</p>') + '<span class="owner-status-pill ' + escapeHTML(item.status) + '">' +
           escapeHTML(t(item.status) || item.status) + '</span>' + (item.status === 'pending' ? '<div class="request-actions"><button class="primary-btn" data-review="approve" data-id="' +
           escapeHTML(item.id) + '">' + t('approve') + '</button><button class="owner-action" data-review="reject" data-id="' + escapeHTML(item.id) +
@@ -2972,6 +3004,8 @@
       }
     });
     $('paymentForm').addEventListener('submit',submitPayment);
+    $('premiumMonths').addEventListener('change',updatePremiumPlanPrice);
+    updatePremiumPlanPrice();
     document.querySelectorAll('input[name="paymentChoice"]').forEach(input => input.addEventListener('change',() => {
       if (input.checked) $('paymentMethod').value = input.value;
     }));
