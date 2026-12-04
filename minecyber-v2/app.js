@@ -15,7 +15,7 @@
   const $ = (id) => document.getElementById(id);
   const state = {
     client: null, connected: false, user: null, profile: null, profileLoading: false, profileError: '', addons: [],
-    category: 'All', search: '', sort: 'newest', lang: 'en', glass: true, theme: true, minecraftVersion: '', hubTab: 'saved', activeCreatorId: null, collectionTargetAddonId: null, reportAddonId: null,
+    category: 'All', search: '', sort: 'newest', lang: 'en', glass: true, theme: true, minecraftVersion: '', visibleAddonLimit: 24, searchRenderTimer: null, hubTab: 'saved', activeCreatorId: null, collectionTargetAddonId: null, reportAddonId: null,
     selectedAddon: null, editingAddon: null, authMode: 'signin', ownerTab: 'users',
     addonsLoaded: false, addonsLoadPromise: null, uploading: false,
     galleryFiles: [], galleryRemovedPaths: new Set(), galleryPreviewUrls: [],
@@ -98,7 +98,7 @@
       confirmReject:'Reject this payment request?', actionFailed:'Action failed: ', saved:'Saved.',
       emptyHistory:'No downloads yet.', liquidGlass:'Liquid Glass', glassOn:'Liquid Glass on', glassOff:'Liquid Glass off',
       darkTheme:'Dark theme', darkOn:'Dark theme on', darkOff:'Dark theme off',
-      searchCount:'Showing {count} addon(s)', guestBadge:'Browsing as guest', copySuccess:'Copied.',
+      searchCount:'Showing {shown} of {total} addons', loadMoreAddons:'Load more addons', guestBadge:'Browsing as guest', copySuccess:'Copied.',
       uploadNeedsDrive:'Upload your archive to Google Drive first, then share it with the MineCyber service account.',
       loginFirstPayment:'Sign in before submitting payment.', paymentNotReady:'Your account information is still loading.',
       alreadyPremium:'Your Premium membership is active.', accountIdLoading:'Your account ID is loading.',
@@ -204,7 +204,7 @@
       saved:'သိမ်းဆည်းပြီးပါပြီ။', emptyHistory:'Download လုပ်ထားတာ မရှိသေးပါ။', liquidGlass:'Liquid Glass',
       glassOn:'Liquid Glass ဖွင့်ထားသည်', glassOff:'Liquid Glass ပိတ်ထားသည်',
       darkTheme:'အမှောင် အပြင်အဆင်', darkOn:'အမှောင် Theme ဖွင့်ထားသည်', darkOff:'အမှောင် Theme ပိတ်ထားသည်',
-      searchCount:'Addon {count} ခု ပြသနေသည်', guestBadge:'ဧည့်သည်အဖြစ် ကြည့်ရှုနေသည်',
+      searchCount:'Addon {total} ခုအနက် {shown} ခု ပြသနေသည်', loadMoreAddons:'နောက်ထပ် Addon များ ကြည့်ရန်', guestBadge:'ဧည့်သည်အဖြစ် ကြည့်ရှုနေသည်',
       copySuccess:'ကူးယူပြီးပါပြီ။', uploadNeedsDrive:'Archive ကို Google Drive သို့ အရင်တင်ပြီး MineCyber Service Account အား မျှဝေပါ။',
       loginFirstPayment:'ငွေပေးချေမှု မတင်မီ အကောင့်ဝင်ပါ။', paymentNotReady:'သင့်အကောင့်အချက်အလက် ဖွင့်နေဆဲဖြစ်သည်။',
       alreadyPremium:'သင့် Premium အဖွဲ့ဝင်မှု အသက်ဝင်နေပါပြီ။', accountIdLoading:'သင့် Account ID ဖွင့်နေဆဲဖြစ်သည်။',
@@ -1005,10 +1005,12 @@
     $('userIdWrap').hidden = guest || !state.user?.id;
     $('userIdText').textContent = state.user?.id || '—';
     $('uploadButton').hidden = !canUploadAddons();
-    $('uploadFab').hidden = !canUploadAddons();
-    $('uploadFab').setAttribute('aria-label',t('uploadAddon'));
+    if ($('uploadFab')) {
+      $('uploadFab').hidden = !canUploadAddons();
+      $('uploadFab').setAttribute('aria-label',t('uploadAddon'));
+    }
     $('heroUploadButton').hidden = !canUploadAddons();
-    $('communityUploadButton').hidden = !canUploadAddons();
+    if ($('communityUploadButton')) $('communityUploadButton').hidden = !canUploadAddons();
     $('ownerDashboardButton').hidden = !isOwner();
     $('menuOwner').hidden = !isOwner();
     $('menuOwner').textContent = t('ownerPanel');
@@ -1207,12 +1209,13 @@
   function renderAddons() {
     if (!$('addonGrid')) return;
     const items = filteredAddons();
-    $('resultsLabel').textContent = t('searchCount').replace('{count}',String(items.length));
+    const visibleItems = items.slice(0,state.visibleAddonLimit);
+    $('resultsLabel').textContent = t('searchCount').replace('{shown}',String(visibleItems.length)).replace('{total}',String(items.length));
     $('addonGrid').innerHTML = '';
     $('emptyState').hidden = items.length > 0 || !!$('libraryError').hidden === false;
     if (!items.length) return;
     const fragment = document.createDocumentFragment();
-    items.forEach((addon,index) => {
+    visibleItems.forEach((addon,index) => {
       const card = document.createElement('article');
       card.className = 'addon-card';
       card.tabIndex = 0;
@@ -1232,6 +1235,17 @@
       bindCoverFallback(card.querySelector('img.addon-cover'));
       fragment.appendChild(card);
     });
+    if (items.length > visibleItems.length) {
+      const moreWrap = document.createElement('div');
+      moreWrap.className = 'addon-load-more-wrap';
+      const moreButton = document.createElement('button');
+      moreButton.type = 'button';
+      moreButton.className = 'addon-load-more';
+      moreButton.dataset.loadMoreAddons = 'true';
+      moreButton.textContent = t('loadMoreAddons') + ' · ' + (items.length - visibleItems.length);
+      moreWrap.appendChild(moreButton);
+      fragment.appendChild(moreWrap);
+    }
     $('addonGrid').appendChild(fragment);
   }
 
@@ -2968,20 +2982,35 @@
       catch (_) { notify(userId); }
     });
     $('signOutButton').addEventListener('click',async () => { await state.client.auth.signOut(); $('accountMenu').hidden = true; notify(t('signOutSuccess')); });
-    ['uploadButton','uploadFab','heroUploadButton','communityUploadButton'].forEach(id => $(id).addEventListener('click',() => openUploadModal()));
-    $('searchInput').addEventListener('input',event => { state.search = event.target.value; renderAddons(); });
-    $('versionFilter').addEventListener('change',event => { state.minecraftVersion = event.target.value; renderAddons(); });
+    ['uploadButton','uploadFab','heroUploadButton','communityUploadButton'].forEach(id => $(id)?.addEventListener('click',() => openUploadModal()));
+    $('searchInput').addEventListener('input',event => {
+      state.search = event.target.value;
+      state.visibleAddonLimit = 24;
+      window.clearTimeout(state.searchRenderTimer);
+      state.searchRenderTimer = window.setTimeout(() => {
+        state.searchRenderTimer = null;
+        renderAddons();
+      },120);
+    });
+    $('versionFilter').addEventListener('change',event => { state.minecraftVersion = event.target.value; state.visibleAddonLimit = 24; renderAddons(); });
     document.querySelectorAll('[data-hub-tab]').forEach(button => button.addEventListener('click',() => { state.hubTab = button.dataset.hubTab; state.activeCreatorId = null; state.collectionTargetAddonId = null; renderHubPanel(); }));
     $('addonReportForm').addEventListener('submit',submitAddonReport);
-    $('sortSelect').addEventListener('change',event => { state.sort = event.target.value; renderAddons(); });
+    $('sortSelect').addEventListener('change',event => { state.sort = event.target.value; state.visibleAddonLimit = 24; renderAddons(); });
     $('categoryRow').addEventListener('click',event => {
       const button = event.target.closest('[data-category]');
       if (!button) return;
       state.category = button.dataset.category;
+      state.visibleAddonLimit = 24;
       document.querySelectorAll('[data-category]').forEach(node => node.classList.toggle('active',node === button));
       renderAddons();
     });
     $('addonGrid').addEventListener('click',event => {
+      const moreButton = event.target.closest('[data-load-more-addons]');
+      if (moreButton) {
+        state.visibleAddonLimit += 24;
+        renderAddons();
+        return;
+      }
       const card = event.target.closest('[data-addon]');
       if (card) { const addon = state.addons.find(item => item.id === card.dataset.addon); if (addon) openDetail(addon); }
     });
