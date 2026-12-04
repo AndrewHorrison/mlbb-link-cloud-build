@@ -3168,7 +3168,7 @@
     });
   }
 
-  let ownerRenderSequence = 0;  let ownerRenderSequence = 0;
+  let ownerRenderSequence = 0;    
 
   async function renderOwnerPanel() {
     clearPaymentProofPreviews();
