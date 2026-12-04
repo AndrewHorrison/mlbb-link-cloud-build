@@ -890,3 +890,29 @@ body:not(.no-glass) .site-header .account-menu{position:absolute}
   .hub-target-addon{align-items:flex-start;flex-direction:column}
   .community-post-form-bottom{align-items:flex-start;flex-direction:column}
 }
+
+
+/* Premium membership duration picker */
+.premium-duration-picker{
+  display:grid;
+  gap:9px;
+  margin:14px 0 18px;
+}
+.premium-duration-picker .field{
+  width:100%;
+  min-height:46px;
+}
+.premium-duration-picker .payment-note{
+  margin:0;
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  flex-wrap:wrap;
+}
+.premium-duration-picker .payment-note strong{
+  color:var(--text,#f5f7f5);
+  font-variant-numeric:tabular-nums;
+}
+@media(max-width:520px){
+  .premium-duration-picker .payment-note{display:block}
+}
