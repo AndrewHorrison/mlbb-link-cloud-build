@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="style.css?v=mobile-stability-20261129-3">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2" defer></script>
   <script src="config.js?v=mobile-stability-20261129-2" defer></script>
-  <script src="script.js?v=cover-fix-20261129-2" defer></script>
+  <script src="script.js?v=creators-premium-bedrock-20261204-1" defer></script>
 </head>
 <body>
   <div class="ambient ambient-one" aria-hidden="true"></div>
@@ -150,6 +150,7 @@
         <div><label class="form-label" for="addonScreenshots">Extra screenshots (optional)</label><input class="form-input file-input" id="addonScreenshots" type="file" accept="image/png,image/jpeg,image/webp" multiple></div>
         <div class="form-span"><label class="form-label" for="addonDriveFile">Google Drive file link or ID</label><input class="form-input" id="addonDriveFile" type="text" inputmode="url" placeholder="https://drive.google.com/file/d/…" required></div>
         <div><label class="form-label" for="addonDriveFileName">Original file name</label><input class="form-input" id="addonDriveFileName" required placeholder="Better-Survival.mcaddon"></div>
+        <p class="modal-footnote form-span">Accepted types: .mcaddon, .mceditoraddon, .mcpack, .mcworld, .mctemplate, .mcproject, .mcstructure, .mcfunction, .mcmeta, .mcshortcut and .zip. Individual pack components may need to be packaged inside a behavior or resource pack.</p>
         <div><label class="form-label" for="addonDriveFileSize">File size (MB)</label><input class="form-input" id="addonDriveFileSize" type="number" min="0" step="0.01" placeholder="e.g. 12.5"></div>
         <div class="form-span"><label class="form-label" for="addonInstructions">Installation instructions</label><textarea class="form-input textarea" id="addonInstructions" rows="2" placeholder="Optional setup steps"></textarea></div>
         <label class="check-line form-span"><input type="checkbox" id="addonPremiumOnly"><span>Show Premium badge (downloads are still free)</span></label>
@@ -183,7 +184,7 @@
   </div>
   <div class="modal-backdrop" id="updateModal" hidden>
     <section class="modal glass-panel" role="dialog" aria-modal="true" aria-labelledby="updateTitle"><button class="modal-close" data-close="updateModal" aria-label="Close">×</button><div class="modal-kicker">KEEP IT UP TO DATE</div><h2 id="updateTitle">Publish a new version</h2><p class="modal-copy">Your old version stays in version history.</p>
-      <form id="updateForm"><label class="form-label" for="newVersion">New version number</label><input class="form-input" id="newVersion" required placeholder="e.g. 1.2.0"><label class="form-label" for="versionChange">What's changed?</label><textarea class="form-input textarea" id="versionChange" rows="3" placeholder="Fixes, changes and new features"></textarea><label class="form-label" for="newDriveFile">Google Drive file link or ID</label><input class="form-input" id="newDriveFile" type="text" inputmode="url" placeholder="https://drive.google.com/file/d/…" required><label class="form-label" for="newDriveFileName">Original file name</label><input class="form-input" id="newDriveFileName" required placeholder="Better-Survival-1.2.mcaddon"><label class="form-label" for="newDriveFileSize">File size (MB)</label><input class="form-input" id="newDriveFileSize" type="number" min="0" step="0.01" placeholder="e.g. 12.5"><div class="form-actions"><span class="form-message" id="updateMessage"></span><button class="primary-button" type="submit">Publish update</button></div></form>
+      <form id="updateForm"><label class="form-label" for="newVersion">New version number</label><input class="form-input" id="newVersion" required placeholder="e.g. 1.2.0"><label class="form-label" for="versionChange">What's changed?</label><textarea class="form-input textarea" id="versionChange" rows="3" placeholder="Fixes, changes and new features"></textarea><label class="form-label" for="newDriveFile">Google Drive file link or ID</label><input class="form-input" id="newDriveFile" type="text" inputmode="url" placeholder="https://drive.google.com/file/d/…" required><label class="form-label" for="newDriveFileName">Original file name</label><input class="form-input" id="newDriveFileName" required placeholder="Better-Survival-1.2.mcaddon"><p class="modal-footnote">Accepted types: .mcaddon, .mceditoraddon, .mcpack, .mcworld, .mctemplate, .mcproject, .mcstructure, .mcfunction, .mcmeta, .mcshortcut and .zip. Individual pack components may need to be packaged inside a behavior or resource pack.</p><label class="form-label" for="newDriveFileSize">File size (MB)</label><input class="form-input" id="newDriveFileSize" type="number" min="0" step="0.01" placeholder="e.g. 12.5"><div class="form-actions"><span class="form-message" id="updateMessage"></span><button class="primary-button" type="submit">Publish update</button></div></form>
     </section>
   </div>
 
@@ -203,8 +204,26 @@
         </div>
       </div>
       <div class="price-card">
-        <div><span class="price-label">One month</span><strong>5,000 <small>MMK</small></strong></div>
+        <div><span class="price-label" id="premiumPlanLabel">1 month</span><strong><span id="premiumPrice">5,000</span> <small>MMK</small></strong></div>
         <span class="premium-pill">PREMIUM</span>
+      </div>
+      <div class="premium-duration-picker">
+        <label class="form-label" for="premiumMonths">Choose membership duration</label>
+        <select class="form-input" id="premiumMonths">
+          <option value="1">1 month · 5,000 MMK</option>
+          <option value="2">2 months · 10,000 MMK</option>
+          <option value="3">3 months · 15,000 MMK</option>
+          <option value="4">4 months · 20,000 MMK</option>
+          <option value="5">5 months · 25,000 MMK</option>
+          <option value="6">6 months · 30,000 MMK</option>
+          <option value="7">7 months · 35,000 MMK</option>
+          <option value="8">8 months · 40,000 MMK</option>
+          <option value="9">9 months · 45,000 MMK</option>
+          <option value="10">10 months · 50,000 MMK</option>
+          <option value="11">11 months · 55,000 MMK</option>
+          <option value="12">12 months · 60,000 MMK</option>
+        </select>
+        <p class="modal-footnote">Choose any plan from 1 to 12 months. The selected amount and duration are attached to your payment request.</p>
       </div>
       <div class="payment-account-card">
         <div class="payment-account-copy">
@@ -216,7 +235,7 @@
       </div>
       <div id="premiumPaymentArea">
         <div class="payment-section-heading">1. Choose your payment app</div>
-        <p class="payment-note">Send <strong>5,000 MMK</strong> to the phone number below using either wallet. Then choose the wallet you used and upload your payment screenshot.</p>
+        <p class="payment-note">Send <strong id="paymentPlanAmount">5,000 MMK</strong> to the phone number below using either wallet. Then choose the wallet you used and upload your payment screenshot.</p>
         <div class="payment-highlight" aria-label="Accepted payment methods and payment number">
           <div class="payment-brand-grid">
             <a class="payment-brand-card kpay-card" href="https://play.google.com/store/apps/details?id=com.kbzbank.kpaycustomer" target="_blank" rel="noopener noreferrer" aria-label="Open KBZPay on Google Play">
