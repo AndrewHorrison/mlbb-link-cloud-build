@@ -9,11 +9,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=community-features-20261204-1">
+  <link rel="stylesheet" href="style.css?v=creator-premium-bedrock-20261204-1">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2" defer></script>
   <script src="config.js?v=minecyber-v2-13" defer></script>
   <script src="download-worker/StreamSaver.js?v=2.0.5-minecyber" defer></script>
-  <script src="app.js?v=community-features-20261204-1" defer></script>
+  <script src="app.js?v=creator-premium-bedrock-20261204-2" defer></script>
 </head>
 <body>
   <div class="glow glow-a" aria-hidden="true"></div>
@@ -203,7 +203,7 @@
         <div><label class="field-label" for="addonCategory" data-i18n="category">Category</label><select class="field" id="addonCategory"><option>Mods</option><option>Texture Packs</option><option>Maps</option><option>Skins</option><option>Shaders</option></select></div>
         <div><label class="field-label" for="addonVersion" data-i18n="minecraftVersion">Minecraft version</label><input class="field" id="addonVersion" required value="1.21.x"></div>
         <div><label class="field-label" for="addonReleaseVersion" data-i18n="addonVersionLabel">Addon version</label><input class="field" id="addonReleaseVersion" required value="1.0.0"></div>
-        <div><label class="field-label" for="addonDriveFileName" data-i18n="fileName">Archive filename</label><input class="field" id="addonDriveFileName" required placeholder="My-Addon.mcaddon"></div>
+        <div><label class="field-label" for="addonDriveFileName" data-i18n="fileName">Archive filename</label><input class="field" id="addonDriveFileName" required placeholder="My-Addon.mcaddon"><small class="gallery-upload-help" data-i18n="fileTypesHelp">Supported Bedrock file types: .mcaddon, .mceditoraddon, .mcpack, .mcworld, .mctemplate, .mcproject, .mcstructure, .mcfunction, .mcmeta, .mcshortcut and .zip. Individual pack components may need to be packaged inside a behavior or resource pack.</small></div>
         <div><label class="field-label" for="addonFileSize" data-i18n="fileSizeMb">File size (MB)</label><input class="field" id="addonFileSize" type="number" min="0" max="10240" step="0.01" value="0"></div>
         <div class="field-span"><label class="field-label" for="addonDriveFile" data-i18n="googleDriveLink">Google Drive link or file ID</label><input class="field" id="addonDriveFile" required placeholder="https://drive.google.com/file/d/..."></div>
         <div class="field-span"><label class="field-label" for="addonShort" data-i18n="shortDescription">Short description</label><input class="field" id="addonShort" maxlength="150" required></div>
@@ -233,7 +233,25 @@
     <section class="modal glass-surface" role="dialog" aria-modal="true" aria-labelledby="premiumTitle">
       <button class="modal-close" data-close="premiumModal" aria-label="Close">×</button>
       <div class="modal-kicker" data-i18n="membership">MEMBERSHIP</div><h2 id="premiumTitle" data-i18n="premiumTitle">Go Premium</h2>
-      <div class="price-line"><strong>5,000</strong><span>MMK / <span data-i18n="month">month</span></span></div>
+      <div class="price-line"><strong id="premiumPrice">5,000</strong><span>MMK · <span id="premiumPlanLabel">1 month</span></span></div>
+      <div class="premium-duration-picker">
+        <label class="field-label" for="premiumMonths" data-i18n="choosePlan">Choose Premium duration</label>
+        <select class="field" id="premiumMonths">
+          <option value="1">1 month · 5,000 MMK</option>
+          <option value="2">2 months · 10,000 MMK</option>
+          <option value="3">3 months · 15,000 MMK</option>
+          <option value="4">4 months · 20,000 MMK</option>
+          <option value="5">5 months · 25,000 MMK</option>
+          <option value="6">6 months · 30,000 MMK</option>
+          <option value="7">7 months · 35,000 MMK</option>
+          <option value="8">8 months · 40,000 MMK</option>
+          <option value="9">9 months · 45,000 MMK</option>
+          <option value="10">10 months · 50,000 MMK</option>
+          <option value="11">11 months · 55,000 MMK</option>
+          <option value="12">12 months · 60,000 MMK</option>
+        </select>
+        <small class="payment-note"><span data-i18n="planAmount">Selected payment amount</span>: <strong id="paymentPlanAmount">5,000 MMK</strong></small>
+      </div>
       <ul class="benefit-list"><li data-i18n="unlimitedDownloads">Unlimited addon downloads</li><li data-i18n="supportCreators">Support addon creators</li><li data-i18n="accountBenefits">Your Premium status on your profile</li></ul>
       <div class="payment-instructions">
         <div class="payment-instructions-head"><strong data-i18n="payWith">Choose your payment app</strong><span data-i18n="manualReview">Manual review</span></div>
