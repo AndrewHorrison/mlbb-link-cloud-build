@@ -240,6 +240,7 @@ grant select on public.games,public.curated_collections,public.curated_collectio
 grant select (id,user_id,game_key,title,description,category,status,upvote_count,fulfilled_addon_id,fulfilled_by,fulfilled_at,created_at,updated_at)
   on public.mod_requests to anon,authenticated;
 grant insert,update,delete on public.curated_collections,public.curated_collection_items,public.verified_creators,public.mod_requests to authenticated;
+revoke select on public.mod_request_votes from anon;
 grant select,insert,delete on public.mod_request_votes to authenticated;
 
 create or replace function public.get_trending_addons(p_limit integer default 3)
