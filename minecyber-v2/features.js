@@ -27,6 +27,69 @@
     return '/api/cover?path=' + encodeURIComponent(path);
   };
   const tr = (en, my) => document.documentElement.lang === 'my' ? my : en;
+
+  const FEATURE_MY = {
+    'Games':'ဂိမ်းများ','Collections':'Collection များ','Trending':'လူကြိုက်များ','Request a mod':'Mod တောင်းဆိုရန်','Creators':'ဖန်တီးသူများ','Free vs Premium':'Free နှင့် Premium',
+    'CHOOSE YOUR GAME':'ဂိမ်းရွေးချယ်ပါ','One home for your game mods.':'Game Mod များအတွက် တစ်နေရာတည်း။',
+    'Available now':'အသုံးပြုနိုင်ပြီ','UNDER DEVELOPMENT':'ဖွံ့ဖြိုးဆဲ',
+    'Browse addons, maps, textures and skins.':'Addon၊ Map၊ Texture နှင့် Skin များကို ရှာဖွေပါ။',
+    'Browse Minecraft':'Minecraft ကိုကြည့်ရန်','GTA V mod support is being prepared. Uploads and downloads are not open yet.':'GTA V Mod စနစ်ကို ပြင်ဆင်နေဆဲဖြစ်သည်။ Upload နှင့် Download ကို မဖွင့်သေးပါ။',
+    'Coming soon':'မကြာမီလာမည်','HAND-PICKED BY MINECYBER':'MINECYBER မှ ရွေးချယ်ထားသည်',
+    'Curated collections':'ရွေးချယ်ထားသော Collection များ','Great addons gathered into useful playlists.':'အသုံးဝင်သော Addon များကို Collection အဖြစ် စုစည်းထားသည်။',
+    'Manage collections':'Collection စီမံရန်','LAST 7 DAYS':'ပြီးခဲ့သော ၇ ရက်','Trending this week':'ဒီအပတ် လူကြိုက်အများဆုံး',
+    'The top three addons, based on recent downloads and ratings.':'မကြာသေးမီက Download နှင့် Rating များအပေါ် အခြေခံထားသော ထိပ်ဆုံး Addon ၃ ခု။',
+    'COMMUNITY IDEAS':'ကွန်မြူနတီ အကြံပြုချက်များ','Request a mod':'Mod တောင်းဆိုရန်',
+    'Suggest a mod and let the community vote for what should be made next.':'Mod အကြံပြုပါ။ နောက်ထပ် ဖန်တီးသင့်သောအရာကို ကွန်မြူနတီက မဲပေးနိုင်သည်။',
+    'Sort':'စီရန်','Newest':'အသစ်ဆုံး','Most upvoted':'မဲအများဆုံး','Loading requests…':'တောင်းဆိုမှုများကို ဖွင့်နေသည်…',
+    'THE PEOPLE BEHIND THE MODS':'Mod များကို ဖန်တီးသူများ','Meet the creators':'ဖန်တီးသူများနှင့် တွေ့ဆုံပါ',
+    'Public creator pages, their uploaded mods and verified profiles.':'ဖန်တီးသူ Public Profile၊ တင်ထားသော Mod များနှင့် အတည်ပြုတံဆိပ်။',
+    'Loading creators…':'ဖန်တီးသူများကို ဖွင့်နေသည်…','CHOOSE YOUR PLAN':'Plan ရွေးချယ်ပါ',
+    'Free or Premium?':'Free သို့မဟုတ် Premium?','Keep browsing for free, or unlock unlimited downloads.':'Free ဖြင့် ဆက်လက်ကြည့်ရှုပါ၊ သို့မဟုတ် Download အကန့်အသတ်မရှိ အသုံးပြုပါ။',
+    'START HERE':'စတင်ရန်','MORE FREEDOM':'ပိုမိုလွတ်လပ်မှု','month':'လ',
+    'Browse the full library':'Library အားလုံးကို ကြည့်ရှုနိုင်သည်','Up to 5 downloads per day':'တစ်နေ့ Download ၅ ခုအထိ',
+    'Ratings and creator profiles':'Rating နှင့် Creator Profile များ','Unlimited addon downloads':'Addon Download အကန့်အသတ်မရှိ',
+    'Access to Premium-only addons':'Premium သီးသန့် Addon များ','Current 1–12 month plans':'လက်ရှိ ၁–၁၂ လ Plan များ',
+    'View plans & payment':'Plan နှင့် ငွေပေးချေမှု ကြည့်ရန်','Explore addons':'Addon များကို ကြည့်ရန်',
+    'No curated collections have been published yet.':'Curated Collection များ မထုတ်ပြန်ရသေးပါ။',
+    'No weekly trend data yet. New downloads and ratings will appear here.':'ဒီအပတ် Trend မရှိသေးပါ။ Download နှင့် Rating အသစ်များ ရှိလာလျှင် ပြသပါမည်။',
+    'No requests yet. Be the first to suggest a mod.':'တောင်းဆိုချက် မရှိသေးပါ။ ပထမဆုံး Mod ကို အကြံပြုပါ။',
+    'Creator profiles will appear here.':'ဖန်တီးသူ Profile များကို ဤနေရာတွင် ပြသပါမည်။',
+    'No published mods yet.':'ထုတ်ပြန်ထားသော Mod မရှိသေးပါ။',
+    'Close':'ပိတ်ရန်','Save as draft':'Draft သိမ်းရန်','Publish now':'ယခုထုတ်ပြန်ရန်',
+    'Create curated collection':'Collection ဖန်တီးရန်','Choose addons':'Addon များရွေးပါ',
+    'Choose at least one addon.':'အနည်းဆုံး Addon တစ်ခုရွေးပါ။','Saving collection…':'Collection သိမ်းနေသည်…',
+    'Curated collection saved.':'Curated Collection သိမ်းပြီးပါပြီ။','Sign in to post a mod request and vote on suggestions.':'Mod တောင်းဆိုရန်နှင့် မဲပေးရန် Sign in လုပ်ပါ။',
+    'Sign in to request':'Sign in လုပ်ရန်','Post a new request':'တောင်းဆိုချက်အသစ်တင်ရန်',
+    'Submit request':'တင်သွင်းရန်','Submitting…':'တင်သွင်းနေသည်…','Your mod request has been posted.':'Mod တောင်းဆိုချက်ကို တင်ပြီးပါပြီ။',
+    'Request marked as fulfilled.':'တောင်းဆိုချက် ပြီးမြောက်ကြောင်း သတ်မှတ်ပြီးပါပြီ။',
+    'Creator verified.':'Creator ကို အတည်ပြုပြီးပါပြီ။','Verified badge removed.':'Verified Badge ကို ဖယ်ရှားပြီးပါပြီ။',
+    'Admin permission required.':'Admin ခွင့်ပြုချက် လိုအပ်သည်။','Choose an uploaded addon first.':'တင်ထားသော Addon တစ်ခုကို ရွေးပါ။',
+    'Delete this curated collection?':'ဤ Curated Collection ကို ဖျက်မှာ သေချာပါသလား။',
+    'Delete':'ဖျက်ရန်','Publish':'ထုတ်ပြန်ရန်','Unpublish':'ပြန်သိမ်းရန်'
+  };
+  function applyFeatureLanguage() {
+    const root = $('mcFeatureHub');
+    const shortcuts = document.querySelector('.mc-feature-shortcuts');
+    if (!root) return;
+    const myanmar = document.documentElement.lang === 'my';
+    const reverse = myanmar ? null : Object.fromEntries(Object.entries(FEATURE_MY).map(([en,my]) => [my,en]));
+    const dictionary = myanmar ? FEATURE_MY : reverse;
+    const walker = document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+    const textNodes = [];
+    while (walker.nextNode()) textNodes.push(walker.currentNode);
+    textNodes.forEach((node) => {
+      const value = node.nodeValue.trim();
+      if (dictionary[value]) node.nodeValue = node.nodeValue.replace(value,dictionary[value]);
+    });
+    if (shortcuts) shortcuts.querySelectorAll('button').forEach((button) => {
+      const value = button.textContent.trim();
+      if (dictionary[value]) button.textContent = dictionary[value];
+    });
+    root.querySelectorAll('input[placeholder],textarea[placeholder]').forEach((node) => {
+      const value = node.getAttribute('placeholder');
+      if (dictionary[value]) node.setAttribute('placeholder',dictionary[value]);
+    });
+  }
   const state = {
     user: null,
     profile: null,
@@ -585,16 +648,8 @@
   document.addEventListener('click',(event) => {
     if (event.target.closest('#languageToggle')) {
       window.setTimeout(() => {
-        const shortcut = document.querySelector('.mc-feature-shortcuts');
-        if (shortcut) {
-          shortcut.innerHTML =
-            '<button type="button" data-mc-scroll="mcGames">' + tr('Games','ဂိမ်းများ') + '</button>' +
-            '<button type="button" data-mc-scroll="mcCollections">' + tr('Collections','Collection များ') + '</button>' +
-            '<button type="button" data-mc-scroll="mcTrending">' + tr('Trending','လူကြိုက်များ') + '</button>' +
-            '<button type="button" data-mc-scroll="mcRequests">' + tr('Request a mod','Mod တောင်းဆိုရန်') + '</button>' +
-            '<button type="button" data-mc-scroll="mcCreators">' + tr('Creators','ဖန်တီးသူများ') + '</button>' +
-            '<button type="button" data-mc-scroll="mcPricing">' + tr('Free vs Premium','Free နှင့် Premium') + '</button>';
-        }
+        applyFeatureLanguage();
+        void refreshAll();
       },0);
     }
   });
