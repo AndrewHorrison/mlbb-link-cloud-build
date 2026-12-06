@@ -6,8 +6,27 @@ const SUPABASE_URL = process.env.SUPABASE_URL || 'https://bojzhfriqqwougzncint.s
 const SUPABASE_PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY || 'sb_publishable_feJITfglgs4TB_T9hVETiw_tN9htfRy';
 const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
 const TELEGRAM_BOT_USERNAME = String(process.env.TELEGRAM_BOT_USERNAME || '').replace(/^@/,'');
-const SUPABASE_ADMIN_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY ||
-  process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SECRET_KEYS || '';
+function getSupabaseAdminKey() {
+  const directSecret = String(process.env.SUPABASE_SECRET_KEY || '').trim();
+  if (directSecret) return directSecret;
+
+  const secretKeysRaw = String(process.env.SUPABASE_SECRET_KEYS || '').trim();
+  if (secretKeysRaw) {
+    try {
+      const secretKeys = JSON.parse(secretKeysRaw);
+      const selected = secretKeys && typeof secretKeys === 'object'
+        ? (secretKeys.default || Object.values(secretKeys).find((value) => typeof value === 'string' && value.startsWith('sb_secret_')))
+        : '';
+      if (typeof selected === 'string' && selected.trim()) return selected.trim();
+    } catch (_) {
+      // Ignore malformed key maps and fall back to the legacy service-role variable.
+    }
+  }
+
+  return String(process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SERVICE_ROLE_KEY || '').trim();
+}
+const SUPABASE_ADMIN_KEY = getSupabaseAdminKey();
+const SUPABASE_ADMIN_KEY_IS_SECRET = SUPABASE_ADMIN_KEY.startsWith('sb_secret_');
 
 function sendJson(res,status,payload) {
   res.setHeader('Content-Type','application/json; charset=utf-8');
@@ -32,10 +51,14 @@ async function upstream(path,options,admin) {
   const key = admin ? SUPABASE_ADMIN_KEY : SUPABASE_PUBLISHABLE_KEY;
   const headers = {
     apikey:key,
-    Authorization:'Bearer ' + (admin ? SUPABASE_ADMIN_KEY : SUPABASE_PUBLISHABLE_KEY),
     Accept:'application/json',
     ...(options && options.headers || {})
   };
+  // New Supabase secret keys are opaque API keys, not JWTs. Send them only
+  // in apikey; legacy service_role JWTs still need the Bearer header.
+  if (!admin || !SUPABASE_ADMIN_KEY_IS_SECRET) {
+    headers.Authorization = 'Bearer ' + key;
+  }
   return fetch(new URL(path,SUPABASE_URL).toString(),{...(options || {}),headers});
 }
 
