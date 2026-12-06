@@ -262,30 +262,25 @@
       $('mcRequestForm')?.addEventListener('submit',submitModRequest);
     }
     const result = await client.from('mod_requests')
-      .select('id,user_id,game_key,title,description,category,status,fulfilled_addon_id,created_at')
-      .in('status',['open','fulfilled']).order('created_at',{ascending:false}).limit(60);
+      .select('id,user_id,game_key,title,description,category,status,upvote_count,fulfilled_addon_id,created_at')
+      .in('status',['open','fulfilled']).order(state.requestSort === 'popular' ? 'upvote_count' : 'created_at',{ascending:false}).limit(60);
     if (result.error) throw result.error;
     state.requests = result.data || [];
     const ids = state.requests.map((row) => row.id);
     const userIds = Array.from(new Set(state.requests.map((row) => row.user_id)));
     const addonIds = Array.from(new Set(state.requests.map((row) => row.fulfilled_addon_id).filter(Boolean)));
     const [votesResult,profilesResult,addonsResult] = await Promise.all([
-      ids.length ? client.from('mod_request_votes').select('request_id,user_id').in('request_id',ids) : {data:[],error:null},
+      ids.length && state.user ? client.from('mod_request_votes').select('request_id').in('request_id',ids).eq('user_id',state.user.id) : {data:[],error:null},
       userIds.length ? client.from('creator_public_profiles').select('user_id,username,avatar_url').in('user_id',userIds) : {data:[],error:null},
       addonIds.length ? client.from('addons').select('id,slug,title,category,cover_path').in('id',addonIds) : {data:[],error:null}
     ]);
     if (votesResult.error) throw votesResult.error;
     if (profilesResult.error) throw profilesResult.error;
     if (addonsResult.error) throw addonsResult.error;
-    const votes = new Map();
-    (votesResult.data || []).forEach((row) => {
-      if (!votes.has(row.request_id)) votes.set(row.request_id,[]);
-      votes.get(row.request_id).push(row.user_id);
-    });
+    const votedRequests = new Set((votesResult.data || []).map((row) => row.request_id));
     const profiles = new Map((profilesResult.data || []).map((row) => [row.user_id,row]));
     const addons = new Map((addonsResult.data || []).map((row) => [row.id,row]));
     const rows = state.requests.slice();
-    if (state.requestSort === 'popular') rows.sort((a,b) => (votes.get(b.id) || []).length - (votes.get(a.id) || []).length || new Date(b.created_at)-new Date(a.created_at));
     const host = $('mcRequestList');
     if (!host) return;
     if (!rows.length) {
@@ -294,13 +289,13 @@
     }
     host.innerHTML = rows.map((row) => {
       const author = profiles.get(row.user_id);
-      const voteUsers = votes.get(row.id) || [];
-      const voted = state.user && voteUsers.includes(state.user.id);
+      const voteCount = Number(row.upvote_count || 0);
+      const voted = state.user && votedRequests.has(row.id);
       const fulfilled = addons.get(row.fulfilled_addon_id);
       const adminControls = state.staff && row.status === 'open'
         ? '<div class="mc-fulfill-controls"><select class="mc-select" data-mc-fulfill-select="' + esc(row.id) + '"><option value="">' + tr('Choose uploaded addon…','တင်ပြီးသော Addon ကိုရွေးပါ…') + '</option>' + state.addonsForFulfillment.map((addon) => '<option value="' + esc(addon.id) + '">' + esc(addon.title) + '</option>').join('') + '</select><button class="mc-small-btn" type="button" data-mc-fulfill="' + esc(row.id) + '">' + tr('Mark fulfilled','ပြီးမြောက်ကြောင်း သတ်မှတ်ရန်') + '</button></div>'
         : '';
-      return '<article class="mc-request-card"><div class="mc-vote-column"><button type="button" class="mc-vote-btn' + (voted ? ' is-voted' : '') + '" data-mc-vote="' + esc(row.id) + '" aria-label="' + tr('Upvote request','မဲပေးရန်') + '" ' + (row.status !== 'open' ? 'disabled' : '') + '>▲</button><strong>' + num(voteUsers.length) + '</strong></div><div class="mc-request-content"><div class="mc-request-meta"><span>' + esc(author?.username || tr('MineCyber member','MineCyber အသုံးပြုသူ')) + '</span><span>·</span><span>' + date(row.created_at) + '</span><span class="mc-request-status ' + (row.status === 'fulfilled' ? 'is-fulfilled' : '') + '">' + (row.status === 'fulfilled' ? tr('FULFILLED','ပြီးမြောက်ပြီ') : tr('OPEN','ဖွင့်ထားသည်')) + '</span></div><h3>' + esc(row.title) + '</h3><p>' + esc(row.description || '') + '</p><div class="mc-request-tags"><span>' + esc(row.game_key === 'gta-v' ? 'GTA V' : 'Minecraft Bedrock') + '</span><span>' + esc(row.category) + '</span></div>' +
+      return '<article class="mc-request-card"><div class="mc-vote-column"><button type="button" class="mc-vote-btn' + (voted ? ' is-voted' : '') + '" data-mc-vote="' + esc(row.id) + '" aria-label="' + tr('Upvote request','မဲပေးရန်') + '" ' + (row.status !== 'open' ? 'disabled' : '') + '>▲</button><strong>' + num(voteCount) + '</strong></div><div class="mc-request-content"><div class="mc-request-meta"><span>' + esc(author?.username || tr('MineCyber member','MineCyber အသုံးပြုသူ')) + '</span><span>·</span><span>' + date(row.created_at) + '</span><span class="mc-request-status ' + (row.status === 'fulfilled' ? 'is-fulfilled' : '') + '">' + (row.status === 'fulfilled' ? tr('FULFILLED','ပြီးမြောက်ပြီ') : tr('OPEN','ဖွင့်ထားသည်')) + '</span></div><h3>' + esc(row.title) + '</h3><p>' + esc(row.description || '') + '</p><div class="mc-request-tags"><span>' + esc(row.game_key === 'gta-v' ? 'GTA V' : 'Minecraft Bedrock') + '</span><span>' + esc(row.category) + '</span></div>' +
         (fulfilled ? '<div class="mc-fulfilled-link"><span>' + tr('Fulfilled by','ဖြည့်ဆည်းပေးခဲ့သည်') + '</span>' + addonButton(fulfilled,'') + '</div>' : '') + adminControls + '</div></article>';
     }).join('');
   }
