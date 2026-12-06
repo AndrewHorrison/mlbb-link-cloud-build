@@ -235,6 +235,7 @@ drop policy if exists mod_request_votes_delete_own on public.mod_request_votes;
 create policy mod_request_votes_delete_own on public.mod_request_votes for delete to authenticated using (user_id=(select auth.uid()));
 
 revoke all on public.telegram_accounts,public.telegram_login_replays from anon,authenticated;
+grant all on public.telegram_accounts,public.telegram_login_replays to service_role;
 grant select on public.games,public.curated_collections,public.curated_collection_items,public.verified_creators,public.mod_requests to anon,authenticated;
 grant select (id,user_id,game_key,title,description,category,status,upvote_count,fulfilled_addon_id,fulfilled_by,fulfilled_at,created_at,updated_at)
   on public.mod_requests to anon,authenticated;
